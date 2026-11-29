@@ -7,16 +7,16 @@ W.ready({name:'notes',version:'0.1.0'});
 W.theme.get(); W.theme.onChange(()=>{});
 const stored=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||'null')??fallback;}catch{return fallback;}};
 const store=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));}catch{notice('Local draft recovery is unavailable. Keep this window open until saved.');}};
-const state={folder:'',note:null,tree:[],search:false,read:false,drawer:false,trail:[],sort:stored('notes.sort','name'),sidebarHidden:stored('notes.sidebarHidden',true),expanded:new Set(stored('notes.expanded',[]))};
+const state={folder:'',note:null,tree:[],search:false,read:false,drawer:false,rearrange:false,trail:[],sort:stored('notes.sort','name'),sidebarHidden:stored('notes.sidebarHidden',true),expanded:new Set(stored('notes.expanded',[]))};
 const phone=()=>matchMedia('(max-width:760px)').matches;
 const collator=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
 const drafts=new Map(); let sheetBack=null,searchTimer,searchSeq=0,noticeTimer,navSeq=0;
 // Owner feature switches (GET/POST api/switches, wizard.app-switches/1). Off by default; the state lives on the box,
 // so the Tracker's Try it and this page agree. Re-read when the page becomes visible.
 let switches=[];
-const switchOn=id=>!!switches.find(x=>x.id===id)?.on, friendly=()=>switchOn('friendly-phone'), rich=()=>switchOn('tables-and-links');
+const switchOn=id=>!!switches.find(x=>x.id===id)?.on, friendly=()=>switchOn('friendly-phone'), rich=()=>switchOn('tables-and-links'), parity=()=>switchOn('notes-local-parity');
 const SW_HEAD={'X-Wizard-Switch':'1'};
-function switchesChanged(){document.documentElement.classList.toggle('friendly',friendly());$('today').hidden=!friendly();renderViews();editor.redraw();if(state.note&&state.read)markdown(state.note.content,$('read'));}
+function switchesChanged(){document.documentElement.classList.toggle('friendly',friendly());$('today').hidden=!friendly();parityLayout();renderViews();editor.redraw();if(state.note&&state.read)markdown(state.note.content,$('read'));}
 async function loadSwitches(){const was=JSON.stringify(switches);try{const r=await fetch('api/switches',{cache:'no-store',headers:SW_HEAD});if(r.ok)switches=(await r.json()).switches||[];}catch{}if(was!==JSON.stringify(switches))switchesChanged();}
 async function toggleSwitch(id){const r=await fetch('api/switches',{method:'POST',headers:{...SW_HEAD,'Content-Type':'application/json'},body:JSON.stringify({id,on:!switchOn(id)})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Could not change the switch.');switches=d.switches||switches;switchesChanged();}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadSwitches();loadVault();}});
@@ -32,7 +32,7 @@ function vaultLine(){if(vault.using==='folder')return 'Vault folder: '+vault.fol
 // note stops it, so a keyboard or layout change never drags the page back to an old caret under a tap.
 // The next tap, keystroke or caret move turns it back on.
 let caretFollow=true;
-const editor=createLiveEditor($('source'),{transform:transformText,continueList,onWiki:target=>act(()=>wiki(target)),onLink:href=>openLink(href),renderTable:t=>renderTable(t),switchOn:()=>switchOn('tables-and-links'),isImage:t=>!!imageSource(t),renderImage:t=>mdImage(t),imageHeight:t=>imageHeight(t),onChange:content=>{const n=state.note;if(!n)return;n.content=content;changed(n);},keepCaretVisible:(rect,moved)=>{if(moved)caretFollow=true;if(caretFollow)keepCaretClear(rect);}});
+const editor=createLiveEditor($('source'),{transform:transformText,continueList:(text,start,end)=>continueList(text,start,end,parity()),onWiki:target=>act(()=>wiki(target)),onLink:href=>openLink(href),renderTable:t=>renderTable(t),switchOn:()=>switchOn('tables-and-links'),isImage:t=>!!imageSource(t),renderImage:t=>mdImage(t),imageHeight:t=>imageHeight(t),onChange:content=>{const n=state.note;if(!n)return;n.content=content;changed(n);},keepCaretVisible:(rect,moved)=>{if(moved)caretFollow=true;if(caretFollow)keepCaretClear(rect);}});
 // Keep the caret line clear of the floating formatting bar and the keyboard, with a line of breathing room.
 const CARET_ROOM=56;
 function keepCaretClear(rect){
@@ -64,14 +64,15 @@ function renderTree(){
   const row=el('div',undefined,'entry'+(state.note?.path===n.path?' active':''));row.dataset.path=n.path;
   const open=button('',()=>n.type==='folder'?toggleFolder(n.path):openNote(n.path),'Open '+n.name);open.className='open';open.setAttribute('role','treeitem');open.setAttribute('aria-level',depth+1);open.setAttribute('aria-selected',String(state.note?.path===n.path));
   if(n.type==='folder')open.setAttribute('aria-expanded',String(state.expanded.has(n.path)));
-  const chevron=el('span',n.type==='folder'?(state.expanded.has(n.path)?'⌄':'›'):'','chevron');chevron.setAttribute('aria-hidden','true');open.append(chevron,el('span',n.name,'label'));row.append(open);
-  const more=button('⋯',()=>itemMenu(n),'Actions for '+n.name);more.className='more';row.append(more);
+  const chevron=el('span',n.type==='folder'?(parity()?(state.expanded.has(n.path)?'▾':'▸'):(state.expanded.has(n.path)?'⌄':'›')):'','chevron');chevron.setAttribute('aria-hidden','true');open.append(chevron,el('span',n.name,'label'));row.append(open);
+  const more=button('⋯',()=>itemMenu(n),'Actions for '+n.name);more.className='more';row.append(more);row.dataset.type=n.type;if(state.rearrange)row.append(dragHandle(n));
   let timer,start,suppress=false;
-  row.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('.more'))return;start=[e.clientX,e.clientY];timer=setTimeout(()=>{suppress=true;itemMenu(n);},550);});
+  row.addEventListener('pointerdown',e=>{if(parity())suppress=false;// a touch long-press sends no click, so its guard must not eat the next tap (notes#70)
+  if(e.button!==0||e.target.closest('.more,.drag-handle')||state.rearrange)return;start=[e.clientX,e.clientY];timer=setTimeout(()=>{suppress=true;itemMenu(n);},550);});
   const cancel=()=>clearTimeout(timer);row.addEventListener('pointerup',cancel);row.addEventListener('pointercancel',cancel);row.addEventListener('pointerleave',cancel);row.addEventListener('pointermove',e=>{if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>8)cancel();});
-  row.addEventListener('click',e=>{if(suppress){suppress=false;e.preventDefault();e.stopImmediatePropagation();}},true);row.oncontextmenu=e=>{e.preventDefault();cancel();itemMenu(n);};
+  row.addEventListener('click',e=>{if(suppress){suppress=false;e.preventDefault();e.stopImmediatePropagation();}},true);row.oncontextmenu=e=>{e.preventDefault();cancel();if(!state.rearrange)itemMenu(n);};
   dest.append(row);if(n.type==='folder'&&state.expanded.has(n.path)){const group=el('div',undefined,'tree-children');group.setAttribute('role','group');dest.append(group);branch(n.children,group,depth+1);}
- }}branch(state.tree,root,0);root.scrollTop=scroll;
+ }}if(state.rearrange)root.append(rearrangeBar());branch(state.tree,root,0);root.scrollTop=scroll;
  const entries=allEntries(),files=entries.filter(n=>n.type==='note').length,folders=entries.length-files;$('vault-count').textContent=files+' files, '+folders+' folders';
  $('sort').setAttribute('aria-label',state.sort==='name'?'Sort by modified':'Sort by name');$('sort').title='Sorted by '+state.sort;
  $('collapse').setAttribute('aria-label',state.expanded.size?'Collapse all folders':'Expand all folders');
@@ -107,7 +108,7 @@ async function freshenOpenNote(){const n=state.note;if(!n||freshening||n.busy||e
 // Changes made on another device (issue #46): re-read the note list and the open note whenever Notes comes back
 // (focus, visible again, back online, restored from the back/forward cache) and every 15 s while it stays on screen.
 const CATCH_UP_MS=15000;let catching=null;
-async function refreshTree(){const t=await api('tree'),sig=JSON.stringify(t.children);if(sig===treeSig)return false;treeSig=sig;state.tree=t.children;renderTree();return true;}
+async function refreshTree(){if($('sidebar').classList.contains('drag-active'))return false;const t=await api('tree'),sig=JSON.stringify(t.children);if($('sidebar').classList.contains('drag-active'))return false;if(sig===treeSig)return false;treeSig=sig;state.tree=t.children;renderTree();return true;}
 function catchUp(){if(document.hidden||catching)return catching;catching=(async()=>{try{await refreshTree();}catch{}await freshenOpenNote();})().finally(()=>{catching=null;});return catching;}
 
 function persistDrafts(){store('notes.drafts',[...drafts.values()].filter(dirty).map(({path,content,rev,title,titleDraft,saved})=>({path,content,rev,title,titleDraft,saved})));}
@@ -149,6 +150,29 @@ async function trash(n){await flush();const r=await api('delete',{path:n.path});
 async function afterMove(from,to){for(const [p,n] of [...drafts])if(p===from||p.startsWith(from+'/')){drafts.delete(p);n.path=to+p.slice(from.length);n.title=base(n.path).replace(/\.md$/,'');n.titleDraft=n.title;drafts.set(n.path,n);}if(state.folder===from||state.folder.startsWith(from+'/'))state.folder=to+state.folder.slice(from.length);if(state.note){$('title').value=state.note.titleDraft;state.folder=parent(state.note.path);}await refresh();renderViews();}
 function folderPicker(item){let at='';const body=sheet('Move '+item.name);const draw=()=>{body.replaceChildren();const bar=el('div',undefined,'tools');bar.append(button('‹',()=>{if(at){at=parent(at);draw();}else closeSheet();},'Parent folder'),el('span',at||'Vault'));body.append(bar);const choices=folderChildren(at).filter(n=>n.type==='folder'&&n.path!==item.path&&!n.path.startsWith(item.path+'/'));for(const n of choices)body.append(button('▱  '+n.name,()=>{at=n.path;draw();}));const move=button('Move here',async()=>{await flush();const to=join(at,base(item.path));await api('move',{from:item.path,to});await afterMove(item.path,to);closeSheet();});move.className='primary';body.append(move);};draw();}
 async function today(){const n=await api('today',{});await refresh();await openNote(n.path);}
+// Rearrange mode (switch notes-local-parity, notes#70): every row gets a grip; drag it (mouse or touch) onto a folder,
+// or onto the bar at the top for the vault's top level. The grip alone takes the pointer (touch-action:none), so the
+// rest of the list still scrolls. A tap or Enter on a grip without a drag opens Move to… instead.
+function setRearrange(on){state.rearrange=!!on&&parity();$('rearrange').setAttribute('aria-pressed',String(state.rearrange));$('sidebar').classList.toggle('rearranging',state.rearrange);renderTree();}
+function rearrangeBar(){const bar=el('div',undefined,'rearrange-bar');bar.dataset.drop='';bar.append(el('span','Drag a note onto a folder. Drop here for the top level.'),button('Done',()=>setRearrange(false),'Done rearranging'));return bar;}
+function dropTarget(x,y,item){const at=document.elementFromPoint(x,y);if(!at||!$('tree').contains(at))return null;
+ const bar=at.closest('.rearrange-bar'),row=at.closest('.entry');let folder=bar?'':row?(row.dataset.type==='folder'?row.dataset.path:parent(row.dataset.path)):null;
+ if(folder===null||folder===parent(item.path)||folder===item.path||folder.startsWith(item.path+'/'))return null;
+ const box=folder?[...$('tree').querySelectorAll('.entry')].find(r=>r.dataset.path===folder):$('tree').querySelector('.rearrange-bar');return {folder,box};}
+async function moveInto(item,folder){await flush();const to=join(folder,base(item.path));await api('move',{from:item.path,to});if(folder){state.expanded.add(folder);persistExpanded();}await afterMove(item.path,to);notice(item.name+' moved to '+(folder?base(folder):'the top level'));}
+function dragHandle(n){const h=button('',()=>{if(h.dataset.dragged){delete h.dataset.dragged;return;}folderPicker(n);},'Move '+n.name);h.className='drag-handle';h.append(icon('grip'));
+ let drag=null;
+ h.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();h.setPointerCapture?.(e.pointerId);drag={x:e.clientX,y:e.clientY,on:false,ghost:null,target:null,scroll:0};});
+ const clear=()=>{if(!drag)return;drag.ghost?.remove();drag.target?.box?.classList.remove('drop-target');cancelAnimationFrame(drag.scroll);h.closest('.entry')?.classList.remove('dragging');$('sidebar').classList.remove('drag-active');};
+ h.addEventListener('pointermove',e=>{const d=drag;if(!d)return;if(!d.on){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)return;d.on=true;h.dataset.dragged='1';d.ghost=el('div',n.name,'drag-ghost');document.body.append(d.ghost);h.closest('.entry')?.classList.add('dragging');$('sidebar').classList.add('drag-active');
+   // Near the top or bottom edge of the list, keep scrolling while the finger or mouse stays there.
+   const tick=()=>{if(!drag)return;const r=$('tree').getBoundingClientRect(),edge=48;if(d.py<r.top+edge)$('tree').scrollTop-=8;else if(d.py>r.bottom-edge)$('tree').scrollTop+=8;d.scroll=requestAnimationFrame(tick);};d.scroll=requestAnimationFrame(tick);}
+  d.py=e.clientY;d.ghost.style.transform=`translate(${e.clientX+12}px,${e.clientY-18}px)`;
+  const t=dropTarget(e.clientX,e.clientY,n);if(d.target?.box!==t?.box){d.target?.box?.classList.remove('drop-target');t?.box?.classList.add('drop-target');}d.target=t;});
+ h.addEventListener('pointerup',e=>{const d=drag;if(!d)return;d.done=true;clear();drag=null;if(!d.on)return;const t=dropTarget(e.clientX,e.clientY,n)||d.target;setTimeout(()=>delete h.dataset.dragged,400);if(t)act(()=>moveInto(n,t.folder));});
+ for(const ev of ['pointercancel','lostpointercapture'])h.addEventListener(ev,()=>{if(drag&&ev==='lostpointercapture'&&drag.done)return;clear();drag=null;});
+ return h;}
+$('rearrange').onclick=()=>setRearrange(!state.rearrange);
 $('add').onclick=()=>act(()=>newNote());$('add-folder').onclick=()=>newFolder();
 $('sort').onclick=()=>{state.sort=state.sort==='name'?'modified':'name';store('notes.sort',state.sort);renderTree();};
 $('collapse').onclick=()=>{state.expanded=state.expanded.size?new Set():new Set(allEntries().filter(n=>n.type==='folder').map(n=>n.path));persistExpanded();renderTree();};
@@ -161,6 +185,7 @@ $('vault-menu').onclick=()=>{const b=sheet('Vault');b.append(el('p','Plain Markd
   button(state.expanded.size?'Collapse all folders':'Expand all folders',()=>{state.expanded=state.expanded.size?new Set():new Set(allEntries().filter(n=>n.type==='folder').map(n=>n.path));persistExpanded();renderTree();closeSheet();}),
   ...(state.note?[button('Hide explorer',hideExplorer)]:[]));
  else b.append(button('Today',()=>{closeSheet();return today();}),button('Search',()=>{closeSheet();openSearch();}),button('Hide explorer',hideExplorer));
+ if(parity())b.append(button(state.rearrange?'Stop rearranging':'Rearrange notes',()=>{closeSheet();setRearrange(!state.rearrange);}));
  if(switches.length){b.append(el('h3','Try changes'));for(const x of switches){const t=button((x.on?'On: ':'Off: ')+x.name,()=>act(async()=>{await toggleSwitch(x.id);closeSheet();}));t.setAttribute('role','switch');t.setAttribute('aria-checked',String(!!x.on));t.title=x.description||'';b.append(t);}}};
 function goBack(){
  if($('sheet').open){closeSheet();return true;}
@@ -195,6 +220,8 @@ $('app').addEventListener('touchstart',e=>{
  if(!phone()||!state.note||state.search||$('sheet').open||e.touches.length!==1)return;
  const t=e.touches[0],target=e.target,open=state.drawer;
  if(open?!target.closest('#sidebar,#backdrop'):!target.closest('#main'))return;
+ // A rearrange grip owns its drag (notes#70); it never closes the drawer.
+ if(target.closest('.drag-handle'))return;
  if(!open){
   // Live Preview makes the whole note body editable, so a swipe over the text must still open the
   // drawer (as in Obsidian). Touch drags never select text (long-press does), so only a live text
@@ -341,23 +368,41 @@ function transformText(text,start,end,kind){
  const delta=result.length-old.length;
  return {text:text.slice(0,first)+result+text.slice(last),start:end===start?Math.max(first,start+delta):first,end:end===start?Math.max(first,end+delta):first+result.length};
 }
-function continueList(text,start,end){
+function continueList(text,start,end,nest=false){
  const first=start===0?0:text.lastIndexOf('\n',start-1)+1,line=text.slice(first,start),m=line.match(/^(\s*)([-*+] |(\d+)([.)]) )(\[[ xX]\] )?(.*)$/);
  if(!m)return null;
  // Only a truly empty item ends the list; Enter right after the marker of an item with text adds an item (notes#66).
  const eol=text.indexOf('\n',end),rest=text.slice(end,eol<0?text.length:eol);
- if(!m[6].trim()&&!rest.trim())return {text:text.slice(0,first)+text.slice(end),start:first,end:first};
+ if(!m[6].trim()&&!rest.trim()){
+  // Switch notes-local-parity (notes#70): an empty nested item moves out one level, to the indent of the nearest
+  // list item above with less indent (its marker kind and next number); only a top-level empty item drops the marker.
+  const width=s=>s.replace(/\t/g,'    ').length;
+  if(nest&&width(m[1])){let at=first,up=null;while(at>0){const from=text.lastIndexOf('\n',at-2)+1,prev=text.slice(from,at-1).match(/^(\s*)([-*+] |(\d+)([.)]) )/);at=from;if(prev&&width(prev[1])<width(m[1])){up=prev;break;}if(!prev&&/^\S/.test(text.slice(from,from+1)))break;}
+   const indent=up?up[1]:m[1].replace(/^( {1,4}|\t)/,''),marker=up?(up[3]?(Number(up[3])+1)+up[4]+' ':up[2]):m[2],prefix=indent+marker+(m[5]?'[ ] ':'');
+   const lineEnd=eol<0?text.length:eol;return {text:text.slice(0,first)+prefix+text.slice(lineEnd),start:first+prefix.length,end:first+prefix.length};}
+  return {text:text.slice(0,first)+text.slice(end),start:first,end:first};
+ }
  const marker=m[3]?(Number(m[3])+1)+m[4]+' ':m[2],prefix=m[1]+marker+(m[5]?'[ ] ':'');
  const value='\n'+prefix,pos=start+value.length;
  return {text:text.slice(0,start)+value+text.slice(end),start:pos,end:pos};
 }
-function format(kind){if(state.note)editor.format(kind);}
-const paths={today:'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5',sidebar:'M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM8 3v18',book:'M12 5v16M12 5C9 2 4 3 2 3v16c5 0 8 0 10 2 2-2 5-2 10-2V3c-5 0-8 0-10 2Z',edit:'m15 4 5 5M4 16 16 4a2 2 0 0 1 4 4L8 20l-5 1 1-5Z',more:'M12 5h.01M12 12h.01M12 19h.01',note:'M14 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9M10 14l9-9 2 2-9 9-3 1 1-3Z',folder:'M3 7V5h7l2 2h9v14H3V7ZM12 11v6M9 14h6',sort:'M7 3v18M3 7l4-4 4 4M13 8h4M13 13h6M13 18h8',collapse:'m7 3 5 5 5-5M7 21l5-5 5 5',search:'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z',gear:'M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1 1-3ZM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',indent:'m3 8 4 4-4 4M11 5h10M11 12h10M11 19h10',outdent:'m7 8-4 4 4 4M11 5h10M11 12h10M11 19h10',undo:'m8 4-5 5 5 5M3 9h11a6 6 0 1 1 0 12',redo:'m16 4 5 5-5 5M21 9H10a6 6 0 1 0 0 12',bullet:'M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13',numbered:'M2 3h2v6M2 9h4M2 15c0-3 4-3 4 0 0 2-4 3-4 6h4M10 5h11M10 12h11M10 19h11'};
+function format(kind){if(!state.note)return;if(kind==='up'||kind==='down')editor.moveLine(kind==='up'?-1:1);else editor.format(kind);}
+const paths={today:'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5',sidebar:'M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM8 3v18',book:'M12 5v16M12 5C9 2 4 3 2 3v16c5 0 8 0 10 2 2-2 5-2 10-2V3c-5 0-8 0-10 2Z',edit:'m15 4 5 5M4 16 16 4a2 2 0 0 1 4 4L8 20l-5 1 1-5Z',more:'M12 5h.01M12 12h.01M12 19h.01',note:'M14 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9M10 14l9-9 2 2-9 9-3 1 1-3Z',folder:'M3 7V5h7l2 2h9v14H3V7ZM12 11v6M9 14h6',sort:'M7 3v18M3 7l4-4 4 4M13 8h4M13 13h6M13 18h8',collapse:'m7 3 5 5 5-5M7 21l5-5 5 5',search:'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z',gear:'M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1 1-3ZM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',indent:'m3 8 4 4-4 4M11 5h10M11 12h10M11 19h10',outdent:'m7 8-4 4 4 4M11 5h10M11 12h10M11 19h10',undo:'m8 4-5 5 5 5M3 9h11a6 6 0 1 1 0 12',redo:'m16 4 5 5-5 5M21 9H10a6 6 0 1 0 0 12',bullet:'M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13',numbered:'M2 3h2v6M2 9h4M2 15c0-3 4-3 4 0 0 2-4 3-4 6h4M10 5h11M10 12h11M10 19h11',up:'M12 20V5M6 11l6-6 6 6',down:'M12 4v15M6 13l6 6 6-6',rearrange:'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',grip:'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01'};
 function icon(name){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','icon');svg.setAttribute('aria-hidden','true');const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',paths[name]||paths.more);svg.append(path);return svg;}
-for(const [id,name] of Object.entries({back:'sidebar',add:'note',today:'today','add-folder':'folder',sort:'sort',collapse:'collapse',find:'search','vault-menu':'gear','note-menu':'more'}))$(id).prepend(icon(name));
-for(const [kind,label,display]of [['checkbox','Checkbox','[ ]'],['indent','Indent','indent'],['outdent','Outdent','outdent'],['undo','Undo','undo'],['redo','Redo','redo'],['bullet','Bullet list','bullet'],['numbered','Numbered list','numbered'],['bold','Bold','B'],['italic','Italic','I'],['link','Wikilink','[[ ]]']]){
- const b=button('',()=>format(kind),label);b.title=label;b.onpointerdown=e=>e.preventDefault();b.append(paths[display]?icon(display):el(kind==='bold'?'b':kind==='italic'?'i':'span',display));$('formatting').append(b);
+for(const [id,name] of Object.entries({back:'sidebar',add:'note',today:'today','add-folder':'folder',sort:'sort',collapse:'collapse',find:'search','vault-menu':'gear','note-menu':'more',rearrange:'rearrange'}))$(id).prepend(icon(name));
+const fmt={};
+for(const [kind,label,display]of [['checkbox','Checkbox','[ ]'],['indent','Indent','indent'],['outdent','Outdent','outdent'],['undo','Undo','undo'],['redo','Redo','redo'],['bullet','Bullet list','bullet'],['numbered','Numbered list','numbered'],['bold','Bold','B'],['italic','Italic','I'],['link','Wikilink','[[ ]]'],['up','Move line up','up'],['down','Move line down','down']]){
+ const b=button('',()=>format(kind),label);b.title=label;b.onpointerdown=e=>e.preventDefault();b.append(paths[display]?icon(display):el(kind==='bold'?'b':kind==='italic'?'i':'span',display));fmt[kind]=b;$('formatting').append(b);
 }
+// Switch notes-local-parity (notes#70): bullet first, Move line up/down beside indent; the tree's name block on top and
+// tools at the bottom (DOM order, so keyboard and screen-reader order match what is seen). Off: the original order.
+const BAR_OFF=['checkbox','indent','outdent','undo','redo','bullet','numbered','bold','italic','link'],BAR_ON=['bullet','checkbox','indent','outdent','up','down','undo','redo','numbered','bold','italic','link'];
+function parityLayout(){const on=parity();document.documentElement.classList.toggle('parity',on);
+ for(const kind of on?BAR_ON:BAR_OFF)$('formatting').append(fmt[kind]);fmt.up.hidden=fmt.down.hidden=!on;
+ const side=$('sidebar'),tools=side.querySelector('.vault-tools'),foot=side.querySelector('.vault-footer');
+ if(on){side.prepend(foot);side.append(tools);}else{side.append(tools,foot);}
+ $('rearrange').hidden=!on;if(!on&&state.rearrange){state.rearrange=false;renderTree();}}
+parityLayout();
 document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const n of drafts.values())if(dirty(n))act(()=>save(n,true));}else catchUp();});
 for(const ev of ['focus','online','pageshow'])window.addEventListener(ev,()=>catchUp());
 setInterval(()=>catchUp(),CATCH_UP_MS);
