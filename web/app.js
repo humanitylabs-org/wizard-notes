@@ -108,7 +108,7 @@ async function freshenOpenNote(){const n=state.note;if(!n||freshening||n.busy||e
 // Changes made on another device (issue #46): re-read the note list and the open note whenever Notes comes back
 // (focus, visible again, back online, restored from the back/forward cache) and every 15 s while it stays on screen.
 const CATCH_UP_MS=15000;let catching=null;
-async function refreshTree(){if($('sidebar').classList.contains('drag-active'))return false;const t=await api('tree'),sig=JSON.stringify(t.children);if($('sidebar').classList.contains('drag-active'))return false;if(sig===treeSig)return false;treeSig=sig;state.tree=t.children;renderTree();return true;}
+async function refreshTree(){if($('sidebar').classList?.contains('drag-active'))return false;const t=await api('tree'),sig=JSON.stringify(t.children);if($('sidebar').classList?.contains('drag-active'))return false;if(sig===treeSig)return false;treeSig=sig;state.tree=t.children;renderTree();return true;}
 function catchUp(){if(document.hidden||catching)return catching;catching=(async()=>{try{await refreshTree();}catch{}await freshenOpenNote();})().finally(()=>{catching=null;});return catching;}
 
 function persistDrafts(){store('notes.drafts',[...drafts.values()].filter(dirty).map(({path,content,rev,title,titleDraft,saved})=>({path,content,rev,title,titleDraft,saved})));}
