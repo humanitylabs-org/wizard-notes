@@ -105,7 +105,7 @@ test('switch off keeps the old paths; the switch is declared, off and linked',()
  assert.match(source,/bar\.hidden=!on;/);
  assert.match(source,/if\(extras\(\)\)cache\.setTree\(t\.children\)/);
  assert.match(fs.readFileSync(root+'web/index.html','utf8'),/<div id="source-bar" hidden><\/div>/);
- assert.match(fs.readFileSync(root+'app/server.py','utf8'),/'id': 'notes-local-extras'[^\n]*\n[^\n]*\n\s*'default': False, 'issues': \['humanitylabs-org\/wizard-notes#73'\]/);
+ assert.match(fs.readFileSync(root+'app/server.py','utf8'),/'id': 'notes-local-extras'[^\n]*\n[^\n]*\n\s*'default': False, 'issues': \['humanitylabs-org\/wizard-notes#73'(, 'humanitylabs-org\/wizard-notes#\d+')*\]/);
  // Agent pages never reach the owner's save path: no write call names the agent-notes service.
  assert.doesNotMatch(source,/agent-notes[^\n]*method:'(PUT|POST|DELETE)'/);
 });

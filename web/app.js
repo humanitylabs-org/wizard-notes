@@ -165,12 +165,16 @@ async function writeOver(n,latest,text,message){
  n.rev=r.rev;n.saved=text;n.content=text;n.conflict=false;n.error=null;n.retries=0;cache.put({path:n.path,title:n.title,content:text,rev:r.rev});showMerged(n);persistDrafts();closeSheet();
  if(dirty(n))await save(n);else{n.hold?.release();n.hold=null;saveStatus(n);await refresh();}notice(message);}
 // Recovered text: what the merge sheet set aside, newest first. Each can become a note or be removed.
-function recoveredSheet(){const body=sheet('Recovered text');const items=recover.list();if(!items.length){body.append(el('p','Nothing set aside.'));return;}
- body.append(el('p','Text a merge choice set aside on this device. Save one as a note to keep it in your vault.'));
+function recoveredSheet(){const body=sheet('Recovered text');const items=recover.list();const done=()=>{const d=button('Done',closeSheet);d.className='recovered-done';return d;};if(!items.length){body.append(el('p','Nothing set aside.'),done());return;}
+ body.append(el('p','Text set aside on this device when you picked another version of a note. Copy it, save it as a note, or delete it.'));
  for(const item of items){const box=el('div',undefined,'recovered');box.append(el('strong',item.title||base(item.path)),el('small',(item.kind==='saved'?'Saved version':'Your draft')+', '+new Date(item.at).toLocaleString()));const details=el('details'),pre=el('pre',item.content);details.append(el('summary','Show text'),pre);box.append(details);
-  box.append(button('Save as a new note',async()=>{const stem=(item.title||base(item.path).replace(/\.md$/,''))+' (recovered';let folder=parent(item.path);
+  const row=el('div',undefined,'recovered-actions'),said=el('p','','recovered-status');said.setAttribute('role','status');box.append(row,said);row.append(button('Copy',()=>copyText(item.content,said)),button('Save as a note',async()=>{const stem=(item.title||base(item.path).replace(/\.md$/,''))+' (recovered';let folder=parent(item.path);
    for(let i=1;i<=100;i++){const path=join(folder,stem+(i>1?' '+i:'')+').md');try{await api('note',{path,content:item.content});}catch(e){if(e.status===404&&folder){folder='';i=0;continue;}if(e.status===409)continue;throw e;}recover.remove(item.id);closeSheet();await refresh();notice('Saved as '+path);return;}
-   throw new Error('Could not find a free name for it.');}),button('Remove',()=>{recover.remove(item.id);recoveredSheet();}));body.append(box);}}
+   throw new Error('Could not find a free name for it.');}),button('Delete',()=>{recover.remove(item.id);recoveredSheet();}));body.append(box);}
+ body.append(done());}
+// Copy (notes#76): the clipboard may be missing or refused inside the shell's frame; then point at Save as a note.
+// The open sheet covers the notice, so the answer is also written under the item (`said`) where the person is looking.
+async function copyText(text,said){let msg;try{if(!navigator.clipboard?.writeText)throw new Error('no clipboard');await navigator.clipboard.writeText(text);msg='Copied.';}catch{msg='Could not copy here. Use Save as a note instead.';}if(said)said.textContent=msg;notice(msg);}
 $('mode').onclick=()=>{state.read=!state.read;renderNote();if(!state.read)editor.focus();};
 // Reading is deliberately non-editable. Only the book/pencil control changes view.
 
@@ -232,7 +236,10 @@ async function switchSource(id){closeSheet();const ticket=++navSeq;
  const r=await notebooks.list(id);if(ticket!==navSeq)return;const entries=Array.isArray(r.entries)?r.entries:[];
  if(state.note){state.mineNote=state.note;act(flush);}state.note=null;state.trail=[];state.rearrange=false;
  state.source=id;state.agent={id,label:s.label,locked:s.locked,entries,tree:buildTree(entries),expanded:new Set()};state.page=null;state.pageTrail=[];state.search=false;
- renderSourceBar();renderViews();const first=landing(entries);if(first)await openAgentPage(first);else{state.drawer=false;renderViews();notice(s.label+'’s notebook is empty.');}}
+ renderSourceBar();renderViews();
+ // A notebook the Agent Service cut short must never look complete (notes#76).
+ if(r.truncated)notice('Showing the first '+entries.length+' pages of '+s.label+'’s notes.');
+ const first=landing(entries);if(first)await openAgentPage(first);else{state.drawer=false;renderViews();notice(s.label+'’s notebook is empty.');}}
 async function openAgentPage(path,viaLink=false){const ticket=++navSeq,a=state.agent;if(!a)return;const r=await notebooks.read(a.id,path);if(ticket!==navSeq||state.agent!==a)return;
  if(viaLink&&state.page&&state.page.path!==path)state.pageTrail.push(state.page.path);else if(!viaLink)state.pageTrail=[];
  let up=parent(path);while(up){a.expanded.add(up);up=parent(up);}
@@ -333,7 +340,7 @@ function openSearch(){++navSeq;closeSheet();state.search=true;state.drawer=false
 $('find').onclick=openSearch;$('close-search').onclick=goBack;
 $('query').oninput=()=>{++searchSeq;clearTimeout(searchTimer);$('results').replaceChildren();$('search-label').textContent='Searching…';searchTimer=setTimeout(runSearch,120);};
 function highlight(text,q){const frag=document.createDocumentFragment();if(!q){frag.append(document.createTextNode(text));return frag;}let start=0,at;while((at=text.toLowerCase().indexOf(q.toLowerCase(),start))!==-1){frag.append(document.createTextNode(text.slice(start,at)),el('mark',text.slice(at,at+q.length)));start=at+q.length;}frag.append(document.createTextNode(text.slice(start)));return frag;}
-async function runSearch(){const seq=++searchSeq;const q=$('query').value.trim(),agent=state.source;try{const r=agent?await notebooks.search(agent,q):await api('search?q='+encodeURIComponent(q));if(seq!==searchSeq)return;r.notes=Array.isArray(r.notes)?r.notes:[];$('search-label').textContent=q?r.notes.length+' results':agent?'Pages in '+sourceLabel():'Recent notes';$('results').replaceChildren();for(const n of r.notes){const b=button('',()=>agent?openAgentPage(n.path):openNote(n.path));const title=el('strong');title.append(highlight(n.title,q));const snippet=el('p');snippet.append(highlight(n.snippet,q));b.append(title,el('small',parent(n.path)||(agent?sourceLabel():'Vault')),snippet);$('results').append(b);}if(!r.notes.length)$('results').append(el('p','No notes found. Try a word from the body.','empty'));}catch(e){notice(e.message);}}
+async function runSearch(){const seq=++searchSeq;const q=$('query').value.trim(),agent=state.source;try{const r=agent?await notebooks.search(agent,q):await api('search?q='+encodeURIComponent(q));if(seq!==searchSeq)return;r.notes=Array.isArray(r.notes)?r.notes:[];$('search-label').textContent=q?r.notes.length+' results':agent?'Pages in '+sourceLabel():'Recent notes';$('results').replaceChildren();for(const n of r.notes){const b=button('',()=>agent?openAgentPage(n.path):openNote(n.path));const title=el('strong');title.append(highlight(n.title,q));const snippet=el('p');snippet.append(highlight(n.snippet,q));b.append(title,el('small',parent(n.path)||(agent?sourceLabel():'Vault')),snippet);$('results').append(b);}if(!r.notes.length)$('results').append(el('p',agent&&extras()?'Nothing in '+sourceLabel()+'’s notes matches.':'No notes found. Try a word from the body.','empty'));}catch(e){if(extras()&&seq===searchSeq)$('search-label').textContent='Search unavailable';notice(e.message);}}
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['k','p'].includes(e.key.toLowerCase())){e.preventDefault();openSearch();}if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();act(flush);}});
 async function wiki(target){if(state.source&&state.page)return agentWiki(target);const result=await api('resolve?target='+encodeURIComponent(target)+'&current='+encodeURIComponent(state.note.path));if(result.path)return openNote(result.path,false,true);const name=base(result.target),folder=parent(state.note.path);const b=sheet('Create '+name+'?');b.append(el('p','This linked note does not exist yet. Create it in '+(folder||'Vault')+'?'),button('Create note',async()=>{const path=join(folder,name+'.md');await api('note',{path,content:''});closeSheet();await refresh();await openNote(path,true,true);}));}
 // Domain Markdown: core chat-kit.md is shell-only, not exposed by WizardApp.
