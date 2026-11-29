@@ -30,7 +30,7 @@ test('switch off keeps the old bar, sidebar order, carets and no Rearrange; the 
  assert.match(source,/fmt\.up\.hidden=fmt\.down\.hidden=!on/);
  assert.match(source,/if\(on\)\{side\.prepend\(foot\);side\.append\(tools\);\}else\{side\.append\(tools,foot\);\}/);
  assert.match(source,/\$\('rearrange'\)\.hidden=!on/);assert.match(source,/state\.rearrange=!!on&&parity\(\)/);
- assert.match(source,/parity\(\)\?\(state\.expanded\.has\(n\.path\)\?'▾':'▸'\):\(state\.expanded\.has\(n\.path\)\?'⌄':'›'\)/);
+ assert.match(source,/parity\(\)\?\(expanded\.has\(n\.path\)\?'▾':'▸'\):\(expanded\.has\(n\.path\)\?'⌄':'›'\)/);
  assert.match(fs.readFileSync(root+'web/index.html','utf8'),/<button id="rearrange"[^>]*hidden>/);
  for(const rule of fs.readFileSync(root+'web/styles.css','utf8').split('}').filter(r=>/vault-footer\{padding:0 8px 14px|\.chevron\{font-size:var/.test(r)))assert.match(rule,/html\.parity/);
  assert.match(fs.readFileSync(root+'app/server.py','utf8'),/'id': 'notes-local-parity'[^\n]*\n[^\n]*\n\s*'default': False, 'issues': \['humanitylabs-org\/wizard-notes#70'\]/);

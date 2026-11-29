@@ -106,3 +106,44 @@ html.friendly .vault-tools [id=rearrange]{display:none}
 .entry.dragging{opacity:.45}
 .entry.drop-target,.rearrange-bar.drop-target{background:var(--fill-2);outline:2px solid var(--accent);outline-offset:-2px}
 .drag-ghost{position:fixed;left:0;top:0;z-index:20;pointer-events:none;padding:8px 14px;border-radius:var(--r);background:var(--wz-base,var(--canvas));color:var(--ink);box-shadow:0 6px 20px color-mix(in srgb,var(--ink) 25%,transparent);font-size:var(--wz-text-md,.9375rem);white-space:nowrap}
+
+/* notes-local extras (switch notes-local-extras, notes#73): My notes / agent notebook switcher and the read-only page. */
+#source-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;flex:none;padding:0 4px 12px}
+#source-bar .source-pick{display:flex;align-items:center;gap:4px;min-width:0;max-width:100%;padding:6px 12px;border-radius:999px;background:var(--fill);color:var(--ink);font-weight:650}
+#source-bar .source-pick .label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#source-bar .source-pick .chevron{width:auto;font-size:1rem}
+#source-bar .source-badge{color:var(--ink-3);font-size:var(--wz-text-sm,.8125rem)}
+#source-bar .source-home{margin-left:auto;padding:6px 12px;border-radius:999px;font-size:var(--wz-text-sm,.8125rem)}
+#sidebar.in-agent .vault-tools [id=add],#sidebar.in-agent .vault-tools [id=add-folder],#sidebar.in-agent .vault-tools [id=today],#sidebar.in-agent .vault-tools [id=rearrange]{display:none}
+#sheet-body>.source-choice{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}
+#sheet-body>.source-choice[aria-current=true]{background:var(--fill)}
+#sheet-body>.source-choice small{color:var(--ink-3);font-size:.75rem}
+#sheet-body .hint{margin:-4px 0 8px 8px;font-size:.75rem;color:var(--ink-3)}
+#sheet-body pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8125rem;max-height:40dvh;overflow:auto}
+#sheet-body .recovered{padding:10px 0;border-top:1px solid var(--line)}
+#sheet-body .recovered small{display:block;color:var(--ink-3);font-size:.75rem}
+#sheet-body .recovered button{display:inline-block;margin-right:6px}
+#agent-page{max-width:680px;margin:0 auto}
+#agent-page .agent-bar{margin:0 0 18px;padding:10px 12px;border-radius:var(--r);background:var(--fill)}
+#agent-page .agent-banner{margin:0 0 6px;font-size:var(--wz-text-sm,.8125rem);line-height:1.5;color:var(--ink-2)}
+#agent-page .agent-actions{display:flex;flex-wrap:wrap;gap:6px}
+#agent-page .agent-actions button{min-height:40px;padding:6px 12px;border-radius:999px;font-size:var(--wz-text-sm,.8125rem);color:var(--ink)}
+#agent-page .agent-title{margin:0;font-size:1.875rem;font-weight:700;line-height:1.3;letter-spacing:-.025em;overflow-wrap:anywhere}
+#agent-page .agent-meta{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0 0 18px;font-size:.8125rem;color:var(--ink-3)}
+#agent-page .agent-meta dd{margin:0;overflow-wrap:anywhere}
+#agent-read{font-size:1.0625rem;line-height:1.6;overflow-wrap:anywhere;min-height:180px;outline:0;user-select:text}
+#agent-read p{margin:0 0 1em;white-space:pre-wrap}
+#agent-read h1,#agent-read h2,#agent-read h3,#agent-read h4{line-height:1.35;margin:1em 0 .6em;font-weight:650;letter-spacing:-.02em}
+#agent-read h1:first-child,#agent-read h2:first-child{margin-top:0}
+#agent-read h1{font-size:1.625rem}#agent-read h2{font-size:1.375rem}#agent-read h3{font-size:1.1875rem}
+#agent-read a{color:var(--accent)}
+#agent-read .wiki{font:inherit;padding:0 2px;min-width:0;min-height:0;display:inline;text-align:left;text-decoration:underline;text-underline-offset:3px}
+#agent-read blockquote{margin:1em 0;padding-left:18px;border-left:2px solid var(--accent);color:var(--ink-2)}
+#agent-read pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:0;font-size:.875rem}
+#agent-read code{font-family:var(--wz-font-mono,monospace);font-size:.88em}
+#agent-read ul,#agent-read ol{padding-left:22px;margin:0 0 1em}
+#agent-read li>ul,#agent-read li>ol{margin:0;padding-left:22px}
+#agent-read .task{list-style:none;position:relative}
+#agent-read input[type=checkbox]{position:absolute;left:-22px;top:5px;width:16px;height:16px;margin:0;accent-color:var(--accent)}
+#agent-read .md-img{max-width:100%;height:auto;border-radius:var(--r)}
+#agent-read .md-table-wrap{overflow-x:auto;margin:0 0 1em}
