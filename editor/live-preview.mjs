@@ -1,6 +1,6 @@
 import {EditorState, EditorSelection, StateEffect, StateField, Transaction} from '@codemirror/state';
 import {EditorView, Decoration, ViewPlugin, WidgetType, keymap, drawSelection, placeholder} from '@codemirror/view';
-import {history, undo, redo, defaultKeymap, historyKeymap, isolateHistory} from '@codemirror/commands';
+import {history, undo, redo, defaultKeymap, historyKeymap, isolateHistory, moveLineUp, moveLineDown} from '@codemirror/commands';
 import {RawMarkdown, previewModel, liveTables, tableBlocks, tableHeight, autocapEdits} from './live-preview-model.mjs';
 
 export {EditorView, tableBlocks}; // Standard CM DOM lookup API; useful to host integrations and browser QA.
@@ -135,6 +135,12 @@ export function createLiveEditor(parent, options) {
     const s=view.state.selection.main;
     return apply(options.transform(view.state.doc.toString(),s.from,s.to,kind));
   };
+  // Move line up/down (notes#70): CodeMirror's own command moves the caret line or every selected line and keeps
+  // the selection on the moved block. Its user event is move.line, not input, so autocapitalisation never runs on it.
+  const moveLine=dir=>{
+    if(view.composing)return false;
+    const moved=(dir<0?moveLineUp:moveLineDown)(view);view.focus();return moved;
+  };
   const enter=()=>{
     if(view.composing)return false;
     const s=view.state.selection.main;
@@ -211,7 +217,7 @@ export function createLiveEditor(parent, options) {
   ];
   view=new EditorView({parent,state:EditorState.create({doc:'',extensions})});
   return {
-    view,format,
+    view,format,moveLine,
     get value(){return raw.raw;},
     get composing(){return view.composing;},
     setValue(value){clearTimeout(settleTimer);raw=new RawMarkdown(value);knownRaw=new Map();remember();view.setState(EditorState.create({doc:raw.text,extensions}));},

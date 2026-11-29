@@ -40,6 +40,9 @@ SWITCHES = [
     {'id': 'auto-merge', 'name': 'Merge edits from two devices',
      'description': 'When a note was changed on another device and the two sides touched different lines, both changes are kept and saved without a question; the same lines changed still opens the conflict sheet.',
      'default': False, 'issues': ['humanitylabs-org/wizard-notes#30']},
+    {'id': 'notes-local-parity', 'name': 'Rearrange, move lines and the notes-local layout',
+     'description': 'A Rearrange mode to drag notes into folders, Move line up/down buttons, Enter on an empty nested bullet unindents it, a tap outside a sheet closes it, and the notebook name on top with tools at the bottom.',
+     'default': False, 'issues': ['humanitylabs-org/wizard-notes#70']},
 ]
 
 def vault_status():
