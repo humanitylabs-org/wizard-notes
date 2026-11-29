@@ -45,16 +45,21 @@ const RECOVER=n=>JSON.stringify([{id:'a'+n,at:Date.now(),path:'QA76/Plan.md',tit
    assert.equal(await p.locator('#sheet-title').innerText(),'Recovered text');
    assert.deepEqual(await p.locator('#sheet-body .recovered').first().locator('button').allInnerTexts(),['Copy','Save as a note','Delete']);
    await c.grantPermissions(['clipboard-read','clipboard-write'],{origin:new URL(base).origin});
+   const said=()=>p.locator('#sheet-body .recovered:nth-of-type(1) .recovered-status');
    await tap(btn('Copy','#sheet-body .recovered:nth-of-type(1)'));await p.waitForTimeout(300);
    assert.equal(await toast(),'Copied.');
+   // The open sheet covers the notice, so the answer must be readable in the sheet itself, under the item.
+   assert.equal(await said().innerText(),'Copied.');assert.equal(await said().isVisible(),true);
+   assert.equal(await said().evaluate(e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));}),true);
    assert.equal(await p.evaluate(()=>navigator.clipboard.readText()),'saved words '+kind);
    ok(tag+': Copy puts the text on the clipboard and says Copied.');
    await p.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:()=>Promise.reject(new DOMException('denied','NotAllowedError'))}});});
    await tap(btn('Copy','#sheet-body .recovered:nth-of-type(1)'));await p.waitForTimeout(300);
-   assert.equal(await toast(),'Could not copy here. Use Save as a note instead.');
+   assert.equal(await toast(),'Could not copy here. Use Save as a note instead.');assert.equal(await said().innerText(),'Could not copy here. Use Save as a note instead.');
    await p.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:undefined});});
    await tap(btn('Copy','#sheet-body .recovered:nth-of-type(1)'));await p.waitForTimeout(300);
    assert.equal(await toast(),'Could not copy here. Use Save as a note instead.');
+   assert.equal(await said().innerText(),'Could not copy here. Use Save as a note instead.');
    ok(tag+': without clipboard permission Copy says to use Save as a note');
    await p.screenshot({path:(process.env.QA_SHOTS||'/tmp')+'/n76-'+kind+'-recovered.png'});
    await tap(btn('Delete','#sheet-body .recovered:nth-of-type(2)'));await p.waitForTimeout(300);

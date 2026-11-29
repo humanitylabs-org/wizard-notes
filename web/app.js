@@ -168,12 +168,13 @@ async function writeOver(n,latest,text,message){
 function recoveredSheet(){const body=sheet('Recovered text');const items=recover.list();const done=()=>{const d=button('Done',closeSheet);d.className='recovered-done';return d;};if(!items.length){body.append(el('p','Nothing set aside.'),done());return;}
  body.append(el('p','Text set aside on this device when you picked another version of a note. Copy it, save it as a note, or delete it.'));
  for(const item of items){const box=el('div',undefined,'recovered');box.append(el('strong',item.title||base(item.path)),el('small',(item.kind==='saved'?'Saved version':'Your draft')+', '+new Date(item.at).toLocaleString()));const details=el('details'),pre=el('pre',item.content);details.append(el('summary','Show text'),pre);box.append(details);
-  const row=el('div',undefined,'recovered-actions');box.append(row);row.append(button('Copy',()=>copyText(item.content)),button('Save as a note',async()=>{const stem=(item.title||base(item.path).replace(/\.md$/,''))+' (recovered';let folder=parent(item.path);
+  const row=el('div',undefined,'recovered-actions'),said=el('p','','recovered-status');said.setAttribute('role','status');box.append(row,said);row.append(button('Copy',()=>copyText(item.content,said)),button('Save as a note',async()=>{const stem=(item.title||base(item.path).replace(/\.md$/,''))+' (recovered';let folder=parent(item.path);
    for(let i=1;i<=100;i++){const path=join(folder,stem+(i>1?' '+i:'')+').md');try{await api('note',{path,content:item.content});}catch(e){if(e.status===404&&folder){folder='';i=0;continue;}if(e.status===409)continue;throw e;}recover.remove(item.id);closeSheet();await refresh();notice('Saved as '+path);return;}
    throw new Error('Could not find a free name for it.');}),button('Delete',()=>{recover.remove(item.id);recoveredSheet();}));body.append(box);}
  body.append(done());}
 // Copy (notes#76): the clipboard may be missing or refused inside the shell's frame; then point at Save as a note.
-async function copyText(text){try{if(!navigator.clipboard?.writeText)throw new Error('no clipboard');await navigator.clipboard.writeText(text);notice('Copied.');}catch{notice('Could not copy here. Use Save as a note instead.');}}
+// The open sheet covers the notice, so the answer is also written under the item (`said`) where the person is looking.
+async function copyText(text,said){let msg;try{if(!navigator.clipboard?.writeText)throw new Error('no clipboard');await navigator.clipboard.writeText(text);msg='Copied.';}catch{msg='Could not copy here. Use Save as a note instead.';}if(said)said.textContent=msg;notice(msg);}
 $('mode').onclick=()=>{state.read=!state.read;renderNote();if(!state.read)editor.focus();};
 // Reading is deliberately non-editable. Only the book/pencil control changes view.
 

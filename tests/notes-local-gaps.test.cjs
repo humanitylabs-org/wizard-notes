@@ -5,7 +5,7 @@ const app=fs.readFileSync(__dirname+'/../web/app.js','utf8');
 const slice=(start,end)=>{const a=app.indexOf(start);assert.ok(a>=0,start);const b=app.indexOf(end,a);assert.ok(b>a,end);return app.slice(a,b);};
 
 async function copy(clipboard){const said=[];const ctx=vm.createContext({navigator:{clipboard},notice:t=>said.push(t)});
- vm.runInContext(slice('async function copyText','\n'),ctx);await ctx.copyText('kept words');return said;}
+ vm.runInContext(slice('async function copyText','\n'),ctx);const line={textContent:''};await ctx.copyText('kept words',line);assert.equal(line.textContent,said[0],'the answer is also shown in the sheet');return said;}
 
 test('Copy puts the text on the clipboard and says Copied.',async()=>{let got;assert.deepEqual(await copy({writeText:async t=>{got=t;}}),['Copied.']);assert.equal(got,'kept words');});
 test('Copy without clipboard permission points at Save as a note',async()=>{

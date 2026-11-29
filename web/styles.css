@@ -123,6 +123,8 @@ html.friendly .vault-tools [id=rearrange]{display:none}
 #sheet-body .recovered{padding:10px 0;border-top:1px solid var(--line)}
 #sheet-body .recovered small{display:block;color:var(--ink-3);font-size:.75rem}
 #sheet-body .recovered button{display:inline-block;margin-right:6px}
+#sheet-body .recovered .recovered-status{margin:4px 0 0;color:var(--ink-2);font-size:.85rem}
+#sheet-body .recovered .recovered-status:empty{display:none}
 #agent-page{max-width:680px;margin:0 auto}
 #agent-page .agent-bar{margin:0 0 18px;padding:10px 12px;border-radius:var(--r);background:var(--fill)}
 #agent-page .agent-banner{margin:0 0 6px;font-size:var(--wz-text-sm,.8125rem);line-height:1.5;color:var(--ink-2)}
