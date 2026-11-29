@@ -43,6 +43,9 @@ SWITCHES = [
     {'id': 'notes-local-parity', 'name': 'Rearrange, move lines and the notes-local layout',
      'description': 'A Rearrange mode to drag notes into folders, Move line up/down buttons, Enter on an empty nested bullet unindents it, a tap outside a sheet closes it, and the notebook name on top with tools at the bottom.',
      'default': False, 'issues': ['humanitylabs-org/wizard-notes#70']},
+    {'id': 'notes-local-extras', 'name': 'Agent notebooks, merge sheet, open-note cache and Insert date',
+     'description': "Read your agents' notebooks beside My notes (read only, copy a page to your notes), a merge sheet when a note changed elsewhere, notes open at once from a copy on this device, and an Insert current date button first in the formatting bar.",
+     'default': False, 'issues': ['humanitylabs-org/wizard-notes#73']},
 ]
 
 def vault_status():

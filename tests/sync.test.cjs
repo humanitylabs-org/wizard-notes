@@ -6,7 +6,7 @@ const piece=(from,to)=>source.slice(source.indexOf(from),source.indexOf(to));
 function setup(){
   const calls={tree:0,render:0,notice:[],folder:[]},server={tree:[{path:'a.md',name:'a',type:'note'}],notes:{'a.md':{path:'a.md',title:'a',content:'one',rev:'r1'}}};
   const ctx=vm.createContext({calls,server,document:{hidden:false},drafts:new Map(),
-    state:{note:null,tree:[],read:false},editor:{composing:false},$:()=>({value:''}),
+    state:{note:null,tree:[],read:false},editor:{composing:false},extras:()=>false,$:()=>({value:''}),
     api:async route=>{if(route==='tree'){calls.tree++;return {children:JSON.parse(JSON.stringify(server.tree))};}
       const path=decodeURIComponent(route.split('path=')[1]),n=server.notes[path];if(!n){const e=new Error('Note not found.');e.status=404;throw e;}return {...n};},
     renderTree:()=>calls.render++,showMerged:()=>{},saveStatus:()=>{},notice:t=>calls.notice.push(t),openFolder:p=>{calls.folder.push(p);ctx.state.note=null;},
