@@ -44,8 +44,8 @@ SWITCHES = [
      'description': 'A Rearrange mode to drag notes into folders, Move line up/down buttons, Enter on an empty nested bullet unindents it, a tap outside a sheet closes it, and the notebook name on top with tools at the bottom.',
      'default': False, 'issues': ['humanitylabs-org/wizard-notes#70']},
     {'id': 'notes-local-extras', 'name': 'Agent notebooks, merge sheet, open-note cache and Insert date',
-     'description': "Read your agents' notebooks beside My notes (read only, copy a page to your notes), a merge sheet when a note changed elsewhere, notes open at once from a copy on this device, and an Insert current date button first in the formatting bar.",
-     'default': False, 'issues': ['humanitylabs-org/wizard-notes#73']},
+     'description': "Read your agents' notebooks beside My notes (read only, copy a page to your notes), a merge sheet when a note changed elsewhere, notes open at once from a copy on this device, and an Insert current date button first in the formatting bar. Recovered text can be copied, a cut-short agent notebook says so, and search says when it is unavailable.",
+     'default': False, 'issues': ['humanitylabs-org/wizard-notes#73', 'humanitylabs-org/wizard-notes#76']},
 ]
 
 def vault_status():
