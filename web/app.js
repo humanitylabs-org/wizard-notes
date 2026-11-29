@@ -28,7 +28,11 @@ function vaultLine(){if(vault.using==='folder')return 'Vault folder: '+vault.fol
  if(vault.using==='custom')return 'This Wizard sets the vault folder itself.';
  if(!vault.folder)return 'To open a folder you already have (like an Obsidian vault), set Vault folder in Notes\u2019 app settings.';
  return 'Notes could not open '+vault.folder+': '+(vault.problem||'the folder is not there.')+' It is using its own vault.';}
-const editor=createLiveEditor($('source'),{transform:transformText,continueList,onWiki:target=>act(()=>wiki(target)),onLink:href=>openLink(href),renderTable:t=>renderTable(t),switchOn:()=>switchOn('tables-and-links'),isImage:t=>!!imageSource(t),renderImage:t=>mdImage(t),imageHeight:t=>imageHeight(t),onChange:content=>{const n=state.note;if(!n)return;n.content=content;changed(n);},keepCaretVisible:rect=>keepCaretClear(rect)});
+// The caret guard follows the caret only while the person is at it (notes#66): a scroll gesture on the
+// note stops it, so a keyboard or layout change never drags the page back to an old caret under a tap.
+// The next tap, keystroke or caret move turns it back on.
+let caretFollow=true;
+const editor=createLiveEditor($('source'),{transform:transformText,continueList,onWiki:target=>act(()=>wiki(target)),onLink:href=>openLink(href),renderTable:t=>renderTable(t),switchOn:()=>switchOn('tables-and-links'),isImage:t=>!!imageSource(t),renderImage:t=>mdImage(t),imageHeight:t=>imageHeight(t),onChange:content=>{const n=state.note;if(!n)return;n.content=content;changed(n);},keepCaretVisible:(rect,moved)=>{if(moved)caretFollow=true;if(caretFollow)keepCaretClear(rect);}});
 // Keep the caret line clear of the floating formatting bar and the keyboard, with a line of breathing room.
 const CARET_ROOM=56;
 function keepCaretClear(rect){
@@ -117,7 +121,10 @@ async function save(n,keepalive=false){clearTimeout(n.timer);if(n.busy){await n.
   n.conflict=e.status===409;n.error=e.status===409?'Changed elsewhere or name taken. Your draft is kept. Retry after reconciling.':e.message;notice(n.error);throw e;}finally{n.busy=null;persistDrafts();saveStatus(n);}})();saveStatus(n);return n.busy;}
 async function flush(){await Promise.all([...drafts.values()].filter(dirty).map(n=>save(n)));}
 // CodeMirror owns beforeinput, composition and history; never replay native text.
-$('title').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();editor.select(0);}};
+// Title Enter adds an empty line at the top of the body (notes#66). Android may send only beforeinput.
+const titleEnter=e=>{if(e.isComposing||!state.note)return;e.preventDefault();editor.lineAtTop();};
+$('title').onkeydown=e=>{if(e.key==='Enter'||e.keyCode===13)titleEnter(e);};
+$('title').addEventListener('beforeinput',e=>{if(e.inputType==='insertLineBreak'||e.inputType==='insertParagraph')titleEnter(e);});
 $('title').oninput=()=>{const n=state.note;n.titleDraft=$('title').value;changed(n);};
 $('save').onclick=()=>act(async()=>{const n=state.note;if(n.conflict)return resolveConflict(n);try{await save(n);}catch(e){if(e.status===409)return resolveConflict(n);throw e;}});
 async function resolveConflict(n){const body=sheet('Note changed elsewhere');body.append(el('p','This note was saved somewhere else after this copy was opened. Use the saved version, or keep your text as a separate note.'));let latest=null;try{latest=await api('note?path='+encodeURIComponent(n.path));const details=el('details'),summary=el('summary','Latest saved version'),pre=el('pre',latest.content);details.append(summary,pre);body.append(details);}catch{body.append(el('p','The original note may have moved or is temporarily unavailable.'));}if(latest)body.append(button('Use the saved version (drop my changes)',async()=>{const fresh=await api('note?path='+encodeURIComponent(n.path));clearTimeout(n.timer);n.timer=null;n.content=n.saved;n.titleDraft=n.title;takeLatest(n,fresh);n.error=null;n.conflict=false;n.retries=0;n.hold?.release();n.hold=null;drafts.set(n.path,n);persistDrafts();closeSheet();if(state.note===n){$('title').value=n.titleDraft;editor.setValue(n.content);if(state.read)markdown(n.content,$('read'));saveStatus(n);}notice('Showing the saved version. Your local changes were dropped.');}));body.append(button('Save draft as a new note',async()=>{const folder=parent(n.path);for(let i=1;i<=100;i++){const title=n.titleDraft.trim()+' (copy'+(i>1?' '+i:'')+')',path=join(folder,title+'.md');try{await api('note',{path,content:n.content});n.conflict=false;n.error=null;n.hold?.release();n.hold=null;clearTimeout(n.timer);drafts.delete(n.path);persistDrafts();closeSheet();await refresh();await openNote(path);notice('Draft saved as a separate note. Original unchanged.');return;}catch(e){if(e.status!==409)throw e;}}throw new Error('Choose a different title for your copy.');}),button('Cancel',closeSheet));}
@@ -337,7 +344,9 @@ function transformText(text,start,end,kind){
 function continueList(text,start,end){
  const first=start===0?0:text.lastIndexOf('\n',start-1)+1,line=text.slice(first,start),m=line.match(/^(\s*)([-*+] |(\d+)([.)]) )(\[[ xX]\] )?(.*)$/);
  if(!m)return null;
- if(!m[6].trim())return {text:text.slice(0,first)+text.slice(end),start:first,end:first};
+ // Only a truly empty item ends the list; Enter right after the marker of an item with text adds an item (notes#66).
+ const eol=text.indexOf('\n',end),rest=text.slice(end,eol<0?text.length:eol);
+ if(!m[6].trim()&&!rest.trim())return {text:text.slice(0,first)+text.slice(end),start:first,end:first};
  const marker=m[3]?(Number(m[3])+1)+m[4]+' ':m[2],prefix=m[1]+marker+(m[5]?'[ ] ':'');
  const value='\n'+prefix,pos=start+value.length;
  return {text:text.slice(0,start)+value+text.slice(end),start:pos,end:pos};
@@ -353,8 +362,14 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const 
 for(const ev of ['focus','online','pageshow'])window.addEventListener(ev,()=>catchUp());
 setInterval(()=>catchUp(),CATCH_UP_MS);
 window.addEventListener('pagehide',()=>{for(const n of drafts.values())if(dirty(n))act(()=>save(n,true));});
-function viewportChanged(){const v=window.visualViewport;const inset=v?Math.max(0,innerHeight-v.height-v.offsetTop):0;$('app').style.setProperty('--keyboard-inset',inset+'px');if(!state.read)autoSize();renderViews();if(!state.read&&document.activeElement?.closest?.('#source'))requestAnimationFrame(()=>keepCaretClear(editor.caretRect()));}
+function viewportChanged(){const v=window.visualViewport;const inset=v?Math.max(0,innerHeight-v.height-v.offsetTop):0;$('app').style.setProperty('--keyboard-inset',inset+'px');if(!state.read)autoSize();renderViews();if(!state.read&&caretFollow&&document.activeElement?.closest?.('#source'))requestAnimationFrame(()=>keepCaretClear(editor.caretRect()));}
 window.addEventListener('resize',viewportChanged);window.visualViewport?.addEventListener('resize',viewportChanged);window.visualViewport?.addEventListener('scroll',viewportChanged);
+let scrollTouch=null;
+$('main').addEventListener('touchstart',e=>{scrollTouch=e.touches.length===1?e.touches[0].clientY:null;},{passive:true});
+$('main').addEventListener('touchmove',e=>{if(scrollTouch!==null&&Math.abs(e.touches[0].clientY-scrollTouch)>10)caretFollow=false;},{passive:true});
+$('main').addEventListener('wheel',()=>{caretFollow=false;},{passive:true});
+// A tap in the gap between the title and the body puts the caret at the start of the body (notes#66).
+$('note').addEventListener('mousedown',e=>{if(state.read||e.button!==0||!e.target.matches?.('.note-head,.reading-column'))return;const top=$('source').getBoundingClientRect().top;if(e.clientY>top||e.clientY<$('title').getBoundingClientRect().bottom)return;e.preventDefault();editor.select(0);});
 // No repeated app title/header tools: every action remains in the floating pill.
 W.titlebar?.set?.([]).catch(()=>{});
 await Promise.all([loadSwitches(),loadVault()]);

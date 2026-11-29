@@ -140,7 +140,18 @@ export function createLiveEditor(parent, options) {
     const s=view.state.selection.main;
     const model=previewModel(view.state.doc.toString());
     if(model.lines.find(l=>l.from<=s.from&&l.to>=s.from)?.classes.includes('cm-lp-code'))return false;
-    return apply(options.continueList(view.state.doc.toString(),s.from,s.to));
+    if(apply(options.continueList(view.state.doc.toString(),s.from,s.to)))return true;
+    // Plain Enter (notes#66): break the line exactly at the caret and keep the line's indent. CodeMirror's
+    // default also deletes the spaces after the caret, which changes text the person never touched.
+    const line=view.state.doc.lineAt(s.from),indent=/^[ \t]*/.exec(line.text.slice(0,s.from-line.from))[0];
+    view.dispatch(view.state.update(view.state.replaceSelection('\n'+indent),{scrollIntoView:true,userEvent:'input'}));
+    return true;
+  };
+  // Title Enter (notes#66): one empty line at the very top of the body, caret on it, no scroll.
+  const lineAtTop=()=>{
+    if(view.composing)return false;
+    view.dispatch({changes:{from:0,insert:'\n'},selection:EditorSelection.cursor(0),annotations:Transaction.userEvent.of('input')});
+    view.focus();return true;
   };
   let pendingCaps=[];
   const flushCaps=()=>{
@@ -171,9 +182,11 @@ export function createLiveEditor(parent, options) {
     }),
     // Host-supplied caret guard: after typing or moving the caret, let the host keep it clear of
     // overlays CodeMirror cannot see (the floating formatting bar, the on-screen keyboard).
+    // moved: the caret or text changed (the person is at the caret); otherwise only the layout moved.
     EditorView.updateListener.of(update=>{
       if(!options.keepCaretVisible||!view.hasFocus||!(update.docChanged||update.selectionSet||update.geometryChanged))return;
-      view.requestMeasure({key:'notes-caret-guard',read:v=>v.coordsAtPos(v.state.selection.main.head,-1)||v.coordsAtPos(v.state.selection.main.head,1),write:rect=>{if(rect)options.keepCaretVisible(rect);}});
+      const moved=update.docChanged||update.selectionSet;
+      view.requestMeasure({key:'notes-caret-guard',read:v=>v.coordsAtPos(v.state.selection.main.head,-1)||v.coordsAtPos(v.state.selection.main.head,1),write:rect=>{if(rect)options.keepCaretVisible(rect,moved);}});
     }),
     EditorView.updateListener.of(update=>{
       if(!update.docChanged)return;
@@ -206,6 +219,7 @@ export function createLiveEditor(parent, options) {
     focus(){view.focus();},
     select(from,to=from){view.dispatch({selection:EditorSelection.range(from,to),effects:refresh.of(null)});view.focus();},
     replace(result){return apply(result);},
+    lineAtTop,
     redraw(){view.dispatch({effects:refresh.of(null)});},
     destroy(){clearTimeout(settleTimer);view.destroy();}
   };

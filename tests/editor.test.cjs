@@ -27,3 +27,4 @@ test('friendly-phone switch (issue 19): off keeps the old bar, confirm delete an
  assert.match(source,/if\(friendly\(\)\)\{const n=.*return;\}\n b\.append\(button\('Search'.*Note actions…/);
  assert.match(source,/\$\('empty'\)\.hidden=!friendly\(\)/);
 });
+test('Enter right after a list marker keeps the marker and adds an item (notes#66)',()=>{assert.equal(context.continueList('- one',2,2).text,'- \n- one');assert.equal(context.continueList('1. one\ntwo',3,3).text,'1. \n2. one\ntwo');assert.equal(context.continueList('- \nnext',2,2).text,'\nnext');});
