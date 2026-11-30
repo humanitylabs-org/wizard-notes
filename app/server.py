@@ -391,7 +391,9 @@ class Vault:
         if url and (urlsplit(url).scheme not in {'http', 'https'} or not urlsplit(url).netloc): url = ''
         when = datetime.now(timezone(timedelta(hours=7))).strftime('%Y-%m-%d %H:%M')
         label = (title or 'the chat').replace('[', '(').replace(']', ')')
-        where = ' · '.join(x for x in [agent, f'[{label}](<{url}>)' if url else title, when] if x)
+        # A plain Markdown link (Notes' own reader follows [label](https://…); the <url> form reads as a note name).
+        url = url.replace(' ', '%20').replace('(', '%28').replace(')', '%29').replace('<', '%3C').replace('>', '%3E')
+        where = ' · '.join(x for x in [agent, f'[{label}]({url})' if url else title, when] if x)
         quote = '\n'.join('> ' + line if line.strip() else '>' for line in text.replace('\r\n', '\n').replace('\r', '\n').split('\n'))
         entry = quote + '\n\n— ' + where + '\n'
         with self.lock:

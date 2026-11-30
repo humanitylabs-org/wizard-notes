@@ -56,7 +56,7 @@ class SavedTextTests(unittest.TestCase):
         self.call('/api/saved-text', 'POST', {'text': 'Second', 'source': {'agent': 'Box'}}, {'X-Wizard-Save': '1'})
         note = s.VAULT.read('Saved.md')['content']
         self.assertIn('> The venue holds the 14th\n>\n> 1. until *Friday* noon\n', note, 'the words unchanged, as a quote')
-        self.assertIn('— Archimedes · [Launch (venue)](<https://box.example/wizard-os-home/?session=s-1>) · ', note)
+        self.assertIn('— Archimedes · [Launch (venue)](https://box.example/wizard-os-home/?session=s-1) · ', note)
         self.assertIn('> Second\n\n— Box · ', note)
         self.assertLess(note.index('The venue'), note.index('Second'), 'appended in order')
 
@@ -71,6 +71,13 @@ class SavedTextTests(unittest.TestCase):
             self.assertEqual(code, 400, bad)
         after = s.VAULT.read('Saved.md')['content'] if (Path(self.temp.name) / 'vault/Saved.md').exists() else ''
         self.assertEqual(before, after)
+
+    def test_the_link_is_one_notes_reader_follows(self):
+        # Notes' Read view turns [label](https://…) into a link (web/app.js inline()); a space or bracket in the address
+        # is escaped so the link never breaks.
+        self.call('/api/saved-text', 'POST', {'text': 'Linked', 'source': {'url': 'https://box.example/x?session=a b(1)', 'title': 'T'}}, {'X-Wizard-Save': '1'})
+        note = s.VAULT.read('Saved.md')['content']
+        self.assertRegex(note, r'— \[T\]\(https://box\.example/x\?session=a%20b%281%29\) · ')
 
     def test_a_link_that_is_not_web_is_dropped(self):
         self.call('/api/saved-text', 'POST', {'text': 'Odd', 'source': {'url': 'javascript:alert(1)', 'title': 'T'}}, {'X-Wizard-Save': '1'})
