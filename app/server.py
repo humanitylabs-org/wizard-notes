@@ -377,6 +377,32 @@ class Vault:
             if not self.note_path(path).exists(): self.write(path,'',create=True)
             return self.read(path)
 
+    # Saved words from the shell's text selection menu (wizard-ux#2186, contract wizard.saved-text/1,
+    # wizard-ux docs/saved-text.md): the exact words, never reworded, appended to one note, Saved.md, each with a line
+    # back to where they came from (the agent's name and a link to the chat).
+    SAVED = 'Saved.md'
+    def save_text(self, body):
+        if not isinstance(body, dict): raise Problem(400, 'Send {"text": "...", "source": {...}}.')
+        text, src = body.get('text'), body.get('source') or {}
+        if not isinstance(text, str) or not text.strip() or len(text) > 20_000 or '\x00' in text: raise Problem(400, 'Send the words as text, at most 20,000 characters.')
+        if not isinstance(src, dict): raise Problem(400, 'source must be an object.')
+        one = lambda v, n: ' '.join(v.split())[:n] if isinstance(v, str) else ''
+        agent, title, url = one(src.get('agent'), 80), one(src.get('title'), 200), one(src.get('url'), 2048)
+        if url and (urlsplit(url).scheme not in {'http', 'https'} or not urlsplit(url).netloc): url = ''
+        when = datetime.now(timezone(timedelta(hours=7))).strftime('%Y-%m-%d %H:%M')
+        label = (title or 'the chat').replace('[', '(').replace(']', ')')
+        where = ' · '.join(x for x in [agent, f'[{label}](<{url}>)' if url else title, when] if x)
+        quote = '\n'.join('> ' + line if line.strip() else '>' for line in text.replace('\r\n', '\n').replace('\r', '\n').split('\n'))
+        entry = quote + '\n\n— ' + where + '\n'
+        with self.lock:
+            p = self.note_path(self.SAVED)
+            if p.exists():
+                cur = self.read(self.SAVED)
+                sep = '' if not cur['content'] or cur['content'].endswith('\n\n') else '\n' if cur['content'].endswith('\n') else '\n\n'
+                self.write(self.SAVED, sep + entry, cur['rev'], append=True)
+            else: self.write(self.SAVED, '# Saved\n\nWords saved from your chats, exactly as they were.\n\n' + entry, create=True)
+        return {'ok': True, 'path': self.SAVED, 'id': self.SAVED}
+
 VAULT = None
 
 def service(action, args):
@@ -477,6 +503,7 @@ class Handler(BaseHTTPRequestHandler):
             actions = {'/api/tree':'tree','/api/note':'read','/api/search':'search','/api/backlinks':'backlinks','/api/resolve':'resolve'}
             if path in actions: return self.send(200,service(actions[path],args))
             if path == '/api/switches': return self.send(200,VAULT.switches())
+            if path == '/api/saved-text': return self.send(200,{'schema':'wizard.saved-text/1','name':'Notes','target':Vault.SAVED})
             if path == '/api/vault': return self.send(200,vault_status())
             if path == '/api/image':
                 return self.send_image(*VAULT.image_file(args.get('target',''),args.get('current','')))
@@ -513,6 +540,10 @@ class Handler(BaseHTTPRequestHandler):
                 if self.headers.get('X-Wizard-Switch') != '1' or not self.headers.get('Origin'): raise Problem(403,'Only this Wizard\u2019s owner can switch Notes.')
                 if not isinstance(body,dict): raise Problem(400,'Send {"id": "...", "on": true|false}.')
                 return self.send(200,VAULT.set_switch(body.get('id'),body.get('on')))
+            if path == '/api/saved-text' and self.command == 'POST':
+                # The owner's shell only: the box Origin (checked above) plus X-Wizard-Save: 1.
+                if self.headers.get('X-Wizard-Save') != '1' or not self.headers.get('Origin'): raise Problem(403,'Only this Wizard\u2019s owner can save words to Notes.')
+                return self.send(200,VAULT.save_text(body))
             if path == '/api/note':
                 args = dict(body)
                 args['create'] = self.command == 'POST'
