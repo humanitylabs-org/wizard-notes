@@ -56,6 +56,8 @@ This public package has id `wizard-notes`. An existing local `notes` installatio
 
 `openapi.json` describes the HTTP API. `GET /healthz`, `/api/tree`, `/api/note?path=Inbox/Idea.md`, `/api/search?q=phrase`, `/api/backlinks` and `/api/resolve` are read-only. Mutations use `/api/note`, `/api/folder`, `/api/move`, `/api/delete`, `/api/restore` and `/api/today`.
 
+Saved words (wizard-ux#2186): Notes answers the shell's saved-text contract (`wizard.saved-text/1`). `GET /api/saved-text` says Notes takes saved words; `POST /api/saved-text {text, source: {url?, title?, agent?}}` appends the exact words, as a quote with the agent's name and a link back to the chat, to `Saved.md`. Writes need the box Origin and `X-Wizard-Save: 1`.
+
 The Wizard registry declares streamable-HTTP `/gateway/mcp`; direct integrations use authenticated `/mcp`. Tools are `notes_tree`, `notes_search`, `notes_read`, `notes_write`, `notes_mkdir`, `notes_move`, `notes_delete`. Read before writing and send the current `rev`; never overwrite a conflict blindly. The installed `skill/SKILL.md` documents safe tool use. Paths are vault-relative; no dot segments, absolute paths, symlinks or hidden paths. `Vault.path()` is the central server path gate, reserved as the extension point for future per-path access.
 
 ## Run & test

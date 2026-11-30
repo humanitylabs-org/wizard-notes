@@ -555,6 +555,51 @@
         }
       }
     },
+    "/api/saved-text": {
+      "get": {
+        "summary": "The saved-text contract (wizard.saved-text/1): Notes takes words saved from the shell's selection menu",
+        "responses": {
+          "200": {
+            "description": "{schema: 'wizard.saved-text/1', name, target}"
+          }
+        }
+      },
+      "post": {
+        "summary": "Append the exact words, with where they came from, to Saved.md. Needs the box Origin and X-Wizard-Save: 1",
+        "responses": {
+          "200": {
+            "description": "{ok: true, path, id}"
+          },
+          "400": {
+            "description": "Invalid body"
+          },
+          "403": {
+            "description": "Not the owner's shell"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  },
+                  "source": {
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "text"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/vault": {
       "get": {
         "summary": "Which vault Notes uses: its own, the owner's Vault folder app setting (notes#58) or a box override",
