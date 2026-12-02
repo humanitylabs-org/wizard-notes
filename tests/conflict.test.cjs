@@ -21,11 +21,11 @@ test('taking the saved version clears a conflict',()=>{
   n.content=n.saved;n.titleDraft=n.title;context.takeLatest(n,{title:'a',content:'desktop text',rev:'r2'});
   assert.equal(n.content,'desktop text');assert.equal(n.conflict,false);assert.equal(n.error,null);assert.equal(context.dirty(n),false);
 });
-test('refresh on return never touches a draft, and the sheet offers the saved version',()=>{
+test('refresh on return never touches a draft, and a conflict opens the merge sheet (notes#73)',()=>{
   const fresh=source.slice(source.indexOf('async function freshenOpenNote('),source.indexOf('async function save('));
   assert.match(fresh,/dirty\(n\)\)return;/);
   assert.match(source,/else catchUp\(\)/);
   const sheet=source.slice(source.indexOf('async function resolveConflict('));
-  assert.match(sheet,/Use the saved version/);assert.match(sheet,/Save draft as a new note/);
+  assert.match(sheet,/^async function resolveConflict\(n\)\{return mergeSheet\(n\);\}/);assert.match(source,/Keep my version/);assert.match(source,/Save my draft as a new note/);
   assert.match(source,/if\(e\.status===409\)return resolveConflict\(n\)/);
 });

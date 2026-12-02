@@ -107,7 +107,7 @@ html.friendly .vault-tools [id=rearrange]{display:none}
 .entry.drop-target,.rearrange-bar.drop-target{background:var(--fill-2);outline:2px solid var(--accent);outline-offset:-2px}
 .drag-ghost{position:fixed;left:0;top:0;z-index:20;pointer-events:none;padding:8px 14px;border-radius:var(--r);background:var(--wz-base,var(--canvas));color:var(--ink);box-shadow:0 6px 20px color-mix(in srgb,var(--ink) 25%,transparent);font-size:var(--wz-text-md,.9375rem);white-space:nowrap}
 
-/* notes-local extras (switch notes-local-extras, notes#73): My notes / agent notebook switcher and the read-only page. */
+/* notes-local extras (notes#73, on for everyone): My notes / agent notebook switcher and the read-only page. */
 #source-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;flex:none;padding:0 4px 12px}
 #source-bar .source-pick{display:flex;align-items:center;gap:4px;min-width:0;max-width:100%;padding:6px 12px;border-radius:999px;background:var(--fill);color:var(--ink);font-weight:650}
 #source-bar .source-pick .label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -1,17 +1,16 @@
-// notes-local gaps acceptance (notes#76, switch notes-local-extras). QA only: run against a scratch vault, never a
+// notes-local gaps acceptance (notes#76, on for everyone since notes#73). QA only: run against a scratch vault, never a
 // real one. Needs Notes plus the shell core (WizardApp) on QA_BASE, e.g. app/server.py behind a proxy that serves
 // wizard-ux web/core at /wizard-os-home/core/. QA_API: the app's own origin (writes need Origin == Host).
 // The Agent Service is stubbed in the page; its notebook list answers truncated: true.
 // Checks on a 390x844 touch phone and a desktop with a mouse: the Recovered text sheet (Copy with and without
 // clipboard permission, Save as a note, Delete, Done), the cut-short notebook notice, "Search unavailable" when search
-// fails and the agent-specific empty search. Then that switch off changes none of it. Leaves the switch as it found it.
+// fails and the agent-specific empty search.
 const {chromium,devices}=require(process.env.QA_PLAYWRIGHT||'@playwright/test');
 const assert=require('node:assert/strict');
 const base=process.env.QA_BASE||'http://127.0.0.1:8762/',api=process.env.QA_API||'http://127.0.0.1:8761';
 const H={'Content-Type':'application/json',Origin:api};
 const call=(route,body,method='POST')=>fetch(api+'/api/'+route,{method,headers:{...H,'X-Wizard-Switch':'1'},body:JSON.stringify(body)});
 const read=async path=>{const r=await fetch(api+'/api/note?path='+encodeURIComponent(path));return r.ok?r.json():null;};
-const setSwitch=on=>call('switches',{id:'notes-local-extras',on});
 const FILES={'index.md':'# Scout map\n\nStart at [[quotes]].\n','quotes.md':'The map is not the territory.\n','ideas/rivers.md':'# Rivers\n\nRivers carve valleys.\n'};
 async function stub(context){await context.route(/\/wizard\/v1\/agent-notes/,route=>{const u=new URL(route.request().url()),parts=u.pathname.split('/').slice(4).filter(Boolean);
  const json=(status,v)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(v)});
@@ -23,11 +22,10 @@ async function stub(context){await context.route(/\/wizard\/v1\/agent-notes/,rou
  return json(200,{source,notes:Object.entries(FILES).filter(([p,t])=>(p+t).toLowerCase().includes(q)).map(([path,t])=>({path,title:path.split('/').pop().replace(/\.md$/,''),snippet:t.slice(0,160)})),truncated:false});});}
 const RECOVER=n=>JSON.stringify([{id:'a'+n,at:Date.now(),path:'QA76/Plan.md',title:'Plan',kind:'saved',content:'saved words '+n},{id:'b'+n,at:Date.now()-1000,path:'QA76/Plan.md',title:'Plan',kind:'draft',content:'my draft words '+n}]);
 (async()=>{
- const was=(await (await fetch(api+'/api/switches')).json()).switches.find(s=>s.id==='notes-local-extras').on;
  const b=await chromium.launch({...(process.env.QA_CHROME?{executablePath:process.env.QA_CHROME}:{}),args:['--no-sandbox']});
  const ok=t=>console.log('PASS',t);
  try{
- for(const on of [true,false]){await setSwitch(on);
+ {const on=true;
  for(const kind of ['phone','desktop']){
   const touch=kind==='phone',tag=kind+(on?'':' (switch off)');
   const c=await b.newContext({...(touch?{...devices['Pixel 5'],viewport:{width:390,height:844},hasTouch:true,isMobile:true}:{viewport:{width:1280,height:800}})});
@@ -108,5 +106,5 @@ const RECOVER=n=>JSON.stringify([{id:'a'+n,at:Date.now(),path:'QA76/Plan.md',tit
   await c.close();
  }}
  console.log('ALL PASS');
- }finally{await setSwitch(was);await b.close();}
+ }finally{await b.close();}
 })().catch(e=>{console.error('FAIL',e);process.exit(1);});

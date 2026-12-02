@@ -96,16 +96,16 @@ test('Insert current date: # YYYY.MM.DD of the device date, on its own line, car
  assert.equal(ctx.transformText('a\n\nb',2,2,'date').text,'a\n# '+day+'\nb');
  assert.equal(ctx.transformText('abc',1,2,'date').text,'a\n# '+day+'\nc');
 });
-test('switch off keeps the old paths; the switch is declared, off and linked',()=>{
- assert.match(source,/extras=\(\)=>switchOn\('notes-local-extras'\)/);
- assert.match(source,/fmt\.date\.hidden=!on/);
- assert.match(source,/const hit=extras\(\)\?/);
- assert.match(source,/async function resolveConflict\(n\)\{if\(extras\(\)\)return mergeSheet\(n\);/);
- assert.match(source,/async function loadSources\(\)\{if\(!extras\(\)\)\{state\.sources=\[\];renderSourceBar\(\);return;\}/);
+test('on for everyone (notes#73): no switch, no off path',()=>{
+ assert.doesNotMatch(source,/extras\(\)|notes-local-extras|switchOn\('auto-merge'\)/);
+ assert.match(source,/const hit=n\?\{path:n\.path,title:n\.title,content:n\.saved,rev:n\.rev\}:cache\.get\(path\);/);
+ assert.match(source,/async function resolveConflict\(n\)\{return mergeSheet\(n\);\}/);
+ assert.match(source,/async function loadSources\(\)\{const list=await notebooks\.sources\(\);/);
  assert.match(source,/bar\.hidden=!on;/);
- assert.match(source,/if\(extras\(\)\)cache\.setTree\(t\.children\)/);
+ assert.match(source,/state\.tree=t\.children;cache\.setTree\(t\.children\)/);
+ assert.match(source,/\$\('formatting'\)\.prepend\(fmt\.date\);/);
  assert.match(fs.readFileSync(root+'web/index.html','utf8'),/<div id="source-bar" hidden><\/div>/);
- assert.match(fs.readFileSync(root+'app/server.py','utf8'),/'id': 'notes-local-extras'[^\n]*\n[^\n]*\n\s*'default': False, 'issues': \['humanitylabs-org\/wizard-notes#73'(, 'humanitylabs-org\/wizard-notes#\d+')*\]/);
+ assert.doesNotMatch(fs.readFileSync(root+'app/server.py','utf8'),/'id': 'notes-local-extras'|'id': 'auto-merge'/);
  // Agent pages never reach the owner's save path: no write call names the agent-notes service.
  assert.doesNotMatch(source,/agent-notes[^\n]*method:'(PUT|POST|DELETE)'/);
 });

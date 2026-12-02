@@ -30,11 +30,11 @@ test('identical changes on both sides are not a conflict',()=>{
 test('one side unchanged takes the other',()=>{
   assert.equal(merge3(base,base,'other'),'other');assert.equal(merge3(base,'mine',base),'mine');
 });
-test('save only merges with the switch on, and falls back to the sheet otherwise',()=>{
+test('save always merges edits to different lines (notes#73), and falls back to the sheet otherwise',()=>{
   const save=source.slice(source.indexOf('async function save('),source.indexOf('async function flush('));
-  assert.match(save,/if\(e\.status!==409\|\|!\(switchOn\('auto-merge'\)\|\|extras\(\)\)\)throw e;/);
-  assert.match(save,/\(extras\(\)\?R\.merge3:merge3\)\(n\.saved,content,latest\.content\)/);
+  assert.match(save,/if\(e\.status!==409\)throw e;/);
+  assert.match(save,/R\.merge3\(n\.saved,content,latest\.content\)/);
   assert.match(save,/if\(m===null\)throw e;/);
   assert.match(save,/rev:latest\.rev,content:m/);
-  assert.match(fs.readFileSync(__dirname+'/../app/server.py','utf8'),/'id': 'auto-merge'[^\n]*\n[^\n]*\n\s*'default': False, 'issues': \['humanitylabs-org\/wizard-notes#30'\]/);
+  assert.doesNotMatch(fs.readFileSync(__dirname+'/../app/server.py','utf8'),/'id': 'auto-merge'/);
 });
