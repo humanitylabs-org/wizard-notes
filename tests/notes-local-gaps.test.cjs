@@ -1,4 +1,4 @@
-// notes#76 (switch notes-local-extras): Copy in Recovered text, the cut-short notebook notice and the search messages.
+// notes#76 (on for everyone with notes#73): Copy in Recovered text, the cut-short notebook notice and the search messages.
 // The browser acceptance is tests/notes-local-gaps.browser.cjs; these pin the pieces CI can run without a browser.
 const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');
 const app=fs.readFileSync(__dirname+'/../web/app.js','utf8');
@@ -16,6 +16,6 @@ test('Recovered text items offer Copy, Save as a note and Delete, and the sheet 
  for(const label of ["button('Copy'","button('Save as a note'","button('Delete'","button('Done',closeSheet)"])assert.ok(s.includes(label),label);
  assert.ok(!s.includes("button('Remove'"));});
 test('a notebook the service cut short says so',()=>{assert.match(slice('async function switchSource','\nasync function openAgentPage'),/if\(r\.truncated\)notice\('Showing the first '\+entries\.length\+' pages of '\+s\.label\+'’s notes\.'\)/);});
-test('search failures and empty agent searches say so, only with the switch on',()=>{const s=slice('async function runSearch','\n');
- assert.match(s,/catch\(e\)\{if\(extras\(\)&&seq===searchSeq\)\$\('search-label'\)\.textContent='Search unavailable';notice\(e\.message\);\}/);
- assert.match(s,/agent&&extras\(\)\?'Nothing in '\+sourceLabel\(\)\+'’s notes matches\.':'No notes found\. Try a word from the body\.'/);});
+test('search failures and empty agent searches say so',()=>{const s=slice('async function runSearch','\n');
+ assert.match(s,/catch\(e\)\{if\(seq===searchSeq\)\$\('search-label'\)\.textContent='Search unavailable';notice\(e\.message\);\}/);
+ assert.match(s,/agent\?'Nothing in '\+sourceLabel\(\)\+'’s notes matches\.':'No notes found\. Try a word from the body\.'/);});

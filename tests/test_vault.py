@@ -263,9 +263,9 @@ class HttpTests(unittest.TestCase):
         # notes#34: tappable links and tables are on for everyone; the read-links switch is gone, can't be flipped, and a saved value is pruned.
         self.assertNotIn('read-links',[x['id'] for x in self.req('/api/switches')[1]['switches']])
         with tempfile.TemporaryDirectory() as d:
-            (Path(d)/'switches.json').write_text(json.dumps({'read-links':False,'auto-merge':True}),encoding='utf-8')
+            (Path(d)/'switches.json').write_text(json.dumps({'read-links':False,'tables-and-links':True}),encoding='utf-8')
             v=s.Vault(d)
-            self.assertEqual(json.loads((Path(d)/'switches.json').read_text(encoding='utf-8')),{'auto-merge':True})
+            self.assertEqual(json.loads((Path(d)/'switches.json').read_text(encoding='utf-8')),{'tables-and-links':True})
             self.assertNotIn('read-links',[x['id'] for x in v.switches()['switches']])
             with self.assertRaises(s.Problem) as c:v.set_switch('read-links',True)
             self.assertEqual(c.exception.status,404)
@@ -274,9 +274,9 @@ class HttpTests(unittest.TestCase):
         # notes#70: Rearrange, move lines and the notes-local layout are on for everyone; the switch is gone, can't be flipped, and a saved value is pruned.
         self.assertNotIn('notes-local-parity',[x['id'] for x in self.req('/api/switches')[1]['switches']])
         with tempfile.TemporaryDirectory() as d:
-            (Path(d)/'switches.json').write_text(json.dumps({'notes-local-parity':True,'auto-merge':False}),encoding='utf-8')
+            (Path(d)/'switches.json').write_text(json.dumps({'notes-local-parity':True,'tables-and-links':False}),encoding='utf-8')
             v=s.Vault(d)
-            self.assertEqual(json.loads((Path(d)/'switches.json').read_text(encoding='utf-8')),{'auto-merge':False})
+            self.assertEqual(json.loads((Path(d)/'switches.json').read_text(encoding='utf-8')),{'tables-and-links':False})
             self.assertNotIn('notes-local-parity',[x['id'] for x in v.switches()['switches']])
             with self.assertRaises(s.Problem) as c:v.set_switch('notes-local-parity',True)
             self.assertEqual(c.exception.status,404)
@@ -285,9 +285,9 @@ class HttpTests(unittest.TestCase):
         # notes#33: photos in notes are on for everyone; the read-images switch is gone, can't be flipped, and a saved value is pruned.
         self.assertNotIn('read-images',[x['id'] for x in self.req('/api/switches')[1]['switches']])
         with tempfile.TemporaryDirectory() as d:
-            (Path(d)/'switches.json').write_text(json.dumps({'read-images':True,'auto-merge':False}),encoding='utf-8')
+            (Path(d)/'switches.json').write_text(json.dumps({'read-images':True,'tables-and-links':False}),encoding='utf-8')
             v=s.Vault(d)
-            self.assertEqual(json.loads((Path(d)/'switches.json').read_text(encoding='utf-8')),{'auto-merge':False})
+            self.assertEqual(json.loads((Path(d)/'switches.json').read_text(encoding='utf-8')),{'tables-and-links':False})
             self.assertNotIn('read-images',[x['id'] for x in v.switches()['switches']])
             with self.assertRaises(s.Problem) as c:v.set_switch('read-images',True)
             self.assertEqual(c.exception.status,404)
@@ -346,10 +346,19 @@ class HttpTests(unittest.TestCase):
         finally:self.req('/api/switches',{'id':'tables-and-links','on':False},headers=sw)
         self.assertFalse(self.req('/api/switches')[1]['switches'][0]['on'])
 
-    def test_auto_merge_switch_listed_off(self):
-        # Issue 30: merging edits from two devices waits behind its own off-by-default switch.
-        row=next(x for x in self.req('/api/switches')[1]['switches'] if x['id']=='auto-merge')
-        self.assertEqual((row['on'],row['default'],row['issues']),(False,False,['humanitylabs-org/wizard-notes#30']))
+    def test_notes_local_extras_and_auto_merge_switches_removed_and_pruned(self):
+        # notes#73: agent notebooks, the merge sheet, the open-note cache and Insert date are on for everyone; the
+        # notes-local-extras switch and the auto-merge switch it made redundant are gone, can't be flipped, and saved values are pruned.
+        ids=[x['id'] for x in self.req('/api/switches')[1]['switches']]
+        self.assertNotIn('notes-local-extras',ids);self.assertNotIn('auto-merge',ids)
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d)/'switches.json').write_text(json.dumps({'notes-local-extras':True,'auto-merge':True,'tables-and-links':False}),encoding='utf-8')
+            v=s.Vault(d)
+            self.assertEqual(json.loads((Path(d)/'switches.json').read_text(encoding='utf-8')),{'tables-and-links':False})
+            for gone in ('notes-local-extras','auto-merge'):
+                self.assertNotIn(gone,[x['id'] for x in v.switches()['switches']])
+                with self.assertRaises(s.Problem) as c:v.set_switch(gone,True)
+                self.assertEqual(c.exception.status,404)
 
     def test_mcp(self):
         def rpc(method,params={}):return self.req('/mcp',{'jsonrpc':'2.0','id':1,'method':method,'params':params})[1]['result']

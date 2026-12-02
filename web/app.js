@@ -1,5 +1,5 @@
 import {createLiveEditor,tableBlocks} from './vendor/live-preview.js';
-// notes-local parts (switch notes-local-extras, notes#73): agent notebooks, the merge sheet and the open-note cache.
+// notes-local parts (notes#73, on for everyone): agent notebooks, the merge sheet and the open-note cache.
 import {MINE,agentNotes,buildTree,landing,pageTitle,resolveLink,copyTarget} from './sources.js';
 import {openCache} from './open-cache.js';
 import * as R from './reconcile.js';
@@ -21,9 +21,9 @@ let sheetBack=null,searchTimer,searchSeq=0,noticeTimer,navSeq=0;
 // Owner feature switches (GET/POST api/switches, wizard.app-switches/1). Off by default; the state lives on the box,
 // so the Tracker's Try it and this page agree. Re-read when the page becomes visible.
 let switches=[];
-const switchOn=id=>!!switches.find(x=>x.id===id)?.on, friendly=()=>switchOn('friendly-phone'), rich=()=>switchOn('tables-and-links'), extras=()=>switchOn('notes-local-extras');
+const switchOn=id=>!!switches.find(x=>x.id===id)?.on, friendly=()=>switchOn('friendly-phone'), rich=()=>switchOn('tables-and-links');
 const SW_HEAD={'X-Wizard-Switch':'1'};
-function switchesChanged(){document.documentElement.classList.toggle('friendly',friendly());$('today').hidden=!friendly();extrasLayout();renderViews();editor.redraw();if(state.note&&state.read)markdown(state.note.content,$('read'));}
+function switchesChanged(){document.documentElement.classList.toggle('friendly',friendly());$('today').hidden=!friendly();renderViews();editor.redraw();if(state.note&&state.read)markdown(state.note.content,$('read'));}
 async function loadSwitches(){const was=JSON.stringify(switches);try{const r=await fetch('api/switches',{cache:'no-store',headers:SW_HEAD});if(r.ok)switches=(await r.json()).switches||[];}catch{}if(was!==JSON.stringify(switches))switchesChanged();}
 async function toggleSwitch(id){const r=await fetch('api/switches',{method:'POST',headers:{...SW_HEAD,'Content-Type':'application/json'},body:JSON.stringify({id,on:!switchOn(id)})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Could not change the switch.');switches=d.switches||switches;switchesChanged();}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadSwitches();loadVault();loadSources();}});
@@ -61,13 +61,13 @@ async function api(route,body,method='POST',keepalive=false){let r;try{r=await f
 function allEntries(nodes=state.tree){return nodes.flatMap(n=>[n,...(n.children?allEntries(n.children):[])]);}
 function folderChildren(path){return path?allEntries().find(n=>n.path===path)?.children||[]:state.tree;}
 let treeSig='';
-async function refresh(){const t=await api('tree');treeSig=JSON.stringify(t.children);state.tree=t.children;if(extras())cache.setTree(t.children);renderTree();}
+async function refresh(){const t=await api('tree');treeSig=JSON.stringify(t.children);state.tree=t.children;cache.setTree(t.children);renderTree();}
 function ordered(nodes){return [...nodes].sort((a,b)=>(a.type!==b.type?(a.type==='folder'?-1:1):0)||(state.sort==='modified'?(b.modified||0)-(a.modified||0):0)||collator.compare(a.name,b.name));}
 function persistExpanded(){store('notes.expanded',[...state.expanded]);}
 function toggleFolder(path){if(state.source){const x=state.agent.expanded;x.has(path)?x.delete(path):x.add(path);renderTree();return;}state.folder=path;state.expanded.has(path)?state.expanded.delete(path):state.expanded.add(path);persistExpanded();renderTree();}
 function renderTree(){
  const root=$('tree'),scroll=root.scrollTop;root.replaceChildren();
- // An agent notebook (switch notes-local-extras, notes#73): its own tree, rows only open pages, no actions or drag.
+ // An agent notebook (notes#73): its own tree, rows only open pages, no actions or drag.
  const agent=state.source?state.agent:null,expanded=agent?agent.expanded:state.expanded,current=agent?state.page?.path:state.note?.path;
  function branch(nodes,dest,depth){for(const n of ordered(nodes)){
   const row=el('div',undefined,'entry'+(current===n.path?' active':''));row.dataset.path=n.path;
@@ -100,10 +100,10 @@ function shown(){return state.note||state.page;}
 function showDrawer(open){state.drawer=!!open&&!!shown();renderViews();if(open)document.activeElement?.blur();}
 function openFolder(path){++navSeq;state.search=false;state.note=null;state.trail=[];state.folder=path;state.drawer=false;renderViews();}
 async function openNote(path,editing=false,viaLink=false,restoring=false){const ticket=++navSeq;state.search=false;let n=drafts.get(path),revalidate=false;if(!n||(!dirty(n)&&!n.busy)){
-  // Switch notes-local-extras (notes#73): open at once from the last-known copy on this device, then revalidate.
-  const hit=extras()?(n?{path:n.path,title:n.title,content:n.saved,rev:n.rev}:cache.get(path)):null;
+  // notes#73: open at once from the last-known copy on this device, then revalidate.
+  const hit=n?{path:n.path,title:n.title,content:n.saved,rev:n.rev}:cache.get(path);
   if(hit){n={...hit,titleDraft:hit.title,saved:hit.content,hold:null,timer:null,busy:null,error:null};drafts.set(path,n);revalidate=true;}
-  else{const raw=await api('note?path='+encodeURIComponent(path));n={...raw,titleDraft:raw.title,saved:raw.content,hold:null,timer:null,busy:null,error:null};drafts.set(path,n);if(extras())cache.put(raw);}}if(ticket!==navSeq)return;if(state.source)leaveAgent();if(!restoring){if(viaLink&&state.note&&state.note.path!==path)state.trail.push({path:state.note.path,read:state.read,scroll:$('main').scrollTop});else if(!viaLink)state.trail=[];}state.note=n;state.drawer=false;state.folder=parent(path);let ancestor=state.folder;while(ancestor){state.expanded.add(ancestor);ancestor=parent(ancestor);}store('notes.expanded',[...state.expanded]);state.read=false;$('title').value=n.titleDraft;editor.setValue(n.content);renderNote();renderViews();$('main').scrollTop=0;if(editing){$('title').focus();$('title').select();}if(revalidate)act(()=>revalidateNote(n));}
+  else{const raw=await api('note?path='+encodeURIComponent(path));n={...raw,titleDraft:raw.title,saved:raw.content,hold:null,timer:null,busy:null,error:null};drafts.set(path,n);cache.put(raw);}}if(ticket!==navSeq)return;if(state.source)leaveAgent();if(!restoring){if(viaLink&&state.note&&state.note.path!==path)state.trail.push({path:state.note.path,read:state.read,scroll:$('main').scrollTop});else if(!viaLink)state.trail=[];}state.note=n;state.drawer=false;state.folder=parent(path);let ancestor=state.folder;while(ancestor){state.expanded.add(ancestor);ancestor=parent(ancestor);}store('notes.expanded',[...state.expanded]);state.read=false;$('title').value=n.titleDraft;editor.setValue(n.content);renderNote();renderViews();$('main').scrollTop=0;if(editing){$('title').focus();$('title').select();}if(revalidate)act(()=>revalidateNote(n));}
 // The cached copy was shown; now ask for the saved one. A clean note takes it, a draft is reconciled by its own save.
 async function revalidateNote(n){let latest;try{latest=await api('note?path='+encodeURIComponent(n.path));}catch(e){if(e.status===404&&state.note===n&&!n.busy&&!dirty(n)){cache.forget(n.path);drafts.delete(n.path);openFolder(parent(n.path));notice('This note was moved or deleted on another device.');}return;}
  cache.put(latest);if(n.busy||dirty(n)||editor.composing)return;if(takeLatest(n,latest)&&state.note===n){$('title').value=n.titleDraft;showMerged(n);saveStatus(n);}}
@@ -114,7 +114,7 @@ function dirty(n){return n.content!==n.saved||n.titleDraft!==n.title;}
 function saveStatus(n){if(state.note!==n)return;const b=$('save');b.hidden=!n.error;b.textContent=n.error?(n.conflict?'Resolve':'Retry save'):'';b.title=n.error||'Retry saving';}
 // A clean note takes the newest saved copy as-is; a draft is never touched here (that is resolveConflict's job).
 function takeLatest(n,latest){if(!latest||typeof latest.content!=='string')return false;if(latest.rev===n.rev&&latest.content===n.saved)return false;n.content=latest.content;n.saved=latest.content;n.rev=latest.rev;if(typeof latest.title==='string'){n.title=latest.title;n.titleDraft=latest.title;}n.error=null;n.conflict=false;return true;}
-// Edits from two devices (issue #30, switch auto-merge): a line-based three-way merge from the revision the draft
+// Edits from two devices (on for everyone with notes#73): a line-based three-way merge from the revision the draft
 // started from. Returns the merged text, or null when both sides changed the same lines (the conflict sheet then asks).
 function lcsPairs(a,b){const n=a.length,m=b.length;if(n*m>2.5e6)return null;const t=Array.from({length:n+1},()=>new Uint32Array(m+1));for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)t[i][j]=a[i]===b[j]?t[i+1][j+1]+1:Math.max(t[i+1][j],t[i][j+1]);const at=new Map();let i=0,j=0;while(i<n&&j<m){if(a[i]===b[j]){at.set(i,j);i++;j++;}else if(t[i+1][j]>=t[i][j+1])i++;else j++;}return at;}
 function merge3(base,mine,theirs){if(mine===theirs||theirs===base)return mine;if(mine===base)return theirs;const B=base.split('\n'),M=mine.split('\n'),T=theirs.split('\n'),bm=lcsPairs(B,M),bt=lcsPairs(B,T);if(!bm||!bt)return null;const out=[],same=(x,y)=>x.length===y.length&&x.every((v,k)=>v===y[k]);let b=0,m=0,t=0;for(let i=0;i<=B.length;i++){const end=i===B.length;if(!end&&!(bm.has(i)&&bt.has(i)))continue;const mi=end?M.length:bm.get(i),ti=end?T.length:bt.get(i),cb=B.slice(b,i),cm=M.slice(m,mi),ct=T.slice(t,ti);if(same(cm,cb))out.push(...ct);else if(same(ct,cb)||same(cm,ct))out.push(...cm);else return null;if(!end)out.push(B[i]);b=i+1;m=mi+1;t=ti+1;}return out.join('\n');}
@@ -127,16 +127,16 @@ async function freshenOpenNote(){const n=state.note;if(!n||freshening||n.busy||e
 // Changes made on another device (issue #46): re-read the note list and the open note whenever Notes comes back
 // (focus, visible again, back online, restored from the back/forward cache) and every 15 s while it stays on screen.
 const CATCH_UP_MS=15000;let catching=null;
-async function refreshTree(){if($('sidebar').classList?.contains('drag-active'))return false;const t=await api('tree'),sig=JSON.stringify(t.children);if($('sidebar').classList?.contains('drag-active'))return false;if(sig===treeSig)return false;treeSig=sig;state.tree=t.children;if(extras())cache.setTree(t.children);renderTree();return true;}
+async function refreshTree(){if($('sidebar').classList?.contains('drag-active'))return false;const t=await api('tree'),sig=JSON.stringify(t.children);if($('sidebar').classList?.contains('drag-active'))return false;if(sig===treeSig)return false;treeSig=sig;state.tree=t.children;cache.setTree(t.children);renderTree();return true;}
 function catchUp(){if(document.hidden||catching)return catching;catching=(async()=>{try{await refreshTree();}catch{}await freshenOpenNote();})().finally(()=>{catching=null;});return catching;}
 
 function persistDrafts(){store('notes.drafts',[...drafts.values()].filter(dirty).map(({path,content,rev,title,titleDraft,saved})=>({path,content,rev,title,titleDraft,saved})));}
 function changed(n){n.error=null;persistDrafts();if(!n.hold)n.hold=W.update.hold('Unsaved note: '+n.path);clearTimeout(n.timer);n.timer=editor.composing?null:setTimeout(()=>act(()=>save(n)),600);saveStatus(n);}
-async function save(n,keepalive=false){clearTimeout(n.timer);if(n.busy){await n.busy;if(dirty(n)&&!n.error)return save(n,keepalive);return;}if(!dirty(n)){n.hold?.release();n.hold=null;saveStatus(n);return;}const content=n.content,title=n.titleDraft.trim();if(!title||/[\/\\]/.test(title)||title.startsWith('.')){n.error='Use a visible title without / or \\.';saveStatus(n);throw new Error(n.error);}n.busy=(async()=>{await Promise.resolve();try{if(content!==n.saved){let r,body=content;try{r=await api('note',{path:n.path,rev:n.rev,content},'PUT',keepalive);}catch(e){// Changed elsewhere: with auto-merge on, merge edits to different lines and save without asking.
-  // Switch notes-local-extras (notes#73) merges the same way; lines both sides changed go to the merge sheet.
-  if(e.status!==409||!(switchOn('auto-merge')||extras()))throw e;const latest=await api('note?path='+encodeURIComponent(n.path)),m=typeof latest.content==='string'?(extras()?R.merge3:merge3)(n.saved,content,latest.content):null;if(m===null)throw e;body=m;r=await api('note',{path:n.path,rev:latest.rev,content:m},'PUT',keepalive);}
+async function save(n,keepalive=false){clearTimeout(n.timer);if(n.busy){await n.busy;if(dirty(n)&&!n.error)return save(n,keepalive);return;}if(!dirty(n)){n.hold?.release();n.hold=null;saveStatus(n);return;}const content=n.content,title=n.titleDraft.trim();if(!title||/[\/\\]/.test(title)||title.startsWith('.')){n.error='Use a visible title without / or \\.';saveStatus(n);throw new Error(n.error);}n.busy=(async()=>{await Promise.resolve();try{if(content!==n.saved){let r,body=content;try{r=await api('note',{path:n.path,rev:n.rev,content},'PUT',keepalive);}catch(e){// Changed elsewhere: merge edits to different lines and save without asking (notes#73);
+  // lines both sides changed go to the merge sheet.
+  if(e.status!==409)throw e;const latest=await api('note?path='+encodeURIComponent(n.path)),m=typeof latest.content==='string'?R.merge3(n.saved,content,latest.content):null;if(m===null)throw e;body=m;r=await api('note',{path:n.path,rev:latest.rev,content:m},'PUT',keepalive);}
   const readback=await api('note?path='+encodeURIComponent(n.path));if(readback.rev!==r.rev||readback.content!==body)throw new Error('Save readback changed. Your draft is retained.');
-  if(body===content){n.rev=r.rev;n.saved=content;}else{const typed=n.content,next=typed===content?body:merge3(content,typed,body);if(next!==null&&!(next!==typed&&editor.composing&&state.note===n)){n.rev=r.rev;n.saved=body;n.content=next;if(next!==typed)showMerged(n);notice('Merged with changes made elsewhere.');}}}if(title!==n.title){const old=n.path,to=join(parent(old),title+'.md');await api('move',{from:old,to},'POST',keepalive);n.path=to;n.title=title;drafts.delete(old);drafts.set(to,n);}if(n.titleDraft.trim()===title)n.titleDraft=title;if(extras())cache.put({path:n.path,title:n.title,content:n.saved,rev:n.rev});if(n.error||n.retries)$('notice').textContent='';n.error=null;n.retries=0;if(!dirty(n)){n.hold?.release();n.hold=null;}await refresh();}catch(e){if(e.transient){// Quietly retry while Notes restarts or the network blips; the draft stays saved on this device.
+  if(body===content){n.rev=r.rev;n.saved=content;}else{const typed=n.content,next=typed===content?body:merge3(content,typed,body);if(next!==null&&!(next!==typed&&editor.composing&&state.note===n)){n.rev=r.rev;n.saved=body;n.content=next;if(next!==typed)showMerged(n);notice('Merged with changes made elsewhere.');}}}if(title!==n.title){const old=n.path,to=join(parent(old),title+'.md');await api('move',{from:old,to},'POST',keepalive);n.path=to;n.title=title;drafts.delete(old);drafts.set(to,n);}if(n.titleDraft.trim()===title)n.titleDraft=title;cache.put({path:n.path,title:n.title,content:n.saved,rev:n.rev});if(n.error||n.retries)$('notice').textContent='';n.error=null;n.retries=0;if(!dirty(n)){n.hold?.release();n.hold=null;}await refresh();}catch(e){if(e.transient){// Quietly retry while Notes restarts or the network blips; the draft stays saved on this device.
   n.retries=(n.retries||0)+1;clearTimeout(n.timer);n.timer=setTimeout(()=>act(()=>save(n)),Math.min(30000,1000*2**Math.min(n.retries-1,5)));
   if(n.retries>=4){n.error='Notes is unreachable right now. Your note is kept here and will save when it is back.';notice(n.error);}return;}
   n.conflict=e.status===409;n.error=e.status===409?'Changed elsewhere or name taken. Your draft is kept. Retry after reconciling.':e.message;notice(n.error);throw e;}finally{n.busy=null;persistDrafts();saveStatus(n);}})();saveStatus(n);return n.busy;}
@@ -148,9 +148,9 @@ $('title').onkeydown=e=>{if(e.key==='Enter'||e.keyCode===13)titleEnter(e);};
 $('title').addEventListener('beforeinput',e=>{if(e.inputType==='insertLineBreak'||e.inputType==='insertParagraph')titleEnter(e);});
 $('title').oninput=()=>{const n=state.note;n.titleDraft=$('title').value;changed(n);};
 $('save').onclick=()=>act(async()=>{const n=state.note;if(n.conflict)return resolveConflict(n);try{await save(n);}catch(e){if(e.status===409)return resolveConflict(n);throw e;}});
-async function resolveConflict(n){if(extras())return mergeSheet(n);const body=sheet('Note changed elsewhere');body.append(el('p','This note was saved somewhere else after this copy was opened. Use the saved version, or keep your text as a separate note.'));let latest=null;try{latest=await api('note?path='+encodeURIComponent(n.path));const details=el('details'),summary=el('summary','Latest saved version'),pre=el('pre',latest.content);details.append(summary,pre);body.append(details);}catch{body.append(el('p','The original note may have moved or is temporarily unavailable.'));}if(latest)body.append(button('Use the saved version (drop my changes)',async()=>{const fresh=await api('note?path='+encodeURIComponent(n.path));clearTimeout(n.timer);n.timer=null;n.content=n.saved;n.titleDraft=n.title;takeLatest(n,fresh);n.error=null;n.conflict=false;n.retries=0;n.hold?.release();n.hold=null;drafts.set(n.path,n);persistDrafts();closeSheet();if(state.note===n){$('title').value=n.titleDraft;editor.setValue(n.content);if(state.read)markdown(n.content,$('read'));saveStatus(n);}notice('Showing the saved version. Your local changes were dropped.');}));body.append(button('Save draft as a new note',()=>draftAsNew(n)),button('Cancel',closeSheet));}
+async function resolveConflict(n){return mergeSheet(n);}
 async function draftAsNew(n){const folder=parent(n.path);for(let i=1;i<=100;i++){const title=n.titleDraft.trim()+' (copy'+(i>1?' '+i:'')+')',path=join(folder,title+'.md');try{await api('note',{path,content:n.content});n.conflict=false;n.error=null;n.hold?.release();n.hold=null;clearTimeout(n.timer);drafts.delete(n.path);persistDrafts();closeSheet();await refresh();await openNote(path);notice('Draft saved as a separate note. Original unchanged.');return;}catch(e){if(e.status!==409)throw e;}}throw new Error('Choose a different title for your copy.');}
-// The merge and resolve sheet (switch notes-local-extras, notes#73): edits to different lines were merged already
+// The merge and resolve sheet (notes#73): edits to different lines were merged already
 // (save above); this asks only about lines both sides changed. Any text a choice sets aside is kept on this device
 // under Recovered text (Vault menu), so nothing is lost. Cancel keeps the draft and the Resolve button.
 async function mergeSheet(n){const body=sheet('Note changed elsewhere');body.append(el('p','This note was saved somewhere else while you were editing, and you both changed the same lines. Choose what to keep. Text you set aside stays under Recovered text in the Vault menu.'));
@@ -218,13 +218,13 @@ function dragHandle(n){const h=button('',()=>{if(h.dataset.dragged){delete h.dat
  h.addEventListener('pointerup',e=>{const d=drag;if(!d)return;d.done=true;clear();drag=null;if(!d.on)return;const t=dropTarget(e.clientX,e.clientY,n)||d.target;setTimeout(()=>delete h.dataset.dragged,400);if(t)act(()=>moveInto(n,t.folder));});
  for(const ev of ['pointercancel','lostpointercapture'])h.addEventListener(ev,()=>{if(drag&&ev==='lostpointercapture'&&drag.done)return;clear();drag=null;});
  return h;}
-// Agent notebooks (switch notes-local-extras, notes#73): next to My notes, the owner reads what each of his agents keeps
+// Agent notebooks (notes#73): next to My notes, the owner reads what each of his agents keeps
 // in its notebook. Data only from the Agent Service (GET /wizard/v1/agent-notes…, owner session); Notes never writes there.
 // A page reaches My notes only through Copy to my notes, as a new note that never replaces one.
 const notebooks=agentNotes();
-async function loadSources(){if(!extras()){state.sources=[];renderSourceBar();return;}const list=await notebooks.sources();if(!extras())return;state.sources=list;if(state.source&&!list.some(x=>x.id===state.source))await switchSource(MINE);renderSourceBar();}
+async function loadSources(){const list=await notebooks.sources();state.sources=list;if(state.source&&!list.some(x=>x.id===state.source))await switchSource(MINE);renderSourceBar();}
 function sourceLabel(){return state.source?state.agent?.label||'Agent':'My notes';}
-function renderSourceBar(){const bar=$('source-bar'),on=extras()&&(state.sources.length>0||!!state.source);bar.hidden=!on;$('sidebar').classList.toggle('in-agent',!!state.source);bar.replaceChildren();if(!on)return;
+function renderSourceBar(){const bar=$('source-bar'),on=state.sources.length>0||!!state.source;bar.hidden=!on;$('sidebar').classList.toggle('in-agent',!!state.source);bar.replaceChildren();if(!on)return;
  const pick=button('',sourceMenu,'Showing '+sourceLabel()+'. Choose notes');pick.className='source-pick';pick.append(el('span',sourceLabel(),'label'),el('span','▾','chevron'));bar.append(pick);
  if(state.source){bar.append(el('small','Read only','source-badge'));const home=button('Back to My notes',()=>switchSource(MINE));home.className='source-home';bar.append(home);}}
 function sourceMenu(){const b=sheet('Notes');const pick=(id,label,note)=>{const x=button('',()=>switchSource(id),label);x.className='source-choice';x.setAttribute('aria-current',String(state.source===id));x.append(el('span',label));if(note)x.append(el('small',note));return x;};
@@ -272,7 +272,7 @@ $('vault-menu').onclick=()=>{const b=sheet('Vault');b.append(el('p','Plain Markd
   ...(state.note?[button('Hide explorer',hideExplorer)]:[]));
  else b.append(button('Today',()=>{closeSheet();return today();}),button('Search',()=>{closeSheet();openSearch();}),button('Hide explorer',hideExplorer));
  b.append(button(state.rearrange?'Stop rearranging':'Rearrange notes',()=>{closeSheet();setRearrange(!state.rearrange);}));
- if(extras()&&recover.count())b.append(button('Recovered text ('+recover.count()+')',recoveredSheet));
+ if(recover.count())b.append(button('Recovered text ('+recover.count()+')',recoveredSheet));
  if(switches.length){b.append(el('h3','Try changes'));for(const x of switches){const t=button((x.on?'On: ':'Off: ')+x.name,()=>act(async()=>{await toggleSwitch(x.id);closeSheet();}));t.setAttribute('role','switch');t.setAttribute('aria-checked',String(!!x.on));t.title=x.description||'';b.append(t);}}};
 function goBack(){
  if($('sheet').open){closeSheet();return true;}
@@ -340,7 +340,7 @@ function openSearch(){++navSeq;closeSheet();state.search=true;state.drawer=false
 $('find').onclick=openSearch;$('close-search').onclick=goBack;
 $('query').oninput=()=>{++searchSeq;clearTimeout(searchTimer);$('results').replaceChildren();$('search-label').textContent='Searching…';searchTimer=setTimeout(runSearch,120);};
 function highlight(text,q){const frag=document.createDocumentFragment();if(!q){frag.append(document.createTextNode(text));return frag;}let start=0,at;while((at=text.toLowerCase().indexOf(q.toLowerCase(),start))!==-1){frag.append(document.createTextNode(text.slice(start,at)),el('mark',text.slice(at,at+q.length)));start=at+q.length;}frag.append(document.createTextNode(text.slice(start)));return frag;}
-async function runSearch(){const seq=++searchSeq;const q=$('query').value.trim(),agent=state.source;try{const r=agent?await notebooks.search(agent,q):await api('search?q='+encodeURIComponent(q));if(seq!==searchSeq)return;r.notes=Array.isArray(r.notes)?r.notes:[];$('search-label').textContent=q?r.notes.length+' results':agent?'Pages in '+sourceLabel():'Recent notes';$('results').replaceChildren();for(const n of r.notes){const b=button('',()=>agent?openAgentPage(n.path):openNote(n.path));const title=el('strong');title.append(highlight(n.title,q));const snippet=el('p');snippet.append(highlight(n.snippet,q));b.append(title,el('small',parent(n.path)||(agent?sourceLabel():'Vault')),snippet);$('results').append(b);}if(!r.notes.length)$('results').append(el('p',agent&&extras()?'Nothing in '+sourceLabel()+'’s notes matches.':'No notes found. Try a word from the body.','empty'));}catch(e){if(extras()&&seq===searchSeq)$('search-label').textContent='Search unavailable';notice(e.message);}}
+async function runSearch(){const seq=++searchSeq;const q=$('query').value.trim(),agent=state.source;try{const r=agent?await notebooks.search(agent,q):await api('search?q='+encodeURIComponent(q));if(seq!==searchSeq)return;r.notes=Array.isArray(r.notes)?r.notes:[];$('search-label').textContent=q?r.notes.length+' results':agent?'Pages in '+sourceLabel():'Recent notes';$('results').replaceChildren();for(const n of r.notes){const b=button('',()=>agent?openAgentPage(n.path):openNote(n.path));const title=el('strong');title.append(highlight(n.title,q));const snippet=el('p');snippet.append(highlight(n.snippet,q));b.append(title,el('small',parent(n.path)||(agent?sourceLabel():'Vault')),snippet);$('results').append(b);}if(!r.notes.length)$('results').append(el('p',agent?'Nothing in '+sourceLabel()+'’s notes matches.':'No notes found. Try a word from the body.','empty'));}catch(e){if(seq===searchSeq)$('search-label').textContent='Search unavailable';notice(e.message);}}
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['k','p'].includes(e.key.toLowerCase())){e.preventDefault();openSearch();}if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();act(flush);}});
 async function wiki(target){if(state.source&&state.page)return agentWiki(target);const result=await api('resolve?target='+encodeURIComponent(target)+'&current='+encodeURIComponent(state.note.path));if(result.path)return openNote(result.path,false,true);const name=base(result.target),folder=parent(state.note.path);const b=sheet('Create '+name+'?');b.append(el('p','This linked note does not exist yet. Create it in '+(folder||'Vault')+'?'),button('Create note',async()=>{const path=join(folder,name+'.md');await api('note',{path,content:''});closeSheet();await refresh();await openNote(path,true,true);}));}
 // Domain Markdown: core chat-kit.md is shell-only, not exposed by WizardApp.
@@ -442,7 +442,7 @@ function markdown(text,dest){
 function transformText(text,start,end,kind){
  const selected=text.slice(start,end);
  if(kind==='date'){
-  // Insert current date (switch notes-local-extras, notes#73): the device's calendar date at tap time, not UTC or a
+  // Insert current date (notes#73): the device's calendar date at tap time, not UTC or a
   // cached startup date. Keep the heading on its own line without rewriting either side of the selection.
   const now=new Date(),date=[String(now.getFullYear()).padStart(4,'0'),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('.');
   const before=start>0&&text[start-1]!=='\n'?'\n':'',after=end<text.length&&text[end]!=='\n'?'\n':'',heading=before+'# '+date,pos=start+heading.length;
@@ -495,10 +495,8 @@ for(const [kind,label,display]of [['date','Insert current date','today'],['check
 // the bottom (DOM order, so keyboard and screen-reader order match what is seen).
 for(const kind of ['bullet','checkbox','indent','outdent','up','down','undo','redo','numbered','bold','italic','link'])$('formatting').append(fmt[kind]);
 {const side=$('sidebar');side.prepend(side.querySelector('.vault-footer'));side.append(side.querySelector('.vault-tools'));}
-// Switch notes-local-extras (notes#73): Insert current date leads the bar; My notes / agent switcher on top of the list; agent view closes when the switch goes off.
-function extrasLayout(){const on=extras();document.documentElement.classList.toggle('extras',on);fmt.date.hidden=!on;$('formatting').prepend(fmt.date);$('sidebar').prepend($('source-bar'));
- if(!on&&state.source){leaveAgent();openFolder(state.folder);}if(on&&!state.sources.length)loadSources();else renderSourceBar();}
-extrasLayout();
+// notes#73: Insert current date leads the bar; the My notes / agent switcher sits on top of the list.
+$('formatting').prepend(fmt.date);$('sidebar').prepend($('source-bar'));loadSources();
 document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const n of drafts.values())if(dirty(n))act(()=>save(n,true));}else catchUp();});
 for(const ev of ['focus','online','pageshow'])window.addEventListener(ev,()=>catchUp());
 setInterval(()=>catchUp(),CATCH_UP_MS);
@@ -515,7 +513,7 @@ $('note').addEventListener('mousedown',e=>{if(state.read||e.button!==0||!e.targe
 W.titlebar?.set?.([]).catch(()=>{});
 await Promise.all([loadSwitches(),loadVault()]);
 // With the open-note cache, the list shows its last-known copy at once and the network answer replaces it.
-if(extras()&&cache.tree().length&&!state.tree.length){state.tree=cache.tree();renderTree();renderViews();try{await refresh();}catch(e){notice('Showing the copy kept on this device. '+e.message);}}
+if(cache.tree().length&&!state.tree.length){state.tree=cache.tree();renderTree();renderViews();try{await refresh();}catch(e){notice('Showing the copy kept on this device. '+e.message);}}
 else await refresh();renderViews();
 const recovered=stored('notes.drafts',[]);
 for(const raw of recovered){if(typeof raw.path!=='string'||typeof raw.content!=='string')continue;

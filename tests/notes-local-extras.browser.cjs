@@ -1,9 +1,9 @@
-// notes-local extras acceptance (notes#73, switch notes-local-extras). QA only: run against a scratch vault, never a
+// notes-local extras acceptance (notes#73, on for everyone). QA only: run against a scratch vault, never a
 // real one. Needs Notes plus the shell core (WizardApp) on QA_BASE, e.g. app/server.py behind a proxy that serves
 // wizard-ux web/core at /wizard-os-home/core/. QA_API: the app's own origin (writes need Origin == Host).
 // The Agent Service is stubbed in the page (two agents, GET only; any other method is recorded and fails the run).
 // Checks the four asks on a 390x844 touch phone (default skin) and a desktop with a mouse (Signal skin), then that
-// switch off changes nothing. Leaves the switch as it found it. Exits non-zero on the first failed check.
+// the old switch is gone (not listed, can't be flipped). Exits non-zero on the first failed check.
 const {chromium,devices}=require(process.env.QA_PLAYWRIGHT||'@playwright/test');
 const assert=require('node:assert/strict');
 const base=process.env.QA_BASE||'http://127.0.0.1:8875/',api=process.env.QA_API||'http://127.0.0.1:8876';
@@ -12,7 +12,6 @@ const call=(route,body,method='POST')=>fetch(api+'/api/'+route,{method,headers:{
 const read=async path=>{const r=await fetch(api+'/api/note?path='+encodeURIComponent(path));return r.ok?r.json():null;};
 async function put(path,content){const n=await read(path);return n?call('note',{path,rev:n.rev,content},'PUT'):call('note',{path,content});}
 async function drop(path){if(await read(path))await call('delete',{path});}
-const setSwitch=on=>call('switches',{id:'notes-local-extras',on});
 const BOOKS={scout:{label:'Scout',privacy:'standard',files:{'index.md':'---\ntitle: Scout map\ntags: research\n---\n# Scout map\n\nStart at [[ideas/rivers]] or [[quotes]].\n','ideas/rivers.md':'# Rivers\n\nRivers carve valleys over time. Back to [[index]].\n','quotes.md':'The map is not the territory.\n'}},
  ledger:{label:'Ledger',privacy:'private',files:{'README.md':'# Ledger notes\n\nBudget review on the first Monday.\n','bills/power.md':'# Power bill\n\nPaid in November.\n'}}};
 const writes=[],asked=[];
@@ -26,11 +25,9 @@ async function stub(context){await context.route(/\/wizard\/v1\/agent-notes/,rou
  const q=(u.searchParams.get('q')||'').toLowerCase();
  return json(200,{source,notes:Object.entries(b.files).filter(([p,t])=>(p+t).toLowerCase().includes(q)).map(([path,t])=>({path,title:path.split('/').pop().replace(/\.md$/,''),snippet:t.slice(0,160)})),truncated:false});});}
 (async()=>{
- const was=(await (await fetch(api+'/api/switches')).json()).switches.find(s=>s.id==='notes-local-extras').on;
  const b=await chromium.launch({...(process.env.QA_CHROME?{executablePath:process.env.QA_CHROME}:{}),args:['--no-sandbox']});
  const checks=[];const ok=t=>{checks.push(t);console.log('PASS',t);};
  try{
- await setSwitch(true);
  for(const kind of ['phone','desktop']){
   const touch=kind==='phone';
   // A time zone far from UTC, so a UTC date would differ from the device's date for half of every day.
@@ -144,19 +141,10 @@ async function stub(context){await context.route(/\/wizard\/v1\/agent-notes/,rou
   ok(kind+': Insert current date is first in the bar and adds # '+today+' (device date) on its own line');
   await c.close();
  }
- // Switch off: nothing of this shows and the Agent Service is never asked.
- await setSwitch(false);asked.length=0;
- const c=await b.newContext({...devices['Pixel 5'],viewport:{width:390,height:844},hasTouch:true,isMobile:true});await stub(c);const p=await c.newPage();
- await p.goto(base);await p.waitForTimeout(1200);
- assert.equal(await p.locator('#source-bar').isHidden(),true);
- await p.locator('#tree .entry .open',{hasText:'QA73 Date phone'}).first().tap();await p.waitForTimeout(700);
- assert.equal(await p.locator('#formatting button:not([hidden])').first().getAttribute('aria-label'),'Bullet list','the bar starts with Bullet since notes#70');
- assert.equal(await p.locator('#formatting button[aria-label="Insert current date"]').isHidden(),true);
- await p.evaluate(()=>localStorage.clear());
- assert.deepEqual(asked,[]);
- await p.screenshot({path:(process.env.QA_SHOTS||'/tmp')+'/n73-off.png'});
- ok('switch off: no notebook switcher, no date button, the Agent Service is never asked');
- await c.close();
+ // No switch any more: it is not listed and can't be flipped.
+ assert.ok(!(await (await fetch(api+'/api/switches')).json()).switches.some(s=>s.id==='notes-local-extras'));
+ assert.equal((await call('switches',{id:'notes-local-extras',on:false})).status,404);
+ ok('the notes-local-extras switch is gone: not listed, flipping it is refused');
  console.log('ALL '+checks.length+' CHECKS PASSED');
- }finally{await setSwitch(was);await b.close();}
+ }finally{await b.close();}
 })().catch(e=>{console.error('FAIL',e);process.exit(1);});
