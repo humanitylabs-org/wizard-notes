@@ -90,11 +90,11 @@ html.friendly .no-note #notice,html.friendly .drawer-open #notice{bottom:136px}
 #read .md-img-loading,#source .cm-lp-image .md-img-loading{background:var(--fill-2);animation:md-img-wait 1.1s ease-in-out infinite alternate}#read .md-img-loading:not([width]),#source .cm-lp-image .md-img-loading:not([width]){min-width:min(100%,240px);aspect-ratio:auto 4/3}@keyframes md-img-wait{to{opacity:.55}}@media(prefers-reduced-motion:reduce){#read .md-img-loading,#source .cm-lp-image .md-img-loading{animation:none}}
 /* Owner vault folder (notes#58): long host paths wrap instead of widening the sheet. */
 dialog p.vault-folder{overflow-wrap:anywhere}
-/* Switch notes-local-parity (notes#70), off by default: html.parity. Name block on top and tools at the bottom (app.js
-   moves them in the DOM), filled carets, Rearrange mode grips and drop targets. */
-html.parity .vault-footer{padding:0 8px 14px}
-html.parity .vault-tools{padding:12px 4px 0}
-html.parity .chevron{font-size:var(--wz-text-md,.9375rem);color:var(--ink-2)}
+/* notes#70, on for everyone: name block on top and tools at the bottom (app.js moves them in the DOM), filled carets,
+   Rearrange mode grips and drop targets. #sidebar keeps these above the base and friendly-phone paddings. */
+#sidebar .vault-footer{padding:0 8px 14px}
+#sidebar .vault-tools{padding:12px 4px 0}
+#sidebar .chevron{font-size:var(--wz-text-md,.9375rem);color:var(--ink-2)}
 .vault-tools [id=rearrange][aria-pressed=true]{background:var(--fill-2);color:var(--ink)}
 html.friendly .vault-tools [id=rearrange]{display:none}
 .rearrange-bar{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:6px 6px 6px 12px;border:1px dashed var(--line-2);border-radius:var(--r);color:var(--ink-2);font-size:var(--wz-text-sm,.8125rem);line-height:1.4}
