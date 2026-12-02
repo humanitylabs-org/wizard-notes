@@ -150,7 +150,7 @@ async function stub(context){await context.route(/\/wizard\/v1\/agent-notes/,rou
  await p.goto(base);await p.waitForTimeout(1200);
  assert.equal(await p.locator('#source-bar').isHidden(),true);
  await p.locator('#tree .entry .open',{hasText:'QA73 Date phone'}).first().tap();await p.waitForTimeout(700);
- assert.equal(await p.locator('#formatting button:not([hidden])').first().getAttribute('aria-label'),'Checkbox');
+ assert.equal(await p.locator('#formatting button:not([hidden])').first().getAttribute('aria-label'),'Bullet list','the bar starts with Bullet since notes#70');
  assert.equal(await p.locator('#formatting button[aria-label="Insert current date"]').isHidden(),true);
  await p.evaluate(()=>localStorage.clear());
  assert.deepEqual(asked,[]);
