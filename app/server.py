@@ -40,9 +40,6 @@ SWITCHES = [
     {'id': 'auto-merge', 'name': 'Merge edits from two devices',
      'description': 'When a note was changed on another device and the two sides touched different lines, both changes are kept and saved without a question; the same lines changed still opens the conflict sheet.',
      'default': False, 'issues': ['humanitylabs-org/wizard-notes#30']},
-    {'id': 'notes-local-parity', 'name': 'Rearrange, move lines and the notes-local layout',
-     'description': 'A Rearrange mode to drag notes into folders, Move line up/down buttons, Enter on an empty nested bullet unindents it, a tap outside a sheet closes it, and the notebook name on top with tools at the bottom.',
-     'default': False, 'issues': ['humanitylabs-org/wizard-notes#70']},
     {'id': 'notes-local-extras', 'name': 'Agent notebooks, merge sheet, open-note cache and Insert date',
      'description': "Read your agents' notebooks beside My notes (read only, copy a page to your notes), a merge sheet when a note changed elsewhere, notes open at once from a copy on this device, and an Insert current date button first in the formatting bar. Recovered text can be copied, a cut-short agent notebook says so, and search says when it is unavailable.",
      'default': False, 'issues': ['humanitylabs-org/wizard-notes#73', 'humanitylabs-org/wizard-notes#76']},
@@ -326,7 +323,7 @@ class Vault:
         os.replace(temp, self.switch_file)
 
     def _prune_switches(self):
-        # Drop stored values for switches that no longer exist (the dropped reply-draft, notes#26; read-links, on for everyone since notes#34; read-images, since notes#33).
+        # Drop stored values for switches that no longer exist (the dropped reply-draft, notes#26; read-links, on for everyone since notes#34; read-images, since notes#33; notes-local-parity, since notes#70).
         saved = self._saved_switches()
         known = {sw['id'] for sw in SWITCHES}
         kept = {k:v for k,v in saved.items() if k in known and isinstance(v, bool)}

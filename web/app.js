@@ -21,9 +21,9 @@ let sheetBack=null,searchTimer,searchSeq=0,noticeTimer,navSeq=0;
 // Owner feature switches (GET/POST api/switches, wizard.app-switches/1). Off by default; the state lives on the box,
 // so the Tracker's Try it and this page agree. Re-read when the page becomes visible.
 let switches=[];
-const switchOn=id=>!!switches.find(x=>x.id===id)?.on, friendly=()=>switchOn('friendly-phone'), rich=()=>switchOn('tables-and-links'), parity=()=>switchOn('notes-local-parity'), extras=()=>switchOn('notes-local-extras');
+const switchOn=id=>!!switches.find(x=>x.id===id)?.on, friendly=()=>switchOn('friendly-phone'), rich=()=>switchOn('tables-and-links'), extras=()=>switchOn('notes-local-extras');
 const SW_HEAD={'X-Wizard-Switch':'1'};
-function switchesChanged(){document.documentElement.classList.toggle('friendly',friendly());$('today').hidden=!friendly();parityLayout();extrasLayout();renderViews();editor.redraw();if(state.note&&state.read)markdown(state.note.content,$('read'));}
+function switchesChanged(){document.documentElement.classList.toggle('friendly',friendly());$('today').hidden=!friendly();extrasLayout();renderViews();editor.redraw();if(state.note&&state.read)markdown(state.note.content,$('read'));}
 async function loadSwitches(){const was=JSON.stringify(switches);try{const r=await fetch('api/switches',{cache:'no-store',headers:SW_HEAD});if(r.ok)switches=(await r.json()).switches||[];}catch{}if(was!==JSON.stringify(switches))switchesChanged();}
 async function toggleSwitch(id){const r=await fetch('api/switches',{method:'POST',headers:{...SW_HEAD,'Content-Type':'application/json'},body:JSON.stringify({id,on:!switchOn(id)})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Could not change the switch.');switches=d.switches||switches;switchesChanged();}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadSwitches();loadVault();loadSources();}});
@@ -39,7 +39,7 @@ function vaultLine(){if(vault.using==='folder')return 'Vault folder: '+vault.fol
 // note stops it, so a keyboard or layout change never drags the page back to an old caret under a tap.
 // The next tap, keystroke or caret move turns it back on.
 let caretFollow=true;
-const editor=createLiveEditor($('source'),{transform:transformText,continueList:(text,start,end)=>continueList(text,start,end,parity()),onWiki:target=>act(()=>wiki(target)),onLink:href=>openLink(href),renderTable:t=>renderTable(t),switchOn:()=>switchOn('tables-and-links'),isImage:t=>!!imageSource(t),renderImage:t=>mdImage(t),imageHeight:t=>imageHeight(t),onChange:content=>{const n=state.note;if(!n)return;n.content=content;changed(n);},keepCaretVisible:(rect,moved)=>{if(moved)caretFollow=true;if(caretFollow)keepCaretClear(rect);}});
+const editor=createLiveEditor($('source'),{transform:transformText,continueList,onWiki:target=>act(()=>wiki(target)),onLink:href=>openLink(href),renderTable:t=>renderTable(t),switchOn:()=>switchOn('tables-and-links'),isImage:t=>!!imageSource(t),renderImage:t=>mdImage(t),imageHeight:t=>imageHeight(t),onChange:content=>{const n=state.note;if(!n)return;n.content=content;changed(n);},keepCaretVisible:(rect,moved)=>{if(moved)caretFollow=true;if(caretFollow)keepCaretClear(rect);}});
 // Keep the caret line clear of the floating formatting bar and the keyboard, with a line of breathing room.
 const CARET_ROOM=56;
 function keepCaretClear(rect){
@@ -73,11 +73,11 @@ function renderTree(){
   const row=el('div',undefined,'entry'+(current===n.path?' active':''));row.dataset.path=n.path;
   const open=button('',()=>n.type==='folder'?toggleFolder(n.path):agent?openAgentPage(n.path):openNote(n.path),'Open '+n.name);open.className='open';open.setAttribute('role','treeitem');open.setAttribute('aria-level',depth+1);open.setAttribute('aria-selected',String(current===n.path));
   if(n.type==='folder')open.setAttribute('aria-expanded',String(expanded.has(n.path)));
-  const chevron=el('span',n.type==='folder'?(parity()?(expanded.has(n.path)?'▾':'▸'):(expanded.has(n.path)?'⌄':'›')):'','chevron');chevron.setAttribute('aria-hidden','true');open.append(chevron,el('span',n.name,'label'));row.append(open);row.dataset.type=n.type;
+  const chevron=el('span',n.type==='folder'?(expanded.has(n.path)?'▾':'▸'):'','chevron');chevron.setAttribute('aria-hidden','true');open.append(chevron,el('span',n.name,'label'));row.append(open);row.dataset.type=n.type;
   if(agent){dest.append(row);if(n.type==='folder'&&expanded.has(n.path)){const group=el('div',undefined,'tree-children');group.setAttribute('role','group');dest.append(group);branch(n.children,group,depth+1);}continue;}
   const more=button('⋯',()=>itemMenu(n),'Actions for '+n.name);more.className='more';row.append(more);row.dataset.type=n.type;if(state.rearrange)row.append(dragHandle(n));
   let timer,start,suppress=false;
-  row.addEventListener('pointerdown',e=>{if(parity())suppress=false;// a touch long-press sends no click, so its guard must not eat the next tap (notes#70)
+  row.addEventListener('pointerdown',e=>{suppress=false;// a touch long-press sends no click, so its guard must not eat the next tap (notes#70)
   if(e.button!==0||e.target.closest('.more,.drag-handle')||state.rearrange)return;start=[e.clientX,e.clientY];timer=setTimeout(()=>{suppress=true;itemMenu(n);},550);});
   const cancel=()=>clearTimeout(timer);row.addEventListener('pointerup',cancel);row.addEventListener('pointercancel',cancel);row.addEventListener('pointerleave',cancel);row.addEventListener('pointermove',e=>{if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>8)cancel();});
   row.addEventListener('click',e=>{if(suppress){suppress=false;e.preventDefault();e.stopImmediatePropagation();}},true);row.oncontextmenu=e=>{e.preventDefault();cancel();if(!state.rearrange)itemMenu(n);};
@@ -196,10 +196,10 @@ async function trash(n){await flush();const r=await api('delete',{path:n.path});
 async function afterMove(from,to){for(const [p,n] of [...drafts])if(p===from||p.startsWith(from+'/')){drafts.delete(p);n.path=to+p.slice(from.length);n.title=base(n.path).replace(/\.md$/,'');n.titleDraft=n.title;drafts.set(n.path,n);}if(state.folder===from||state.folder.startsWith(from+'/'))state.folder=to+state.folder.slice(from.length);if(state.note){$('title').value=state.note.titleDraft;state.folder=parent(state.note.path);}await refresh();renderViews();}
 function folderPicker(item){let at='';const body=sheet('Move '+item.name);const draw=()=>{body.replaceChildren();const bar=el('div',undefined,'tools');bar.append(button('‹',()=>{if(at){at=parent(at);draw();}else closeSheet();},'Parent folder'),el('span',at||'Vault'));body.append(bar);const choices=folderChildren(at).filter(n=>n.type==='folder'&&n.path!==item.path&&!n.path.startsWith(item.path+'/'));for(const n of choices)body.append(button('▱  '+n.name,()=>{at=n.path;draw();}));const move=button('Move here',async()=>{await flush();const to=join(at,base(item.path));await api('move',{from:item.path,to});await afterMove(item.path,to);closeSheet();});move.className='primary';body.append(move);};draw();}
 async function today(){const n=await api('today',{});await refresh();await openNote(n.path);}
-// Rearrange mode (switch notes-local-parity, notes#70): every row gets a grip; drag it (mouse or touch) onto a folder,
+// Rearrange mode (notes#70, on for everyone): every row gets a grip; drag it (mouse or touch) onto a folder,
 // or onto the bar at the top for the vault's top level. The grip alone takes the pointer (touch-action:none), so the
 // rest of the list still scrolls. A tap or Enter on a grip without a drag opens Move to… instead.
-function setRearrange(on){state.rearrange=!!on&&parity();$('rearrange').setAttribute('aria-pressed',String(state.rearrange));$('sidebar').classList.toggle('rearranging',state.rearrange);renderTree();}
+function setRearrange(on){state.rearrange=!!on;$('rearrange').setAttribute('aria-pressed',String(state.rearrange));$('sidebar').classList.toggle('rearranging',state.rearrange);renderTree();}
 function rearrangeBar(){const bar=el('div',undefined,'rearrange-bar');bar.dataset.drop='';bar.append(el('span','Drag a note onto a folder. Drop here for the top level.'),button('Done',()=>setRearrange(false),'Done rearranging'));return bar;}
 function dropTarget(x,y,item){const at=document.elementFromPoint(x,y);if(!at||!$('tree').contains(at))return null;
  const bar=at.closest('.rearrange-bar'),row=at.closest('.entry');let folder=bar?'':row?(row.dataset.type==='folder'?row.dataset.path:parent(row.dataset.path)):null;
@@ -271,7 +271,7 @@ $('vault-menu').onclick=()=>{const b=sheet('Vault');b.append(el('p','Plain Markd
   button(state.expanded.size?'Collapse all folders':'Expand all folders',()=>{state.expanded=state.expanded.size?new Set():new Set(allEntries().filter(n=>n.type==='folder').map(n=>n.path));persistExpanded();renderTree();closeSheet();}),
   ...(state.note?[button('Hide explorer',hideExplorer)]:[]));
  else b.append(button('Today',()=>{closeSheet();return today();}),button('Search',()=>{closeSheet();openSearch();}),button('Hide explorer',hideExplorer));
- if(parity())b.append(button(state.rearrange?'Stop rearranging':'Rearrange notes',()=>{closeSheet();setRearrange(!state.rearrange);}));
+ b.append(button(state.rearrange?'Stop rearranging':'Rearrange notes',()=>{closeSheet();setRearrange(!state.rearrange);}));
  if(extras()&&recover.count())b.append(button('Recovered text ('+recover.count()+')',recoveredSheet));
  if(switches.length){b.append(el('h3','Try changes'));for(const x of switches){const t=button((x.on?'On: ':'Off: ')+x.name,()=>act(async()=>{await toggleSwitch(x.id);closeSheet();}));t.setAttribute('role','switch');t.setAttribute('aria-checked',String(!!x.on));t.title=x.description||'';b.append(t);}}};
 function goBack(){
@@ -465,16 +465,16 @@ function transformText(text,start,end,kind){
  const delta=result.length-old.length;
  return {text:text.slice(0,first)+result+text.slice(last),start:end===start?Math.max(first,start+delta):first,end:end===start?Math.max(first,end+delta):first+result.length};
 }
-function continueList(text,start,end,nest=false){
+function continueList(text,start,end){
  const first=start===0?0:text.lastIndexOf('\n',start-1)+1,line=text.slice(first,start),m=line.match(/^(\s*)([-*+] |(\d+)([.)]) )(\[[ xX]\] )?(.*)$/);
  if(!m)return null;
  // Only a truly empty item ends the list; Enter right after the marker of an item with text adds an item (notes#66).
  const eol=text.indexOf('\n',end),rest=text.slice(end,eol<0?text.length:eol);
  if(!m[6].trim()&&!rest.trim()){
-  // Switch notes-local-parity (notes#70): an empty nested item moves out one level, to the indent of the nearest
+  // notes#70 (on for everyone): an empty nested item moves out one level, to the indent of the nearest
   // list item above with less indent (its marker kind and next number); only a top-level empty item drops the marker.
   const width=s=>s.replace(/\t/g,'    ').length;
-  if(nest&&width(m[1])){let at=first,up=null;while(at>0){const from=text.lastIndexOf('\n',at-2)+1,prev=text.slice(from,at-1).match(/^(\s*)([-*+] |(\d+)([.)]) )/);at=from;if(prev&&width(prev[1])<width(m[1])){up=prev;break;}if(!prev&&/^\S/.test(text.slice(from,from+1)))break;}
+  if(width(m[1])){let at=first,up=null;while(at>0){const from=text.lastIndexOf('\n',at-2)+1,prev=text.slice(from,at-1).match(/^(\s*)([-*+] |(\d+)([.)]) )/);at=from;if(prev&&width(prev[1])<width(m[1])){up=prev;break;}if(!prev&&/^\S/.test(text.slice(from,from+1)))break;}
    const indent=up?up[1]:m[1].replace(/^( {1,4}|\t)/,''),marker=up?(up[3]?(Number(up[3])+1)+up[4]+' ':up[2]):m[2],prefix=indent+marker+(m[5]?'[ ] ':'');
    const lineEnd=eol<0?text.length:eol;return {text:text.slice(0,first)+prefix+text.slice(lineEnd),start:first+prefix.length,end:first+prefix.length};}
   return {text:text.slice(0,first)+text.slice(end),start:first,end:first};
@@ -491,17 +491,11 @@ const fmt={};
 for(const [kind,label,display]of [['date','Insert current date','today'],['checkbox','Checkbox','[ ]'],['indent','Indent','indent'],['outdent','Outdent','outdent'],['undo','Undo','undo'],['redo','Redo','redo'],['bullet','Bullet list','bullet'],['numbered','Numbered list','numbered'],['bold','Bold','B'],['italic','Italic','I'],['link','Wikilink','[[ ]]'],['up','Move line up','up'],['down','Move line down','down']]){
  const b=button('',()=>format(kind),label);b.title=label;b.onpointerdown=e=>e.preventDefault();b.append(paths[display]?icon(display):el(kind==='bold'?'b':kind==='italic'?'i':'span',display));fmt[kind]=b;$('formatting').append(b);
 }
-// Switch notes-local-parity (notes#70): bullet first, Move line up/down beside indent; the tree's name block on top and
-// tools at the bottom (DOM order, so keyboard and screen-reader order match what is seen). Off: the original order.
-const BAR_OFF=['checkbox','indent','outdent','undo','redo','bullet','numbered','bold','italic','link'],BAR_ON=['bullet','checkbox','indent','outdent','up','down','undo','redo','numbered','bold','italic','link'];
-function parityLayout(){const on=parity();document.documentElement.classList.toggle('parity',on);
- for(const kind of on?BAR_ON:BAR_OFF)$('formatting').append(fmt[kind]);fmt.up.hidden=fmt.down.hidden=!on;
- const side=$('sidebar'),tools=side.querySelector('.vault-tools'),foot=side.querySelector('.vault-footer');
- if(on){side.prepend(foot);side.append(tools);}else{side.append(tools,foot);}
- $('rearrange').hidden=!on;if(!on&&state.rearrange){state.rearrange=false;renderTree();}}
-parityLayout();
-// Switch notes-local-extras (notes#73): Insert current date leads the bar (the parity order re-appends the others after
-// it); My notes / agent switcher on top of the list; agent view closes when the switch goes off.
+// notes#70 (on for everyone): bullet first, Move line up/down beside indent; the tree's name block on top and tools at
+// the bottom (DOM order, so keyboard and screen-reader order match what is seen).
+for(const kind of ['bullet','checkbox','indent','outdent','up','down','undo','redo','numbered','bold','italic','link'])$('formatting').append(fmt[kind]);
+{const side=$('sidebar');side.prepend(side.querySelector('.vault-footer'));side.append(side.querySelector('.vault-tools'));}
+// Switch notes-local-extras (notes#73): Insert current date leads the bar; My notes / agent switcher on top of the list; agent view closes when the switch goes off.
 function extrasLayout(){const on=extras();document.documentElement.classList.toggle('extras',on);fmt.date.hidden=!on;$('formatting').prepend(fmt.date);$('sidebar').prepend($('source-bar'));
  if(!on&&state.source){leaveAgent();openFolder(state.folder);}if(on&&!state.sources.length)loadSources();else renderSourceBar();}
 extrasLayout();

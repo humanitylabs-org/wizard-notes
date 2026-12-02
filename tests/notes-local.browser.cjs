@@ -1,8 +1,8 @@
-// notes-local features acceptance (notes#70, switch notes-local-parity). QA only: run against a scratch vault, never a
+// notes-local features acceptance (notes#70, on for everyone). QA only: run against a scratch vault, never a
 // real one. Needs Notes plus the shell core (WizardApp) on QA_BASE, e.g. app/server.py behind a proxy that serves
 // wizard-ux web/core at /wizard-os-home/core/. QA_API: the app's own origin (writes need Origin == Host).
-// Checks each of the five asks on a 390x844 touch phone and a desktop with a mouse, then that switch off changes nothing.
-// Leaves the switch as it found it. Exits non-zero on the first failed check.
+// Checks each of the five asks on a 390x844 touch phone and a desktop with a mouse, and that the old
+// notes-local-parity switch is gone. Exits non-zero on the first failed check.
 const {chromium,devices}=require(process.env.QA_PLAYWRIGHT||'@playwright/test');
 const assert=require('node:assert/strict');
 const base=process.env.QA_BASE||'http://127.0.0.1:8867/',api=process.env.QA_API||'http://127.0.0.1:8866';
@@ -12,7 +12,6 @@ async function put(path,content){const r=await fetch(api+'/api/note?path='+encod
  if(r.status===404)return call('note',{path,content});const n=await r.json();return call('note',{path,rev:n.rev,content},'PUT');}
 const exists=async path=>(await fetch(api+'/api/note?path='+encodeURIComponent(path))).ok;
 const saved=async path=>(await (await fetch(api+'/api/note?path='+encodeURIComponent(path))).json()).content;
-const setSwitch=on=>call('switches',{id:'notes-local-parity',on});
 const LIST='- top item\n  - nested item\n  - \n- last\n\nline one\nline two\nline three\n';
 async function vault(){
  for(const f of ['QA70 Projects','QA70 Archive'])await call('folder',{path:f});
@@ -20,11 +19,11 @@ async function vault(){
  await put('QA70 Touch me.md','touch');await put('QA70 Drag me.md','mouse');await put('QA70 Lists.md',LIST);
 }
 (async()=>{
- const was=(await (await fetch(api+'/api/switches')).json()).switches.find(s=>s.id==='notes-local-parity').on;
+ assert.ok(!(await (await fetch(api+'/api/switches')).json()).switches.some(s=>s.id==='notes-local-parity'),'the notes-local-parity switch is gone');
  const b=await chromium.launch({...(process.env.QA_CHROME?{executablePath:process.env.QA_CHROME}:{}),args:['--no-sandbox']});
  const checks=[];
  try{
- await vault();await setSwitch(true);
+ await vault();
  for(const kind of ['phone','desktop']){
   const touch=kind==='phone';
   const c=await b.newContext(touch?{...devices['Pixel 5'],viewport:{width:390,height:844},hasTouch:true,isMobile:true}:{viewport:{width:1280,height:800}});
@@ -65,7 +64,7 @@ async function vault(){
   assert.ok(await p.evaluate(()=>document.getElementById('sheet').open),`${kind}: long-press opened the sheet and its release left it open`);
   const box=await p.locator('#sheet').boundingBox();await tapAt(Math.max(4,box.x/2),Math.max(10,box.y/2));
   assert.equal(await p.evaluate(()=>document.getElementById('sheet').open),false,`${kind}: a tap outside closed the sheet`);
-  await p.click('#vault-menu');await p.waitForTimeout(300);await tapAt(box.x+20,box.y+12);
+  await p.click('#vault-menu');await p.waitForTimeout(300);const vbox=await p.locator('#sheet').boundingBox();await tapAt(vbox.x+20,vbox.y+12);
   assert.ok(await p.evaluate(()=>document.getElementById('sheet').open),`${kind}: a tap inside the sheet keeps it open`);
   await tapAt(8,8);assert.equal(await p.evaluate(()=>document.getElementById('sheet').open),false,`${kind}: tap outside closes the vault sheet`);
   checks.push(`${kind}: long-press sheet survives its release; tap outside closes; tap inside does not`);
@@ -92,19 +91,6 @@ async function vault(){
   checks.push(`${kind}: Enter on empty nested bullet -> one level out; again -> marker dropped`);
   await put('QA70 Lists.md',LIST);await c.close();
  }
- // Switch off: everything is as before.
- await setSwitch(false);
- const c=await b.newContext({...devices['Pixel 5'],viewport:{width:390,height:844},hasTouch:true,isMobile:true}),p=await c.newPage();
- await p.goto(base);await p.waitForTimeout(400);await p.evaluate(()=>localStorage.clear());await p.goto(base);await p.waitForTimeout(900);
- const off=await p.evaluate(()=>({order:[...document.getElementById('sidebar').children].map(n=>n.id||n.className).join(' > '),rearrange:!document.getElementById('rearrange').hidden,carets:[...document.querySelectorAll('#tree .chevron')].map(c=>c.textContent).join(''),bar:[...document.querySelectorAll('#formatting button')].filter(b=>!b.hidden).map(b=>b.getAttribute('aria-label')).join(',')}));
- assert.equal(off.order,'tree > vault-tools > vault-footer');assert.equal(off.rearrange,false);assert.ok(!off.carets.includes('▸'));
- assert.equal(off.bar,'Checkbox,Indent,Outdent,Undo,Redo,Bullet list,Numbered list,Bold,Italic,Wikilink');
- await p.click('#vault-menu');await p.waitForTimeout(300);await p.touchscreen.tap(8,8);await p.waitForTimeout(400);
- // 4 is the shell's (wizard-ux core/app-client.js: a tap outside any modal is Back, the opening press's release is not a
- // tap) for every app, so it holds with the switch off too.
- assert.equal(await p.evaluate(()=>document.getElementById('sheet').open),false,'off: a tap outside closes the sheet (shell behaviour)');
- checks.push(`off: ${off.order}; no Rearrange; carets ${off.carets}; bar ${off.bar}`);
- await c.close();
- }finally{await setSwitch(was);await b.close();}
+ }finally{await b.close();}
  console.log(checks.map(x=>'ok '+x).join('\n'));
 })().catch(e=>{console.error(e);process.exit(1);});

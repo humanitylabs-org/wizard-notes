@@ -270,6 +270,17 @@ class HttpTests(unittest.TestCase):
             with self.assertRaises(s.Problem) as c:v.set_switch('read-links',True)
             self.assertEqual(c.exception.status,404)
 
+    def test_notes_local_parity_switch_removed_and_its_stored_value_pruned(self):
+        # notes#70: Rearrange, move lines and the notes-local layout are on for everyone; the switch is gone, can't be flipped, and a saved value is pruned.
+        self.assertNotIn('notes-local-parity',[x['id'] for x in self.req('/api/switches')[1]['switches']])
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d)/'switches.json').write_text(json.dumps({'notes-local-parity':True,'auto-merge':False}),encoding='utf-8')
+            v=s.Vault(d)
+            self.assertEqual(json.loads((Path(d)/'switches.json').read_text(encoding='utf-8')),{'auto-merge':False})
+            self.assertNotIn('notes-local-parity',[x['id'] for x in v.switches()['switches']])
+            with self.assertRaises(s.Problem) as c:v.set_switch('notes-local-parity',True)
+            self.assertEqual(c.exception.status,404)
+
     def test_read_images_switch_removed_and_its_stored_value_pruned(self):
         # notes#33: photos in notes are on for everyone; the read-images switch is gone, can't be flipped, and a saved value is pruned.
         self.assertNotIn('read-images',[x['id'] for x in self.req('/api/switches')[1]['switches']])
