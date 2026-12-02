@@ -103,4 +103,4 @@ Sharing and redaction are not implemented in this release.
 
 ## License
 
-GPL-3.0-only; see `LICENSE`. The original app and its Wizard UI kit are retained under their existing license. No personal notes, private deployment configuration or owner QA evidence are included in this repository.
+MIT; see `LICENSE`. The original app and its Wizard UI kit are retained under their existing license. No personal notes, private deployment configuration or owner QA evidence are included in this repository.
