@@ -34,7 +34,7 @@ try:
         except OSError:pass
         time.sleep(.5)
     else:raise AssertionError('Container health did not become ready')
-    assert b'Wizard Notes' in request('/')[1]
+    assert b'<title>Notes</title>' in request('/')[1]
     credential=run('exec','--user','1000:1000',name,'python','-c',"from pathlib import Path;print(Path('/data/agent.token').read_text().strip())")
     rpc={'jsonrpc':'2.0','id':1,'method':'tools/list'}
     assert request('/mcp',rpc)[0]==401
