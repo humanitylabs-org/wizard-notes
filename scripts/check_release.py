@@ -10,7 +10,7 @@ config = json.loads((root/'runtipi/config.json').read_text())
 version = config['version']
 manifest = (root/'wizard.md').read_text()
 assert config['id'] == 'wizard-notes' and 'id: wizard-notes\n' in manifest
-assert 'name: Wizard Notes\n' in manifest and 'privacy: private\n' in manifest
+assert 'name: Notes\n' in manifest and 'privacy: private\n' in manifest
 assert not re.search(r'^shares:', manifest, re.M)
 assert 'version: '+version+'\n' in manifest
 assert 'ghcr.io/humanitylabs-org/wizard-notes:'+version+'\n' in (root/'runtipi/docker-compose.yml').read_text()

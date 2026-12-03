@@ -1,7 +1,7 @@
 ---
 wizard: 0.2
 id: wizard-notes
-name: Wizard Notes
+name: Notes
 type: service
 category: app
 privacy: private
@@ -41,6 +41,6 @@ switches:
   contract: wizard.app-switches/1
   path: /api/switches
 ---
-# Wizard Notes
+# Notes
 Plain Markdown is the source of truth. API, MCP and view share one vault service.
 Owner authorization belongs to the gateway. Back, theme, sharing and update safety use WizardApp.

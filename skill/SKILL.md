@@ -2,7 +2,7 @@
 name: wizard-notes
 description: Use when taking or finding notes in the owner's private Markdown vault.
 ---
-# Wizard Notes
+# Notes
 Use the installed Notes MCP endpoint from the Wizard app registry. One Markdown vault backs API and tools.
 
 - `notes_tree {}` lists folders and notes. `notes_search {q:"topic"}` ranks titles before body matches; empty query returns recent notes.

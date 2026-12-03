@@ -18,6 +18,6 @@ for arch,image in b['architectures'].items():
     assert asset['digest']=='sha256:'+image['sha256']
     assert len(image['sha256'])==64 and image['image_id'].startswith('sha256:')
     images[arch]={**image,'asset_id':asset['id']}
-entry={'id':'wizard-notes','name':'Wizard Notes','summary':'Alpha · Your private-by-default Markdown vault: connected notes, nested folders and phone-friendly editing.','repo':'humanitylabs-org/wizard-notes','commit':b['commit'],'version':b['version'],'tag':r['tag_name'],'architectures':['amd64','arm64'],'images':images,'gateway':{'path':'/wizard-notes/','strip_prefix':True},'release_url':r['html_url']}
+entry={'id':'wizard-notes','name':'Notes','summary':'Alpha · Your private-by-default Markdown vault: connected notes, nested folders and phone-friendly editing.','repo':'humanitylabs-org/wizard-notes','commit':b['commit'],'version':b['version'],'tag':r['tag_name'],'architectures':['amd64','arm64'],'images':images,'gateway':{'path':'/wizard-notes/','strip_prefix':True},'release_url':r['html_url']}
 a.output.write_text(json.dumps({'schema':1,'scope':'private-test','apps':[entry]},indent=2)+'\n')
 print(str(a.output))

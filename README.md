@@ -1,4 +1,4 @@
-# Wizard Notes
+# Notes
 
 A private-by-default, Obsidian-compatible vault of plain `.md` files. Organise nested folders, connect thoughts with wiki links, search titles and text, or write in Markdown without losing ownership of your notes.
 
@@ -34,7 +34,7 @@ The app's own data (`agent.token`) stays in `${APP_DATA_DIR}/data`; its top-leve
 
 The selected folder is shared with whatever else edits it (Obsidian, sync), so other devices may change notes between calls: Notes and its agents read before writing and refuse stale revisions. Notes uses its own id-based entries under the folder's `.trash`; restore handles Notes entries, not arbitrary Obsidian trash. Existing hidden files, including `.obsidian`, are not indexed or seeded over. Delete/restore reject symlinks at the trash root, entry, metadata and payload paths. These are current-path checks, not protection against a hostile concurrent disk writer or filesystem race. Remove the override to return to the app's own vault, which is kept.
 
-Wizard Notes joins private agents by default, never the main agent. The install sheet offers **Set up private agent** when none exists. The vault is readable/editable through Wizard only by agents you tick; the owner can explicitly tick other agents and revoke access later. The owner view remains available regardless of agent assignment. This is an app/gateway boundary, not protection against an administrator or a process with access to the owner's disk.
+Notes joins private agents by default, never the main agent. The install sheet offers **Set up private agent** when none exists. The vault is readable/editable through Wizard only by agents you tick; the owner can explicitly tick other agents and revoke access later. The owner view remains available regardless of agent assignment. This is an app/gateway boundary, not protection against an administrator or a process with access to the owner's disk.
 
 The service accepts owner-authenticated, same-host Wizard browser requests. Optional trusted hosts/origins come from the Runtipi form, never baked-in owner addresses. The declared `/gateway/mcp` route is a box-trusted transport behind owner ingress and the agent-scoped Wizard gateway (which does not inject per-app credentials); browser requests cannot use that route. Direct `/mcp` integrations use the app-data `agent.token` bearer credential. Do not expose the container directly to the Internet.
 
@@ -48,7 +48,7 @@ The service accepts owner-authenticated, same-host Wizard browser requests. Opti
 
 ## Install
 
-Use the **Wizard Alpha** catalog, select **Wizard Notes**, then choose which agents can use it. The catalog release supplies amd64/arm64 image archives. Runtipi keeps data on uninstall. No sign-up or paid provider is required.
+Use the **Wizard Alpha** catalog, select **Notes**, then choose which agents can use it. The catalog release supplies amd64/arm64 image archives. Runtipi keeps data on uninstall. No sign-up or paid provider is required.
 
 This public package has id `wizard-notes`. An existing local `notes` installation is a separate identity and must not be reinstalled or migrated implicitly.
 
