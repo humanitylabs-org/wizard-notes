@@ -2,6 +2,7 @@ import {EditorState, EditorSelection, StateEffect, StateField, Transaction} from
 import {EditorView, Decoration, ViewPlugin, WidgetType, keymap, drawSelection, placeholder} from '@codemirror/view';
 import {history, undo, redo, defaultKeymap, historyKeymap, isolateHistory, moveLineUp, moveLineDown} from '@codemirror/commands';
 import {RawMarkdown, previewModel, liveTables, tableBlocks, tableHeight, autocapEdits} from './live-preview-model.mjs';
+import {pasteMarkdown} from './paste-markdown.mjs';
 
 export {EditorView, tableBlocks}; // Standard CM DOM lookup API; useful to host integrations and browser QA.
 const refresh = StateEffect.define();
@@ -182,6 +183,19 @@ export function createLiveEditor(parent, options) {
         return false;
       },
       compositionend() {settleComposition();return false;},
+      // Paste as Markdown (notes#89): a chat Copy carries • bullets as text and formatting as HTML; Notes
+      // inserts the Markdown instead, as one paste edit with the caret after it, exactly as copied (no autocapitalisation).
+      // Ordinary text stays CodeMirror's own paste.
+      paste(event) {
+        const data=event.clipboardData;
+        if(!data||view.composing||view.state.readOnly)return false;
+        let md=null;
+        try{md=pasteMarkdown({markdown:data.getData('text/markdown'),html:data.getData('text/html'),text:data.getData('text/plain')});}catch(_){md=null;}
+        if(md===null)return false;
+        event.preventDefault();
+        view.dispatch(view.state.update(view.state.replaceSelection(md),{scrollIntoView:true,userEvent:'input.paste.markdown'}));
+        return true;
+      },
       // A collapsed [text](url) opens its target on click, like Obsidian; its source shows on the caret line.
       mousedown(event) {if(event.button!==0||!linkAt(event))return false;event.preventDefault();return true;},
       click(event) {const link=linkAt(event);if(!link||event.button!==0)return false;event.preventDefault();options.onLink?.(link.dataset.href);return true;}
@@ -206,7 +220,7 @@ export function createLiveEditor(parent, options) {
         // Remember typed ranges (mapped through later edits); capitalise only once no IME composition
         // is open, so the keyboard's composing text is never rewritten under it.
         pendingCaps=pendingCaps.map(r=>({from:tr.changes.mapPos(r.from,-1),to:tr.changes.mapPos(r.to,1)}));
-        if(tr.isUserEvent('input')&&!tr.isUserEvent('input.autocap')&&!tr.isUserEvent('input.task'))tr.changes.iterChangedRanges((_a,_b,from,to)=>{if(to>from)pendingCaps.push({from,to});});
+        if(tr.isUserEvent('input')&&!tr.isUserEvent('input.autocap')&&!tr.isUserEvent('input.task')&&!tr.isUserEvent('input.paste.markdown'))tr.changes.iterChangedRanges((_a,_b,from,to)=>{if(to>from)pendingCaps.push({from,to});});
       }
       if(pendingCaps.length&&!view.composing)queueMicrotask(flushCaps);
       remember();options.onChange(raw.raw,view.composing);
