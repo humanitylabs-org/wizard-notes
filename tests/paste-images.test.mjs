@@ -30,7 +30,7 @@ test('with paste-images on, an embed on the caret line keeps its source and show
 });
 const source=fs.readFileSync(new URL('../web/app.js',import.meta.url),'utf8');
 const ctx=vm.createContext({switchOn:()=>false});
-vm.runInContext(source.slice(source.indexOf('const pasteImages='),source.indexOf('async function addImages(')),ctx);
+vm.runInContext(source.slice(source.indexOf('function pasteImages('),source.indexOf('async function addImages(')),ctx);
 test('a screenshot gets Obsidian\'s name in local time; a dropped file keeps its own',()=>{
   const now=new Date(2026,11,15,12,29,30);
   assert.equal(ctx.pastedName(file('image/png'),'paste',now),'Pasted image 20261215122930.png');

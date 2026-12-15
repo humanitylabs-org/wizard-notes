@@ -347,6 +347,11 @@ class Vault:
         stem, ext = os.path.splitext(' '.join(name.split()).lstrip('. '))
         if IMAGE_TYPES.get(ext.lower()) != kind: ext = {'image/jpeg':'.jpg'}.get(kind, '.' + kind.split('/')[1])
         stem = stem.encode()[:180].decode('utf-8', 'ignore').strip() or 'Pasted image ' + datetime.now(timezone(timedelta(hours=7))).strftime('%Y%m%d%H%M%S')
+        # Every file name in the vault, read before taking the lock so notes keep saving while a big vault is walked.
+        taken = set()
+        for root, dirs, files in os.walk(self.root):
+            dirs[:] = [d for d in dirs if not d.startswith('.') and not (Path(root)/d).is_symlink()]
+            taken.update(f.casefold() for f in files)
         with self.lock:
             folder = self.attachment_folder(current)
             try:
@@ -358,17 +363,13 @@ class Vault:
                 p = self.path(at)
                 if not p.exists(): p.mkdir()
                 elif not p.is_dir(): raise Problem(409, f'{at} is a file, not a folder.')
-            taken = set()
-            for root, dirs, files in os.walk(self.root):
-                dirs[:] = [d for d in dirs if not d.startswith('.') and not (Path(root)/d).is_symlink()]
-                taken.update(f.casefold() for f in files)
             final = stem + ext
             for i in range(1, 10_000):
-                if final.casefold() not in taken: break
+                rel = '/'.join(x for x in [folder, final] if x)
+                p = self.path(rel)
+                if final.casefold() not in taken and not p.exists(): break
                 final = f'{stem} {i}{ext}'
-            rel = '/'.join(x for x in [folder, final] if x)
-            p = self.path(rel)
-            if p.exists(): raise Problem(409, 'That name already exists.')
+            else: raise Problem(409, 'That name already exists.')
             temp = p.parent / ('.write-' + uuid.uuid4().hex)
             try:
                 with temp.open('xb') as f:

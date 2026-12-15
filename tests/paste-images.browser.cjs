@@ -25,7 +25,8 @@ const flip=async v=>{const r=await fetch(api+'/api/switches',{method:'POST',head
  await flip(on);
  const b=await chromium.launch({...(process.env.QA_CHROME?{executablePath:process.env.QA_CHROME}:{}),args:['--no-sandbox']}),checks=[];
  for(const kind of ['desktop','phone']){
-  const c=await b.newContext(kind==='phone'?{...devices['Pixel 5'],viewport:{width:412,height:860},hasTouch:true,isMobile:true,bypassCSP:true}:{viewport:{width:1280,height:800},bypassCSP:true}),p=await c.newPage();
+  const c=await b.newContext(kind==='phone'?{...devices['Pixel 5'],viewport:{width:412,height:860},hasTouch:true,isMobile:true,bypassCSP:true}:{viewport:{width:1280,height:800},bypassCSP:true}),p=await c.newPage(),errors=[];
+  p.on('pageerror',e=>errors.push(String(e)));p.on('console',m=>{if(m.type()==='error'&&/crash|before initialization|is not defined/i.test(m.text()))errors.push(m.text());});
   const editor=fn=>p.evaluate(async fn=>{const {EditorView}=await import('./vendor/live-preview.js');const v=EditorView.findFromDOM(document.querySelector('#source .cm-editor'));return new Function('v','return ('+fn+')(v)')(v);},String(fn));
   const open=async()=>{await put('Shots.md',START);await p.goto(base);await p.waitForTimeout(700);
    if(kind==='phone'&&!await p.locator('#sidebar button',{hasText:'Shots'}).first().isVisible())await p.locator('#back').click().catch(()=>{});
@@ -44,7 +45,7 @@ const flip=async v=>{const r=await fetch(api+'/api/switches',{method:'POST',head
   await open();const before=files();await send('paste',{files:[[PNG,'image/png','image.png']]});await p.waitForTimeout(1500);
   const d=await doc();
   if(!on){assert.equal(d,START,`${kind}: switch off, pasting an image changes nothing`);assert.deepEqual(files(),before,`${kind}: switch off, no file saved`);checks.push(`${kind}: switch off, an image paste changes nothing (as today)`);
-   await send('paste',{text:{'text/plain':'plain words'}});await p.waitForTimeout(300);assert.ok((await doc()).includes('lain words'),`${kind}: switch off, text paste as before`);checks.push(`${kind}: switch off, text paste as before`);await c.close();continue;}
+   await send('paste',{text:{'text/plain':'plain words'}});await p.waitForTimeout(300);assert.ok((await doc()).includes('lain words'),`${kind}: switch off, text paste as before`);checks.push(`${kind}: switch off, text paste as before`);assert.deepEqual(errors,[],`${kind}: no page errors`);await c.close();continue;}
   const m=d.match(/!\[\[(Pasted image \d{14}(?: \d+)?\.png)\]\]/);
   assert.ok(m,`${kind}: embed inserted, got ${JSON.stringify(d)}`);assert.ok(d.startsWith('# Shots\n\nBefore '+m[0]),`${kind}: at the caret: ${JSON.stringify(d)}`);
   if(vault){const f=path.join(vault,'Attachments',m[1]);assert.ok(fs.existsSync(f),`${kind}: file in Attachments/`);assert.equal(fs.readFileSync(f).toString('base64'),PNG,`${kind}: same bytes`);}
@@ -75,6 +76,7 @@ const flip=async v=>{const r=await fetch(api+'/api/switches',{method:'POST',head
   await open();await send('paste',{files:[[Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>').toString('base64'),'image/svg+xml','x.svg']]});await p.waitForTimeout(800);
   const said=await p.evaluate(()=>document.getElementById('notice').textContent);assert.match(said,/Notes can add PNG.*not one/,`${kind}: refused file says why (${said})`);assert.equal(await doc(),START,`${kind}: nothing inserted for a refused file`);
   checks.push(`${kind}: an SVG is refused with: ${said}`);
+  assert.deepEqual(errors,[],`${kind}: no page errors`);checks.push(`${kind}: no page or editor errors`);
   await c.close();
  }
  await b.close();console.log(checks.join('\n'));console.log('PASS');

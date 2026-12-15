@@ -396,7 +396,9 @@ function mdImage(t){
 // Paste or drop images (notes#92, switch paste-images): each file is saved in the notebook's attachments folder
 // (api/attachment, raw bytes), then one ![[name]] embed per file goes in where the caret was, as one undoable edit.
 // A screenshot gets Obsidian's name, Pasted image <local time>; a dropped file keeps its own. Refusals say why.
-const pasteImages=()=>switchOn('paste-images'),IMAGE_TYPES=['image/png','image/jpeg','image/gif','image/webp','image/avif','image/bmp'],IMAGE_MAX=25e6;
+// A declaration, not a const: the editor asks for it while it is first built, above this line (notes#92).
+function pasteImages(){return switchOn('paste-images');}
+const IMAGE_TYPES=['image/png','image/jpeg','image/gif','image/webp','image/avif','image/bmp'],IMAGE_MAX=25e6;
 function pastedName(file,how,now=new Date()){const p=x=>String(x).padStart(2,'0'),ext=(file.type.split('/')[1]||'png').replace('jpeg','jpg');
  if(how==='drop'&&file.name)return file.name;return 'Pasted image '+now.getFullYear()+p(now.getMonth()+1)+p(now.getDate())+p(now.getHours())+p(now.getMinutes())+p(now.getSeconds())+'.'+ext;}
 function imageRefusal(file){if(!IMAGE_TYPES.includes(file.type))return 'Notes can add PNG, JPEG, GIF, WebP, AVIF or BMP pictures; '+(file.name&&file.name!=='image.'+file.type.split('/')[1]?file.name:'this one')+' is not one.';if(file.size>IMAGE_MAX)return 'That image is over 25 MB, too large to add.';return '';}
