@@ -95,7 +95,9 @@ export function tableHeight(table, image = () => 0) {
 // `image(raw)` (notes#33; Notes always passes it): when given, an image embed off the caret line (![[photo.jpg]],
 // ![alt](https://...)) for which it returns true becomes an image widget; its source returns on the caret line.
 export const IMAGE_EMBED = /!\[\[[^\]\n]+\]\]|!\[[^\]\n]*\]\((?:<[^>\n]+>|[^\s)]+)(?:\s+"[^"\n]*")?\)/g;
-export function previewModel(text, active = [], {on = false, image = null} = {}) {
+// imageOnCaret (notes#92, switch paste-images): an embed on the caret line keeps its source and also shows its picture
+// right after it (kind 'image-after', a zero-width spot at its end), so a pasted image shows at once.
+export function previewModel(text, active = [], {on = false, image = null, imageOnCaret = false} = {}) {
   const lines = []; let from = 0;
   for (const value of text.split('\n')) {
     const to = from + value.length;
@@ -123,6 +125,7 @@ export function previewModel(text, active = [], {on = false, image = null} = {})
     if (inCode(item.from, item.to) || /\\$/.test(text.slice(0,m.index)) || !image(m[0])) continue;
     images.push(item);
     if (!lineAt(item.from).active) replacements.push(item);
+    else if (imageOnCaret) replacements.push({from:item.to, to:item.to, kind:'image-after', raw:m[0]});
   }
   const inImage = (a, b) => images.some(i => a < i.to && b > i.from);
   const wiki = [];
@@ -195,7 +198,7 @@ export function previewModel(text, active = [], {on = false, image = null} = {})
   // Non-overlapping replacements: list prefixes own task markers; fenced code owns info.
   replacements.sort((a,b)=>a.from-b.from || b.to-a.to);
   const clean = []; let end = -1;
-  for (const r of replacements) if (r.from >= end && r.to > r.from && !inTable(r.from, r.to)) { clean.push(r); end = r.to; }
+  for (const r of replacements) if (r.from >= end && (r.to > r.from || r.kind === 'image-after') && !inTable(r.from, r.to)) { clean.push(r); end = r.to; }
   return {lines, marks:marks.filter(m => !inTable(m.from, m.to)), replacements:clean, tables};
 }
 

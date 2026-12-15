@@ -225,3 +225,13 @@ export function pasteMarkdown(data) {
   const plain = bulletLines(text, false);
   return plain === text ? null : plain;
 }
+
+// Image files on a clipboard or a drop (notes#92). Some browsers list them only under items.
+export function imageFiles(data){
+  const out=[];if(!data)return out;
+  for(const f of data.files||[])if(/^image\//.test(f.type))out.push(f);
+  if(!out.length)for(const it of data.items||[])if(it.kind==='file'&&/^image\//.test(it.type)){const f=it.getAsFile();if(f)out.push(f);}
+  return out;
+}
+// Only an image-only clipboard becomes a picture: words copied with a picture (a web page) stay today's text paste.
+export const imageOnly=(files,text)=>files.length>0&&!String(text||'').trim();

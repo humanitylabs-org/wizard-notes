@@ -467,6 +467,62 @@
         ]
       }
     },
+    "/api/attachment": {
+      "post": {
+        "summary": "Save a pasted or dropped image into the vault (notes#92, switch paste-images; 404 while off): the raw image bytes with their image/* type. Saved in Attachments/ (or the folder set in .obsidian/app.json), checked by its bytes (png, jpg, gif, webp, avif, bmp; at most 25 MB), never overwriting, under a name no other vault file has.",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Wanted file name; an empty name becomes Pasted image <time>."
+          },
+          {
+            "name": "current",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The open note's path."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/*": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "{path, name, embed: '![[name]]', type}"
+          },
+          "400": {
+            "description": "No bytes or invalid name/note"
+          },
+          "403": {
+            "description": "Untrusted Host or Origin"
+          },
+          "404": {
+            "description": "Switch paste-images is off"
+          },
+          "413": {
+            "description": "Image over 25 MB"
+          },
+          "415": {
+            "description": "Not a PNG, JPEG, GIF, WebP, AVIF or BMP image, or no image/* type"
+          }
+        }
+      }
+    },
     "/api/today": {
       "post": {
         "summary": "Create/open Daily/YYYY-MM-DD.md in Asia/Bangkok",

@@ -37,6 +37,9 @@ SWITCHES = [
     {'id': 'friendly-phone', 'name': 'Friendlier phone layout',
      'description': 'Labelled New note / Today / Search bar, row actions visible on touch screens, one-tap delete with Undo, one flat note menu and a desktop empty state.',
      'default': False, 'issues': ['humanitylabs-org/wizard-notes#19']},
+    {'id': 'paste-images', 'name': 'Paste and drop images',
+     'description': 'Pasting a screenshot or picture, or dropping an image file, into a note saves it in the notebook\u2019s Attachments folder and shows it in the note at the caret.',
+     'default': False, 'issues': ['humanitylabs-org/wizard-notes#92']},
 ]
 
 def vault_status():
@@ -49,6 +52,16 @@ def vault_status():
 IMAGE_TYPES = {'.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.gif':'image/gif', '.webp':'image/webp', '.avif':'image/avif', '.bmp':'image/bmp'}
 IMAGE_LIMIT = 25_000_000
 IMAGE_INDEX_TTL = 30
+# Pasted or dropped images (notes#92): the first bytes each image type starts with, so a file named .png really is one.
+IMAGE_MAGIC = {'image/png':(b'\x89PNG\r\n\x1a\n',), 'image/jpeg':(b'\xff\xd8\xff',), 'image/gif':(b'GIF87a', b'GIF89a'), 'image/bmp':(b'BM',)}
+ATTACHMENTS = 'Attachments'
+
+def image_kind(data):
+    for mime, starts in IMAGE_MAGIC.items():
+        if data.startswith(starts): return mime
+    if data[:4] == b'RIFF' and data[8:12] == b'WEBP': return 'image/webp'
+    if data[4:8] == b'ftyp' and data[8:12] in {b'avif', b'avis'}: return 'image/avif'
+    return None
 
 class Vault:
     def __init__(self, data, root=None):
@@ -306,6 +319,66 @@ class Vault:
                 if p.is_file(): return p
         return None
 
+    def attachment_folder(self, current=''):
+        # Where a pasted image goes (notes#92): the folder an Obsidian notebook sets (.obsidian/app.json
+        # attachmentFolderPath: "/" vault root, "./" or "./sub" next to the note, "Folder" a vault folder), else Attachments/.
+        setting = None
+        config = self.root / '.obsidian' / 'app.json'
+        try:
+            if not config.parent.is_symlink() and not config.is_symlink(): setting = json.loads(config.read_text(encoding='utf-8')).get('attachmentFolderPath')
+        except (OSError, ValueError, AttributeError): setting = None
+        if not isinstance(setting, str) or not setting.strip(): return ATTACHMENTS
+        setting, here = setting.strip(), current.rsplit('/', 1)[0] if '/' in current else ''
+        if setting.strip('/') == '': return ''
+        if setting == '.' or setting.startswith('./'): return '/'.join(x for x in [here, setting[2:].strip('/')] if x)
+        return setting.strip('/')
+
+    def attach(self, data, name='', current=''):
+        # Save a pasted or dropped image into the vault (notes#92) and return its embed. The file is checked by its
+        # bytes (one of IMAGE_TYPES, at most IMAGE_LIMIT), never overwrites anything, and gets a name no other file in
+        # the vault has, so the bare ![[name]] embed Obsidian writes always finds this file.
+        if not isinstance(data, bytes) or not data: raise Problem(400, 'Send the image bytes.')
+        if len(data) > IMAGE_LIMIT: raise Problem(413, 'That image is over 25 MB, too large to add.')
+        kind = image_kind(data)
+        if not kind: raise Problem(415, 'Notes can add PNG, JPEG, GIF, WebP, AVIF or BMP pictures; this file is not one.')
+        if not isinstance(name, str) or not isinstance(current, str): raise Problem(400, 'Invalid name.')
+        if current: self.note_path(current)
+        name = re.sub(r'[\x00-\x1f\x7f\[\]#|^:\\/*?"<>]', ' ', name.replace('\\', '/').rsplit('/', 1)[-1])
+        stem, ext = os.path.splitext(' '.join(name.split()).lstrip('. '))
+        if IMAGE_TYPES.get(ext.lower()) != kind: ext = {'image/jpeg':'.jpg'}.get(kind, '.' + kind.split('/')[1])
+        stem = stem.encode()[:180].decode('utf-8', 'ignore').strip() or 'Pasted image ' + datetime.now(timezone(timedelta(hours=7))).strftime('%Y%m%d%H%M%S')
+        with self.lock:
+            folder = self.attachment_folder(current)
+            try:
+                if folder: self.path(folder)
+            except Problem: folder = ATTACHMENTS
+            at = ''
+            for part in folder.split('/') if folder else []:
+                at = at + '/' + part if at else part
+                p = self.path(at)
+                if not p.exists(): p.mkdir()
+                elif not p.is_dir(): raise Problem(409, f'{at} is a file, not a folder.')
+            taken = set()
+            for root, dirs, files in os.walk(self.root):
+                dirs[:] = [d for d in dirs if not d.startswith('.') and not (Path(root)/d).is_symlink()]
+                taken.update(f.casefold() for f in files)
+            final = stem + ext
+            for i in range(1, 10_000):
+                if final.casefold() not in taken: break
+                final = f'{stem} {i}{ext}'
+            rel = '/'.join(x for x in [folder, final] if x)
+            p = self.path(rel)
+            if p.exists(): raise Problem(409, 'That name already exists.')
+            temp = p.parent / ('.write-' + uuid.uuid4().hex)
+            try:
+                with temp.open('xb') as f:
+                    f.write(data); f.flush(); os.fsync(f.fileno())
+                os.replace(temp, p)
+            finally:
+                temp.unlink(missing_ok=True)
+            self._image_index = None
+        return {'path':rel, 'name':final, 'embed':f'![[{final}]]', 'type':kind}
+
     def _saved_switches(self):
         try: saved = json.loads(self.switch_file.read_text(encoding='utf-8'))
         except (OSError, ValueError): return {}
@@ -515,11 +588,21 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             self.trusted(True)
+            path = urlsplit(self.path).path
+            if path == '/api/attachment' and self.command == 'POST':
+                # A pasted or dropped image (notes#92): the raw bytes, the file's name and the open note in the query.
+                if not VAULT.switch_on('paste-images'): raise Problem(404,'Not found.')
+                # An image/* type is never a plain form post, so another site can't send one without a CORS preflight.
+                if not self.headers.get('Content-Type','').startswith('image/'): raise Problem(415,'Send the image with its image/* type.')
+                size = int(self.headers.get('Content-Length','0'))
+                if size > IMAGE_LIMIT: raise Problem(413,'That image is over 25 MB, too large to add.')
+                if size <= 0: raise Problem(400,'Send the image bytes.')
+                args = {k:v[0] for k,v in parse_qs(urlsplit(self.path).query,keep_blank_values=True).items()}
+                return self.send(201,VAULT.attach(self.rfile.read(size),args.get('name',''),args.get('current','')))
             if self.headers.get('Content-Type','').split(';')[0] != 'application/json': raise Problem(415,'Use application/json.')
             size = int(self.headers.get('Content-Length','0'))
             if not 0 < size <= 2_100_000: raise Problem(413,'Request too large.')
             body = json.loads(self.rfile.read(size))
-            path = urlsplit(self.path).path
             if path in {'/mcp','/gateway/mcp'} and self.command == 'POST':
                 # WAM's app bridge has no per-app bearer-header support. Its declared
                 # endpoint is box-only behind owner ingress + agent-scoped gateway ACLs.
