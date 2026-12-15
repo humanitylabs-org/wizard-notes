@@ -37,9 +37,6 @@ SWITCHES = [
     {'id': 'friendly-phone', 'name': 'Friendlier phone layout',
      'description': 'Labelled New note / Today / Search bar, row actions visible on touch screens, one-tap delete with Undo, one flat note menu and a desktop empty state.',
      'default': False, 'issues': ['humanitylabs-org/wizard-notes#19']},
-    {'id': 'paste-images', 'name': 'Paste and drop images',
-     'description': 'Pasting a screenshot or picture, or dropping an image file, into a note saves it in the notebook\u2019s Attachments folder and shows it in the note at the caret.',
-     'default': False, 'issues': ['humanitylabs-org/wizard-notes#92']},
 ]
 
 def vault_status():
@@ -591,8 +588,7 @@ class Handler(BaseHTTPRequestHandler):
             self.trusted(True)
             path = urlsplit(self.path).path
             if path == '/api/attachment' and self.command == 'POST':
-                # A pasted or dropped image (notes#92): the raw bytes, the file's name and the open note in the query.
-                if not VAULT.switch_on('paste-images'): raise Problem(404,'Not found.')
+                # A pasted or dropped image (notes#92, on for everyone): the raw bytes, the file's name and the open note in the query.
                 # An image/* type is never a plain form post, so another site can't send one without a CORS preflight.
                 if not self.headers.get('Content-Type','').startswith('image/'): raise Problem(415,'Send the image with its image/* type.')
                 size = int(self.headers.get('Content-Length','0'))

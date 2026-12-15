@@ -19,18 +19,18 @@ test('only an image-only clipboard becomes a picture; words with a picture stay 
   assert.equal(imageOnly([file('image/png')],'some words'),false);
   assert.equal(imageOnly([],''),false);
 });
-test('with paste-images on, an embed on the caret line keeps its source and shows its picture after it',()=>{
+test('with imageOnCaret, an embed on the caret line keeps its source and shows its picture after it',()=>{
   const t='Before ![[Pasted image 20261215122930.png]]after\nnext',end=t.indexOf('after'),image=()=>true;
   const off=previewModel(t,[{from:end,to:end}],{image});
-  assert.equal(off.replacements.filter(r=>r.kind.startsWith('image')).length,0,'switch off: source only on the caret line (as before)');
+  assert.equal(off.replacements.filter(r=>r.kind.startsWith('image')).length,0,'without imageOnCaret: source only on the caret line');
   const on=previewModel(t,[{from:end,to:end}],{image,imageOnCaret:true});
   assert.deepEqual(on.replacements.filter(r=>r.kind.startsWith('image')).map(r=>[r.kind,r.from,r.to]),[['image-after',end,end]]);
   const away=previewModel(t,[{from:t.length,to:t.length}],{image,imageOnCaret:true});
   assert.deepEqual(away.replacements.filter(r=>r.kind.startsWith('image')).map(r=>[r.kind,r.from,r.to]),[['image',7,end]],'off the caret line: the picture replaces the source, as before');
 });
 const source=fs.readFileSync(new URL('../web/app.js',import.meta.url),'utf8');
-const ctx=vm.createContext({switchOn:()=>false});
-vm.runInContext(source.slice(source.indexOf('function pasteImages('),source.indexOf('async function addImages(')),ctx);
+const ctx=vm.createContext({});
+vm.runInContext(source.slice(source.indexOf('const IMAGE_TYPES='),source.indexOf('async function addImages(')),ctx);
 test('a screenshot gets Obsidian\'s name in local time; a dropped file keeps its own',()=>{
   const now=new Date(2026,11,15,12,29,30);
   assert.equal(ctx.pastedName(file('image/png'),'paste',now),'Pasted image 20261215122930.png');
