@@ -17,7 +17,7 @@ const collator=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
 const drafts=new Map();
 // Bounded last-known copy of My notes and the set-aside text of merge choices (notes#73); never drafts, never agent pages.
 const safeStorage=(()=>{try{return localStorage;}catch{return {getItem:()=>null,setItem(){}};}})(),cache=openCache(safeStorage),recover=R.createRecover(safeStorage);
-let sheetBack=null,searchTimer,searchSeq=0,noticeTimer,navSeq=0;
+let sheetBack=null,unpick=null,searchTimer,searchSeq=0,noticeTimer,navSeq=0;
 // Owner feature switches (GET/POST api/switches, wizard.app-switches/1). Off by default; the state lives on the box,
 // so the Tracker's Try it and this page agree. Re-read when the page becomes visible.
 let switches=[];
@@ -183,13 +183,19 @@ $('note-menu').onclick=()=>{const b=sheet(state.note.titleDraft);
  // Switch on: one flat sheet (Share, Rename, Move to…, Delete, Today, Search) instead of a nested actions sheet.
  if(friendly()){const n={path:state.note.path,name:state.note.title,type:'note'};b.append(button('Share',()=>{closeSheet();shareNote();}),...noteActions(n),button('Today',()=>{closeSheet();return today();}),button('Search',()=>{closeSheet();openSearch();}));return;}
  b.append(button('Search',()=>{closeSheet();openSearch();}),button('Today',()=>{closeSheet();return today();}),button('Share',()=>{closeSheet();shareNote();}),button('Note actions…',()=>itemMenu({path:state.note.path,name:state.note.title,type:'note'})));};
-function closeSheet(){if($('sheet').open)$('sheet').close();sheetBack?.release();sheetBack=null;}
+function closeSheet(){if($('sheet').open)$('sheet').close();unpick?.();unpick=null;sheetBack?.release();sheetBack=null;}
 function sheet(title){closeSheet();$('sheet-title').textContent=title;$('sheet-body').replaceChildren();$('sheet').showModal();if(friendly())$('sheet').focus();sheetBack=W.back.push(()=>{closeSheet();return true;});return $('sheet-body');}
 $('close-sheet').onclick=closeSheet;$('sheet').oncancel=e=>{e.preventDefault();closeSheet();};
 function askName(title,value,submit){const body=sheet(title),form=el('form'),input=el('input');input.type='text';input.required=true;input.maxLength=150;input.value=value;input.setAttribute('aria-label',title);const error=el('p');const actions=el('div',undefined,'actions');actions.append(button('Cancel',closeSheet));const ok=el('button','Save','primary');ok.type='submit';actions.append(ok);form.append(input,error,actions);form.onsubmit=e=>{e.preventDefault();act(async()=>{ok.disabled=true;try{await submit(input.value.trim());closeSheet();}catch(err){error.textContent=err.message;}finally{ok.disabled=false;}});};body.append(form);requestAnimationFrame(()=>{input.focus();input.select();});}
 function newFolder(folder=state.folder){askName('New folder','',async name=>{const path=join(folder,name);await api('folder',{path});if(folder)state.expanded.add(folder);persistExpanded();await refresh();});}
 async function newNote(folder=state.folder){let name='Untitled',i=1;const paths=new Set(allEntries().map(n=>n.path));while(paths.has(join(folder,name+'.md')))name='Untitled '+(++i);const path=join(folder,name+'.md');await api('note',{path,content:''});closeSheet();await refresh();await openNote(path,true);}
-function itemMenu(n){const b=sheet(n.name);const here=n.type==='folder'?n.path:parent(n.path);b.append(button('New note here',()=>newNote(here)),button('New folder here',()=>newFolder(here)),...noteActions(n));}
+// notes#96: a long-press opens this menu while the finger is still down, and Android's own long-press selection then
+// lands on the menu's title or a button. While the menu is open, drop any selection and stop new ones (as wizard-ux#2849
+// does for its link menu); closeSheet ends it, so Rename's field and note text select as before.
+function noPick(){const drop=()=>{const s=getSelection();if(s&&s.rangeCount&&!s.isCollapsed)s.removeAllRanges();},stop=e=>e.preventDefault();
+ drop();document.addEventListener('selectionchange',drop);document.addEventListener('selectstart',stop,true);
+ return()=>{document.removeEventListener('selectionchange',drop);document.removeEventListener('selectstart',stop,true);};}
+function itemMenu(n){const b=sheet(n.name);unpick=noPick();const here=n.type==='folder'?n.path:parent(n.path);b.append(button('New note here',()=>newNote(here)),button('New folder here',()=>newFolder(here)),...noteActions(n));}
 function noteActions(n){return [button('Rename',()=>askName('Rename',n.name,async name=>{await flush();const to=join(parent(n.path),name+(n.type==='note'?'.md':''));await api('move',{from:n.path,to});await afterMove(n.path,to); })),button('Move to…',()=>folderPicker(n)),friendly()?button('Delete',()=>trash(n)):button('Delete',()=>{const body=sheet('Move to trash?');body.append(el('p',n.name+' can be restored from the vault’s .trash folder or the restore API.'),button('Move to trash',async()=>{await flush();const r=await api('delete',{path:n.path});if(state.note&&(state.note.path===n.path||state.note.path.startsWith(n.path+'/')))openFolder(parent(n.path));for(const [path] of drafts)if(path===n.path||path.startsWith(n.path+'/'))drafts.delete(path);if(state.folder===n.path||state.folder.startsWith(n.path+'/'))state.folder=parent(n.path);closeSheet();await refresh();const undo=sheet('Moved to trash');undo.append(button('Undo delete',async()=>{await api('restore',{trash_id:r.trash_id});closeSheet();await refresh();}),button('Done',closeSheet));}));})];}
 // Switch on: Delete is one tap; the item leaves at once and Undo waits in the toast (files go to the vault's .trash).
 async function trash(n){await flush();const r=await api('delete',{path:n.path});if(state.note&&(state.note.path===n.path||state.note.path.startsWith(n.path+'/')))openFolder(parent(n.path));for(const [path] of drafts)if(path===n.path||path.startsWith(n.path+'/'))drafts.delete(path);if(state.folder===n.path||state.folder.startsWith(n.path+'/'))state.folder=parent(n.path);closeSheet();await refresh();notice(n.name+' moved to trash',{label:'Undo',run:async()=>{await api('restore',{trash_id:r.trash_id});await refresh();notice('Restored');}});}
