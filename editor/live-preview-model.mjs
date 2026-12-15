@@ -95,7 +95,7 @@ export function tableHeight(table, image = () => 0) {
 // `image(raw)` (notes#33; Notes always passes it): when given, an image embed off the caret line (![[photo.jpg]],
 // ![alt](https://...)) for which it returns true becomes an image widget; its source returns on the caret line.
 export const IMAGE_EMBED = /!\[\[[^\]\n]+\]\]|!\[[^\]\n]*\]\((?:<[^>\n]+>|[^\s)]+)(?:\s+"[^"\n]*")?\)/g;
-// imageOnCaret (notes#92, switch paste-images): an embed on the caret line keeps its source and also shows its picture
+// imageOnCaret (notes#92): an embed on the caret line keeps its source and also shows its picture
 // right after it (kind 'image-after', a zero-width spot at its end), so a pasted image shows at once.
 export function previewModel(text, active = [], {on = false, image = null, imageOnCaret = false} = {}) {
   const lines = []; let from = 0;

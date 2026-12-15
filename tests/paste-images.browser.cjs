@@ -1,12 +1,11 @@
 // Paste or drop images into a note (notes#92). QA only: run against a scratch vault, never a real one.
 // Needs Notes plus the shell core (WizardApp) on QA_BASE, e.g. app/server.py behind a proxy that serves
 // wizard-ux web/core at /wizard-os-home/core/. QA_API: the app's own origin (writes need Origin == Host).
-// QA_VAULT: the scratch vault folder (to check the saved file). QA_SWITCH=off checks that nothing changes when off.
+// QA_VAULT: the scratch vault folder (to check the saved file). On for everyone: no switch to flip.
 // Runs on desktop Chrome and on an Android phone profile (CodeMirror uses EditContext there).
 const {chromium,devices}=require(process.env.QA_PLAYWRIGHT||'@playwright/test');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib');
 const base=process.env.QA_BASE||'http://127.0.0.1:8890/',api=process.env.QA_API||'http://127.0.0.1:8889',vault=process.env.QA_VAULT;
-const on=process.env.QA_SWITCH!=='off';
 // A real 60x40 PNG (solid colour), as a screenshot on the clipboard would be.
 function png(w,h,[r,g,b]){const crcT=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;crcT[n]=c>>>0;}
  const crc=buf=>{let c=0xffffffff;for(const x of buf)c=crcT[(c^x)&255]^(c>>>8);return (c^0xffffffff)>>>0;};
@@ -20,9 +19,7 @@ async function put(p,content){const h={'Content-Type':'application/json',Origin:
  if(r.status===404)return fetch(api+'/api/note',{method:'POST',headers:h,body:JSON.stringify({path:p,content})});const n=await r.json();
  return fetch(api+'/api/note',{method:'PUT',headers:h,body:JSON.stringify({path:p,rev:n.rev,content})});}
 const saved=async p=>(await (await fetch(api+'/api/note?path='+encodeURIComponent(p))).json()).content;
-const flip=async v=>{const r=await fetch(api+'/api/switches',{method:'POST',headers:{'Content-Type':'application/json','X-Wizard-Switch':'1',Origin:api},body:JSON.stringify({id:'paste-images',on:v})});assert.ok(r.ok||!v,'switch flip');};
 (async()=>{
- await flip(on);
  const b=await chromium.launch({...(process.env.QA_CHROME?{executablePath:process.env.QA_CHROME}:{}),args:['--no-sandbox']}),checks=[];
  for(const kind of ['desktop','phone']){
   const c=await b.newContext(kind==='phone'?{...devices['Pixel 5'],viewport:{width:412,height:860},hasTouch:true,isMobile:true,bypassCSP:true}:{viewport:{width:1280,height:800},bypassCSP:true}),p=await c.newPage(),errors=[];
@@ -44,8 +41,6 @@ const flip=async v=>{const r=await fetch(api+'/api/switches',{method:'POST',head
   // 1. A screenshot on the clipboard (only an image).
   await open();const before=files();await send('paste',{files:[[PNG,'image/png','image.png']]});await p.waitForTimeout(1500);
   const d=await doc();
-  if(!on){assert.equal(d,START,`${kind}: switch off, pasting an image changes nothing`);assert.deepEqual(files(),before,`${kind}: switch off, no file saved`);checks.push(`${kind}: switch off, an image paste changes nothing (as today)`);
-   await send('paste',{text:{'text/plain':'plain words'}});await p.waitForTimeout(300);assert.ok((await doc()).includes('lain words'),`${kind}: switch off, text paste as before`);checks.push(`${kind}: switch off, text paste as before`);assert.deepEqual(errors,[],`${kind}: no page errors`);await c.close();continue;}
   const m=d.match(/!\[\[(Pasted image \d{14}(?: \d+)?\.png)\]\]/);
   assert.ok(m,`${kind}: embed inserted, got ${JSON.stringify(d)}`);assert.ok(d.startsWith('# Shots\n\nBefore '+m[0]),`${kind}: at the caret: ${JSON.stringify(d)}`);
   if(vault){const f=path.join(vault,'Attachments',m[1]);assert.ok(fs.existsSync(f),`${kind}: file in Attachments/`);assert.equal(fs.readFileSync(f).toString('base64'),PNG,`${kind}: same bytes`);}

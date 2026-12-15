@@ -1,5 +1,5 @@
-"""Paste or drop images into a note (notes#92): Vault.attach, the attachments folder and POST /api/attachment behind
-the paste-images switch. Synthetic vaults only."""
+"""Paste or drop images into a note (notes#92): Vault.attach, the attachments folder and POST /api/attachment, on
+for everyone. Synthetic vaults only."""
 import importlib.util
 import json
 import os
@@ -91,22 +91,15 @@ class AttachHttpTests(unittest.TestCase):
         except HTTPError as e:
             with e: return e.code, json.loads(e.read())
 
-    def test_off_by_default_then_saves_when_on(self):
-        self.assertFalse(next(x for x in s.VAULT.switches()['switches'] if x['id'] == 'paste-images')['on'])
-        self.assertEqual(self.post(PNG)[0], 404, 'switch off: no endpoint')
-        self.assertFalse((s.VAULT.root / 'Attachments').exists())
-        s.VAULT.set_switch('paste-images', True)
-        try:
-            status, out = self.post(PNG)
-            self.assertEqual((status, out['embed']), (201, '![[shot.png]]'))
-            self.assertEqual((s.VAULT.root / 'Attachments/shot.png').read_bytes(), PNG)
-            self.assertEqual(self.post(b'<svg/>', 'image/svg+xml')[0], 415)
-            self.assertEqual(self.post(PNG, 'text/plain')[0], 415, 'a plain form post is refused')
-            self.assertEqual(self.post(PNG, origin=False)[0], 201)
-        finally: s.VAULT.set_switch('paste-images', False)
+    def test_saves_for_everyone(self):
+        status, out = self.post(PNG)
+        self.assertEqual((status, out['embed']), (201, '![[shot.png]]'))
+        self.assertEqual((s.VAULT.root / 'Attachments/shot.png').read_bytes(), PNG)
+        self.assertEqual(self.post(b'<svg/>', 'image/svg+xml')[0], 415)
+        self.assertEqual(self.post(PNG, 'text/plain')[0], 415, 'a plain form post is refused')
+        self.assertEqual(self.post(PNG, origin=False)[0], 201)
 
-    def test_switch_is_linked_to_its_issue(self):
-        sw = next(x for x in s.SWITCHES if x['id'] == 'paste-images')
-        self.assertEqual((sw['default'], sw['issues']), (False, ['humanitylabs-org/wizard-notes#92']))
+    def test_no_switch(self):
+        self.assertNotIn('paste-images', [x['id'] for x in s.SWITCHES], 'on for everyone (notes#92): no switch')
 
 if __name__ == '__main__': unittest.main()
