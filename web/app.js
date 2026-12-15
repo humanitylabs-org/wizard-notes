@@ -39,7 +39,7 @@ function vaultLine(){if(vault.using==='folder')return 'Vault folder: '+vault.fol
 // note stops it, so a keyboard or layout change never drags the page back to an old caret under a tap.
 // The next tap, keystroke or caret move turns it back on.
 let caretFollow=true;
-const editor=createLiveEditor($('source'),{transform:transformText,continueList,onWiki:target=>act(()=>wiki(target)),onLink:href=>openLink(href),renderTable:t=>renderTable(t),switchOn:()=>switchOn('tables-and-links'),isImage:t=>!!imageSource(t),renderImage:t=>mdImage(t),imageHeight:t=>imageHeight(t),onChange:content=>{const n=state.note;if(!n)return;n.content=content;changed(n);},keepCaretVisible:(rect,moved)=>{if(moved)caretFollow=true;if(caretFollow)keepCaretClear(rect);}});
+const editor=createLiveEditor($('source'),{transform:transformText,continueList,onWiki:target=>act(()=>wiki(target)),onLink:href=>openLink(href),renderTable:t=>renderTable(t),switchOn:()=>switchOn('tables-and-links'),isImage:t=>!!imageSource(t),renderImage:t=>mdImage(t),imageHeight:t=>imageHeight(t),pasteImagesOn:()=>pasteImages()&&!!state.note&&!state.source,onImages:(files,at)=>act(()=>addImages(files,at)),onChange:content=>{const n=state.note;if(!n)return;n.content=content;changed(n);},keepCaretVisible:(rect,moved)=>{if(moved)caretFollow=true;if(caretFollow)keepCaretClear(rect);}});
 // Keep the caret line clear of the floating formatting bar and the keyboard, with a line of breathing room.
 const CARET_ROOM=56;
 function keepCaretClear(rect){
@@ -393,6 +393,26 @@ function mdImage(t){
  img.onclick=()=>showImage(image);img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showImage(image);}};
  img.src=image.src;return img;
 }
+// Paste or drop images (notes#92, switch paste-images): each file is saved in the notebook's attachments folder
+// (api/attachment, raw bytes), then one ![[name]] embed per file goes in where the caret was, as one undoable edit.
+// A screenshot gets Obsidian's name, Pasted image <local time>; a dropped file keeps its own. Refusals say why.
+// A declaration, not a const: the editor asks for it while it is first built, above this line (notes#92).
+function pasteImages(){return switchOn('paste-images');}
+const IMAGE_TYPES=['image/png','image/jpeg','image/gif','image/webp','image/avif','image/bmp'],IMAGE_MAX=25e6;
+function pastedName(file,how,now=new Date()){const p=x=>String(x).padStart(2,'0'),ext=(file.type.split('/')[1]||'png').replace('jpeg','jpg');
+ if(how==='drop'&&file.name)return file.name;return 'Pasted image '+now.getFullYear()+p(now.getMonth()+1)+p(now.getDate())+p(now.getHours())+p(now.getMinutes())+p(now.getSeconds())+'.'+ext;}
+function imageRefusal(file){if(!IMAGE_TYPES.includes(file.type))return 'Notes can add PNG, JPEG, GIF, WebP, AVIF or BMP pictures; '+(file.name&&file.name!=='image.'+file.type.split('/')[1]?file.name:'this one')+' is not one.';if(file.size>IMAGE_MAX)return 'That image is over 25 MB, too large to add.';return '';}
+async function addImages(files,{how,place,drop}){const n=state.note,embeds=[],problems=[];if(!n){drop();return;}
+ notice(files.length>1?'Adding '+files.length+' images…':'Adding image…');
+ for(const file of files){const why=imageRefusal(file);if(why){problems.push(why);continue;}
+  let r;try{r=await fetch('api/attachment?name='+encodeURIComponent(pastedName(file,how))+'&current='+encodeURIComponent(n.path),{method:'POST',headers:{'Content-Type':file.type},body:file});}catch{problems.push('Notes is unreachable, so the image was not added.');continue;}
+  const v=await r.json().catch(()=>({}));if(!r.ok||!v.embed){problems.push(v.error||'The image could not be added.');continue;}embeds.push(v.embed);}
+ if(!embeds.length){drop();notice(problems[0]||'The image could not be added.');return;}
+ if(state.note!==n||!place(embeds.join('\n'))){notice('Image saved in your notebook, but the note was closed before it went in: '+embeds.join(' '));return;}
+ refreshTree().catch(()=>{});notice(problems.length?problems[0]:embeds.length>1?embeds.length+' images added':'Image added');}
+// An image dropped beside the text (the margins, the title) goes in at the caret instead of the browser opening it.
+addEventListener('dragover',e=>{if(pasteImages()&&state.note&&!state.source&&[...(e.dataTransfer?.items||[])].some(i=>i.kind==='file'))e.preventDefault();});
+addEventListener('drop',e=>{if(e.defaultPrevented||!pasteImages()||!state.note||state.source)return;const files=[...(e.dataTransfer?.files||[])].filter(f=>/^image\//.test(f.type));if(!files.length)return;e.preventDefault();editor.addImages(files,'drop');});
 // The space the images in a table cell take once drawn (notes#49): table thumbnails are a fixed 4:3 box
 // (styles.css), at most the cell's width. Live Preview uses it to reserve room for tables it has not drawn.
 const CELL_IMAGE=232;

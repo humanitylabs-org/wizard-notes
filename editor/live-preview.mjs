@@ -2,7 +2,7 @@ import {EditorState, EditorSelection, StateEffect, StateField, Transaction} from
 import {EditorView, Decoration, ViewPlugin, WidgetType, keymap, drawSelection, placeholder} from '@codemirror/view';
 import {history, undo, redo, defaultKeymap, historyKeymap, isolateHistory, moveLineUp, moveLineDown} from '@codemirror/commands';
 import {RawMarkdown, previewModel, liveTables, tableBlocks, tableHeight, autocapEdits} from './live-preview-model.mjs';
-import {pasteMarkdown} from './paste-markdown.mjs';
+import {pasteMarkdown,imageFiles,imageOnly} from './paste-markdown.mjs';
 
 export {EditorView, tableBlocks}; // Standard CM DOM lookup API; useful to host integrations and browser QA.
 const refresh = StateEffect.define();
@@ -93,7 +93,7 @@ function liveDecorations(options) {
     }
     build(view) {
       const active=view.hasFocus ? view.state.selection.ranges.map(r=>({from:r.from,to:r.to})) : [];
-      const model=previewModel(view.state.doc.toString(),active,{on:switchOn(options),image:options.renderImage?options.isImage:null}), ranges=[];
+      const model=previewModel(view.state.doc.toString(),active,{on:switchOn(options),image:options.renderImage?options.isImage:null,imageOnCaret:!!options.pasteImagesOn?.()}), ranges=[];
       for (const line of model.lines) {
         const classes=[...line.classes,...(line.active?['cm-lp-active']:[]),...(line.bullet?['cm-lp-bullet']:[])];
         const attributes={class:classes.join(' ')};
@@ -101,7 +101,7 @@ function liveDecorations(options) {
         if (classes.length) ranges.push(Decoration.line({attributes}).range(line.from));
       }
       for(const m of model.marks) if(m.to>m.from) ranges.push(Decoration.mark({class:m.class,...(m.href?{attributes:{'data-href':m.href}}:{})}).range(m.from,m.to));
-      for(const r of model.replacements) ranges.push(Decoration.replace({widget:r.kind==='hide'?undefined:new PreviewWidget(r,options)}).range(r.from,r.to));
+      for(const r of model.replacements) if(r.kind==='image-after') ranges.push(Decoration.widget({widget:new PreviewWidget({...r,kind:'image'},options),side:1}).range(r.from)); else ranges.push(Decoration.replace({widget:r.kind==='hide'?undefined:new PreviewWidget(r,options)}).range(r.from,r.to));
       return Decoration.set(ranges,true);
     }
   },{decorations:v=>v.decorations});
@@ -161,6 +161,26 @@ export function createLiveEditor(parent, options) {
     view.focus();return true;
   };
   let pendingCaps=[];
+  // Pasted or dropped images (notes#92): the host saves the files, then place(text) puts the embed where the caret
+  // was (that spot follows any typing meanwhile) as one undoable edit. A note switch (setValue) drops the spot.
+  let spots=new Set();
+  const takeImages=(files,from,to,how)=>{
+    if(!files.length||!options.onImages||!options.pasteImagesOn?.())return false;
+    const spot={from,to};spots.add(spot);
+    options.onImages(files,{how,place(text){
+      if(!spots.delete(spot)||!view.dom.isConnected)return false;
+      view.dispatch({changes:{from:spot.from,to:spot.to,insert:text},selection:EditorSelection.cursor(spot.from+text.length),scrollIntoView:true,annotations:[Transaction.userEvent.of('input.paste.image'),isolateHistory.of('full')]});
+      return true;
+    },drop(){spots.delete(spot);}});
+    return true;
+  };
+  const imagesAtCaret=(event,data,how)=>{
+    if(view.composing||view.state.readOnly||!options.pasteImagesOn?.())return false;
+    const files=imageFiles(data);
+    if(!imageOnly(files,data.getData?.('text/plain')))return false;
+    const s=view.state.selection.main;
+    event.preventDefault();return takeImages(files,s.from,s.to,how);
+  };
   const flushCaps=()=>{
     if(!pendingCaps.length||view.composing)return;
     const ranges=pendingCaps;pendingCaps=[];
@@ -180,6 +200,8 @@ export function createLiveEditor(parent, options) {
     EditorView.domEventHandlers({
       beforeinput(event) {
         if(!event.isComposing && !view.composing && event.cancelable && ['insertParagraph','insertLineBreak'].includes(event.inputType) && enter()) {event.preventDefault();return true;}
+        // Android's keyboard clipboard can hand over a picture as an insert with files instead of a paste event (notes#92).
+        if(event.cancelable && event.dataTransfer && ['insertFromPaste','insertReplacementText','insertFromDrop'].includes(event.inputType))return imagesAtCaret(event,event.dataTransfer,'paste');
         return false;
       },
       compositionend() {settleComposition();return false;},
@@ -189,12 +211,21 @@ export function createLiveEditor(parent, options) {
       paste(event) {
         const data=event.clipboardData;
         if(!data||view.composing||view.state.readOnly)return false;
+        if(imagesAtCaret(event,data,'paste'))return true;
         let md=null;
         try{md=pasteMarkdown({markdown:data.getData('text/markdown'),html:data.getData('text/html'),text:data.getData('text/plain')});}catch(_){md=null;}
         if(md===null)return false;
         event.preventDefault();
         view.dispatch(view.state.update(view.state.replaceSelection(md),{scrollIntoView:true,userEvent:'input.paste.markdown'}));
         return true;
+      },
+      // A dropped image file goes in where it was dropped (notes#92); anything else is CodeMirror's own drop.
+      drop(event) {
+        if(view.composing||view.state.readOnly||!options.pasteImagesOn?.())return false;
+        const files=imageFiles(event.dataTransfer);if(!files.length)return false;
+        event.preventDefault();
+        const at=view.posAtCoords({x:event.clientX,y:event.clientY})??view.state.selection.main.head;
+        return takeImages(files,at,at,'drop');
       },
       // A collapsed [text](url) opens its target on click, like Obsidian; its source shows on the caret line.
       mousedown(event) {if(event.button!==0||!linkAt(event))return false;event.preventDefault();return true;},
@@ -220,7 +251,8 @@ export function createLiveEditor(parent, options) {
         // Remember typed ranges (mapped through later edits); capitalise only once no IME composition
         // is open, so the keyboard's composing text is never rewritten under it.
         pendingCaps=pendingCaps.map(r=>({from:tr.changes.mapPos(r.from,-1),to:tr.changes.mapPos(r.to,1)}));
-        if(tr.isUserEvent('input')&&!tr.isUserEvent('input.autocap')&&!tr.isUserEvent('input.task')&&!tr.isUserEvent('input.paste.markdown'))tr.changes.iterChangedRanges((_a,_b,from,to)=>{if(to>from)pendingCaps.push({from,to});});
+        for(const spot of spots){spot.from=tr.changes.mapPos(spot.from,-1);spot.to=Math.max(spot.from,tr.changes.mapPos(spot.to,-1));}
+        if(tr.isUserEvent('input')&&!tr.isUserEvent('input.autocap')&&!tr.isUserEvent('input.task')&&!tr.isUserEvent('input.paste.markdown')&&!tr.isUserEvent('input.paste.image'))tr.changes.iterChangedRanges((_a,_b,from,to)=>{if(to>from)pendingCaps.push({from,to});});
       }
       if(pendingCaps.length&&!view.composing)queueMicrotask(flushCaps);
       remember();options.onChange(raw.raw,view.composing);
@@ -234,11 +266,12 @@ export function createLiveEditor(parent, options) {
     view,format,moveLine,
     get value(){return raw.raw;},
     get composing(){return view.composing;},
-    setValue(value){clearTimeout(settleTimer);raw=new RawMarkdown(value);knownRaw=new Map();remember();view.setState(EditorState.create({doc:raw.text,extensions}));},
+    setValue(value){clearTimeout(settleTimer);spots=new Set();raw=new RawMarkdown(value);knownRaw=new Map();remember();view.setState(EditorState.create({doc:raw.text,extensions}));},
     caretRect(){return view.coordsAtPos(view.state.selection.main.head,-1)||view.coordsAtPos(view.state.selection.main.head,1);},
     focus(){view.focus();},
     select(from,to=from){view.dispatch({selection:EditorSelection.range(from,to),effects:refresh.of(null)});view.focus();},
     replace(result){return apply(result);},
+    addImages(files,how='paste'){const s=view.state.selection.main;return takeImages(files,s.from,s.to,how);},
     lineAtTop,
     redraw(){view.dispatch({effects:refresh.of(null)});},
     destroy(){clearTimeout(settleTimer);view.destroy();}
