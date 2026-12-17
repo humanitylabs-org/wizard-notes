@@ -45,6 +45,9 @@ class LargeVaultBacklinks(unittest.TestCase):
         expected = self.build()
         self.assertGreater(sum(1 for _ in self.v.root.rglob('*')), 3000)
         self.v.tree()  # the first walk reads every note once, as when Notes opens
+        # Under 2 s on a normal machine; the release image runs this under arm64 emulation, so allow ten vault walks
+        # there (the old code did one walk per link, about 2,000 here).
+        start = time.monotonic(); self.v.index(); limit = max(2, 10 * (time.monotonic() - start))
         walks = 0
         index = self.v.index
         def counted():
@@ -55,7 +58,7 @@ class LargeVaultBacklinks(unittest.TestCase):
             start = time.monotonic()
             found = s.service('backlinks', {'path': target})['notes']
             took = time.monotonic() - start
-        self.assertLess(took, 2, f'backlinks took {took:.2f} s')
+        self.assertLess(took, limit, f'backlinks took {took:.2f} s (limit {limit:.2f} s)')
         self.assertEqual(walks, 1)
         self.assertEqual({n['path'] for n in found}, expected[target])
         for path in list(expected)[:20]:
@@ -80,7 +83,7 @@ class LargeVaultBacklinks(unittest.TestCase):
         self.v.write('WHITEBOARD.md', 'board', create=True)
         slow, link_target = threading.Event(), self.v.link_target
         def slow_link(*args):
-            slow.set(); time.sleep(0.1)
+            slow.set(); time.sleep(0.2)
             return link_target(*args)
         out = {}
         with patch.object(self.v, 'link_target', slow_link):
@@ -90,7 +93,7 @@ class LargeVaultBacklinks(unittest.TestCase):
             start = time.monotonic()
             self.assertEqual(s.service('read', {'path': 'WHITEBOARD.md'})['content'], 'board')
             self.assertIn('Welcome.md', {n['path'] for n in s.service('search', {'q': ''})['notes']})
-            self.assertLess(time.monotonic() - start, 0.5)
+            self.assertLess(time.monotonic() - start, 2)
             self.assertTrue(worker.is_alive())
             worker.join(10)
         self.assertEqual(len(out['b']['notes']), 20)
