@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {MINE,visibleSources,splitFrontmatter,pageTitle,buildTree,landing,resolveLink,copyTarget,agentNotes} from '../web/sources.js';
+import {MINE,visibleSources,splitFrontmatter,pageTitle,buildTree,landing,linkedPage,resolveLink,copyTarget,agentNotes} from '../web/sources.js';
 import {openCache,CACHE_KEY,MAX_NOTES,MAX_AGE,MAX_BYTES} from '../web/open-cache.js';
 import {merge3,mergeKeepMine,planSync,mapCaret,createRecover,RECOVER_KEY,RECOVER_MAX_ITEMS} from '../web/reconcile.js';
 const root=new URL('../',import.meta.url).pathname,source=fs.readFileSync(root+'web/app.js','utf8');
@@ -108,4 +108,10 @@ test('on for everyone (notes#73): no switch, no off path',()=>{
  assert.doesNotMatch(fs.readFileSync(root+'app/server.py','utf8'),/'id': 'notes-local-extras'|'id': 'auto-merge'/);
  // Agent pages never reach the owner's save path: no write call names the agent-notes service.
  assert.doesNotMatch(source,/agent-notes[^\n]*method:'(PUT|POST|DELETE)'/);
+});
+
+// wizard-agent-service#996: a Look up source link names one agent note; only a well-formed agent and page open.
+test('sources: a linked agent page is read from the address only when well formed',()=>{
+ assert.deepEqual(linkedPage('?source=philosopher&note=ideas%2Fsovereignty-of-mind-thesis.md'),{source:'philosopher',note:'ideas/sovereignty-of-mind-thesis.md'});
+ for(const bad of ['','?note=a.md','?source=philosopher','?source=Bad%20Id&note=a.md','?source=p&note=..%2Fsecret.md','?source=p&note=a%2F..%2Fb.md','?source=p&note=%2Fetc%2Fx.md','?source=p&note=run.sh'])assert.equal(linkedPage(bad),null,bad);
 });

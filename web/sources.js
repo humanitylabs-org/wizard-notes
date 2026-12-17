@@ -45,6 +45,12 @@ export function buildTree(entries){
 }
 
 /** Where an agent notebook opens: its map (index.md), else README.md, else the first page. */
+/** An agent note named by the page's own address (`?source=<agent>&note=<path>`, a Look up source link,
+ * wizard-agent-service#996): {source, note} for a well-formed agent id and a notebook page path, else null. */
+export function linkedPage(search){let q;try{q=new URLSearchParams(search||'');}catch{return null;}
+ const source=q.get('source')||'',note=q.get('note')||'';
+ if(!/^[a-z][a-z0-9-]{0,30}$/.test(source)||!note||note.length>500||!/\.(?:md|txt)$/i.test(note)||/(^|\/)\.\.?(\/|$)/.test(note)||note.startsWith('/'))return null;
+ return {source,note};}
 export function landing(entries){
  const list=(entries||[]).filter(md);
  for(const want of ['index.md','readme.md'])for(const p of list)if(p.toLowerCase()===want)return p;

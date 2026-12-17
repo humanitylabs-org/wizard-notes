@@ -1,6 +1,6 @@
 import {createLiveEditor,tableBlocks} from './vendor/live-preview.js';
 // notes-local parts (notes#73, on for everyone): agent notebooks, the merge sheet and the open-note cache.
-import {MINE,agentNotes,buildTree,landing,pageTitle,resolveLink,copyTarget} from './sources.js';
+import {MINE,agentNotes,buildTree,landing,linkedPage,pageTitle,resolveLink,copyTarget} from './sources.js';
 import {openCache} from './open-cache.js';
 import * as R from './reconcile.js';
 const $=id=>document.getElementById(id), W=window.WizardApp;
@@ -520,7 +520,12 @@ for(const [kind,label,display]of [['date','Insert current date','today'],['check
 for(const kind of ['bullet','checkbox','indent','outdent','up','down','undo','redo','numbered','bold','italic','link'])$('formatting').append(fmt[kind]);
 {const side=$('sidebar');side.prepend(side.querySelector('.vault-footer'));side.append(side.querySelector('.vault-tools'));}
 // notes#73: Insert current date leads the bar; the My notes / agent switcher sits on top of the list.
-$('formatting').prepend(fmt.date);$('sidebar').prepend($('source-bar'));loadSources();
+$('formatting').prepend(fmt.date);$('sidebar').prepend($('source-bar'));loadSources().then(openLinked).catch(()=>{});
+// A link to one agent note (?source=<agent>&note=<path>, a Look up source, wizard-agent-service#996) opens that page,
+// read only, once; the address loses the params so a reload starts as usual. An unknown agent or page says so.
+async function openLinked(){const t=linkedPage(location.search);if(!t)return;try{history.replaceState(history.state,'',location.pathname);}catch{}
+ if(!state.sources.some(x=>x.id===t.source)){notice('That notebook is not available.');return;}
+ try{await switchSource(t.source);await openAgentPage(t.note);}catch(e){notice('That note is not available. '+(e.message||''));}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const n of drafts.values())if(dirty(n))act(()=>save(n,true));}else catchUp();});
 for(const ev of ['focus','online','pageshow'])window.addEventListener(ev,()=>catchUp());
 setInterval(()=>catchUp(),CATCH_UP_MS);
