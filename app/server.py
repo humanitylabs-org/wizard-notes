@@ -231,7 +231,18 @@ class Vault:
             out.sort(key=(lambda n:(n['rank'],n['title'].casefold(),n['path'])) if q else (lambda n:-n['modified']))
             return {'notes':out[:100]}
 
-    def resolve(self, target, current=''):
+    def links(self, notes):
+        # One lookup for resolving many links against the same index() snapshot (notes#99): path keys keep the
+        # first note in index order and title keys the lowest path, the same notes resolve() picked by scanning.
+        paths, titles = {}, {}
+        for n in notes:
+            paths.setdefault(n['path'].casefold(), n['path'])
+            key = n['title'].casefold()
+            if key not in titles or n['path'] < titles[key]: titles[key] = n['path']
+        return paths, titles
+
+    def resolve(self, target, current='', links=None):
+        # links: a links() lookup to reuse; backlinks passes one so the vault is walked once, not once per link (notes#99).
         # Obsidian escapes the alias pipe inside tables: [[Note\|alias]].
         target = re.split(r'\\?\|', target)[0].split('#')[0].strip()
         if target.endswith('.md'): target = target[:-3]
@@ -247,20 +258,19 @@ class Vault:
                     directory.pop(); target = target[3:]
             candidate = '/'.join([*directory, target + '.md'])
             self.note_path(candidate)
-            match = next((n for n in self.index()[1] if n['path'].casefold() == candidate.casefold()), None)
+            match = (links or self.links(self.index()[1]))[0].get(candidate.casefold())
             # Do not silently open a same-named note from another directory.
             # The legacy create sheet creates in the current folder, not this
             # explicit destination, so missing relative targets must not use it.
             if not match: raise Problem(404, 'Linked note not found.')
-            return {'path':match['path']}
+            return {'path':match}
         self.path(target + '.md')
-        notes = self.index()[1]
+        paths, titles = links or self.links(self.index()[1])
         local = ((current.rsplit('/',1)[0]+'/') if '/' in current else '') + target + '.md'
         for candidate in [local, target+'.md']:
-            match = next((n for n in notes if n['path'].casefold() == candidate.casefold()), None)
-            if match: return {'path':match['path']}
-        matches = sorted((n for n in notes if n['title'].casefold() == target.casefold()),key=lambda n:n['path'])
-        return {'path':matches[0]['path'] if matches else None,'target':target}
+            match = paths.get(candidate.casefold())
+            if match: return {'path':match}
+        return {'path':titles.get(target.casefold()),'target':target}
 
     def image(self, target, current=''):
         path, mime = self.image_file(target, current)
@@ -414,21 +424,24 @@ class Vault:
             self._write_switches(saved)
         return self.switches()
 
-    def link_target(self, target, current):
+    def link_target(self, target, current, links=None):
         # One unusable link elsewhere must not break every note's backlinks.
-        try: return self.resolve(target, current)['path']
+        try: return self.resolve(target, current, links)['path']
         except Problem: return None
 
     def backlinks(self, path):
+        # Only the read and the one vault walk hold the lock; links are matched on that snapshot, so opening,
+        # saving and searching notes never queue behind a large vault's backlinks (notes#99).
         with self.lock:
             self.read(path)
             notes = self.index()[1]
-            linked = []
-            for n in notes:
-                if n['path'] == path: continue
-                if any(self.link_target(m.group(1),n['path']) == path for m in WIKI.finditer(n['content'])):
-                    linked.append({'path':n['path'],'title':n['title']})
-            return {'notes':linked}
+        links = self.links(notes)
+        linked = []
+        for n in notes:
+            if n['path'] == path: continue
+            if any(self.link_target(m.group(1),n['path'],links) == path for m in WIKI.finditer(n['content'])):
+                linked.append({'path':n['path'],'title':n['title']})
+        return {'notes':linked}
 
     def today(self):
         with self.lock:
@@ -471,6 +484,8 @@ VAULT = None
 
 def service(action, args):
     if not isinstance(args,dict): raise Problem(400,'Expected an object.')
+    # Backlinks takes the lock itself, only for its one vault walk (notes#99).
+    if action == 'backlinks': return VAULT.backlinks(args.get('path'))
     with VAULT.lock:
         if action == 'tree': return VAULT.tree()
         if action == 'read': return VAULT.read(args.get('path'))
@@ -480,7 +495,6 @@ def service(action, args):
         if action == 'move': return VAULT.move(args.get('from'),args.get('to'))
         if action == 'delete': return VAULT.delete(args.get('path'))
         if action == 'restore': return VAULT.restore(args.get('trash_id'))
-        if action == 'backlinks': return VAULT.backlinks(args.get('path'))
         if action == 'resolve': return VAULT.resolve(args.get('target',''),args.get('current',''))
         if action == 'today': return VAULT.today()
         raise Problem(404,'Unknown action.')
