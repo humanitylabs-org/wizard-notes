@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {RawMarkdown,normalize,previewModel,autocapEdits,tableBlocks,liveTables,tableHeight} from '../editor/live-preview-model.mjs';
+import {RawMarkdown,normalize,previewModel,autocapEdits,looksPasted,TYPED_MAX,tableBlocks,liveTables,tableHeight} from '../editor/live-preview-model.mjs';
+import {readFileSync} from 'node:fs';
 const model=(t,pos)=>previewModel(t,pos===undefined?[]:[{from:pos,to:pos}]);
 test('headings render while active line reveals only its own marks',()=>{const t='# Heading\n## Second\nPlain';const m=model(t,12);assert.ok(m.lines[0].classes.includes('cm-lp-h1'));assert.ok(m.lines[1].classes.includes('cm-lp-h2'));assert.ok(m.replacements.some(r=>r.from===0&&r.to===2));assert.ok(!m.replacements.some(r=>r.from===10));assert.ok(m.lines[1].active);});
 test('emphasis, nested emphasis, strike and inline code are decorated not serialized',()=>{const t='**bold and *italic*** ~~done~~ `code`';const m=model(t);assert.ok(m.marks.some(r=>r.class==='cm-lp-strong'));assert.ok(m.marks.some(r=>r.class==='cm-lp-em'));assert.ok(m.marks.some(r=>r.class==='cm-lp-inline-code'));assert.ok(m.marks.some(r=>r.class==='cm-lp-strike'));assert.equal(model(t,5).replacements.length,0);assert.equal(new RawMarkdown(t).raw,t);});
@@ -146,4 +147,14 @@ test('notes#49: a table not yet drawn reserves about its drawn height, photo row
   assert.equal(photos,16+33+19*(139+13),'photo rows: the reserved image box plus cell padding');
   const long=tableHeight({rows:[{header:true,cells:[{text:'x'.repeat(95)}]}]});
   assert.equal(long,16+4*20+13,'a long cell wraps onto more lines');
+});
+
+test('a paste is never auto-capitalised: keyboard-clipboard inserts look pasted, typed words do not (notes#105)',()=>{
+  for(const t of ['a','hello ','Gboard','über-long-word ','x'.repeat(TYPED_MAX)])assert.equal(looksPasted(t),false,t);
+  for(const t of ['two\nlines','line\r\n','x'.repeat(TYPED_MAX+1),'pasted first line. second sentence here'])assert.equal(looksPasted(t),true,t);
+  const lp=readFileSync(new URL('../editor/live-preview.mjs',import.meta.url),'utf8');
+  assert.match(lp,/!tr\.isUserEvent\('input\.task'\)&&!pasted\(tr\)\)/,'autocap skips pasted edits');
+  assert.match(lp,/tr\.isUserEvent\('input\.paste'\)\|\|tr\.isUserEvent\('input\.drop'\)/,'paste and drop events are pastes');
+  assert.match(lp,/insertFromPaste'.*pasteInputAt=Date\.now\(\)/,'a native paste insert is a paste');
+  assert.match(lp,/isUserEvent\('input\.type\.compose'\)\)return false/,'IME composition (typing) keeps auto-capitals');
 });

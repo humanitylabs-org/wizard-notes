@@ -202,6 +202,11 @@ export function previewModel(text, active = [], {on = false, image = null, image
   return {lines, marks:marks.filter(m => !inTable(m.from, m.to)), replacements:clean, tables};
 }
 
+// Pasted text is kept exactly as copied (notes#105). A keyboard's clipboard (Android) arrives as one typed insert,
+// not a paste event; one insert with a line break, or longer than any single typed word, is a paste.
+export const TYPED_MAX = 32;
+export function looksPasted(insert) { return /[\r\n]/.test(insert) || insert.length > TYPED_MAX; }
+
 // Keyboard-independent sentence capitalisation. Some Android keyboards cannot see the text before the
 // caret once Live Preview replaces list markers with widgets, so they stop capitalising. Given a changed
 // range in the new text, return single-letter uppercase edits for: the first word of a line or list/task/
