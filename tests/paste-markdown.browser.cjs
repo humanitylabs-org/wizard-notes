@@ -37,9 +37,9 @@ const saved=async path=>(await (await fetch(api+'/api/note?path='+encodeURICompo
   // One undo step takes the whole paste back.
   await p.keyboard.press('Control+z');await p.waitForTimeout(300);
   assert.equal(await editor(v=>v.state.doc.toString()),START,`${kind}: one undo removes the whole paste`);checks.push(`${kind}: one undo removes the paste`);
-  // Ordinary plain text is CodeMirror's own paste, as before.
+  // Ordinary plain text is CodeMirror's own paste, kept exactly as copied (no auto-capitals, notes#105).
   await open();await paste({'text/plain':'plain words\nnext line'});await p.waitForTimeout(300);
-  assert.equal(await editor(v=>v.state.doc.toString()),START+'Plain words\nNext line',`${kind}: plain text pastes as before`);checks.push(`${kind}: plain text pastes as before (EditContext ${ec})`);
+  assert.equal(await editor(v=>v.state.doc.toString()),START+'plain words\nnext line',`${kind}: plain text pastes exactly as copied (notes#105)`);checks.push(`${kind}: plain text pastes exactly as copied (EditContext ${ec})`);
   await c.close();
  }
  await b.close();console.log(checks.join('\n'));console.log('PASS');

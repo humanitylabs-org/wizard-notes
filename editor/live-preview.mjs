@@ -1,7 +1,7 @@
 import {EditorState, EditorSelection, StateEffect, StateField, Transaction} from '@codemirror/state';
 import {EditorView, Decoration, ViewPlugin, WidgetType, keymap, drawSelection, placeholder} from '@codemirror/view';
 import {history, undo, redo, defaultKeymap, historyKeymap, isolateHistory, moveLineUp, moveLineDown} from '@codemirror/commands';
-import {RawMarkdown, previewModel, liveTables, tableBlocks, tableHeight, autocapEdits} from './live-preview-model.mjs';
+import {RawMarkdown, previewModel, liveTables, tableBlocks, tableHeight, autocapEdits, looksPasted} from './live-preview-model.mjs';
 import {pasteMarkdown,imageFiles,imageOnly} from './paste-markdown.mjs';
 
 export {EditorView, tableBlocks}; // Standard CM DOM lookup API; useful to host integrations and browser QA.
@@ -161,6 +161,14 @@ export function createLiveEditor(parent, options) {
     view.focus();return true;
   };
   let pendingCaps=[];
+  // Pastes and drops are kept exactly as copied (notes#105): auto-capitalise never rewrites them, so a paste stays one
+  // edit (one Undo) and nothing changes the text the keyboard has just committed, which threw the caret off on Android.
+  let pasteInputAt=-1e9;
+  const pasted=tr=>{
+    if(tr.isUserEvent('input.paste')||tr.isUserEvent('input.drop')||Date.now()-pasteInputAt<100)return true;
+    if(!tr.isUserEvent('input.type')||tr.isUserEvent('input.type.compose'))return false;
+    let big=false;tr.changes.iterChanges((_a,_b,_c,_d,insert)=>{if(looksPasted(insert.toString()))big=true;});return big;
+  };
   // Pasted or dropped images (notes#92): the host saves the files, then place(text) puts the embed where the caret
   // was (that spot follows any typing meanwhile) as one undoable edit. A note switch (setValue) drops the spot.
   let spots=new Set();
@@ -200,6 +208,7 @@ export function createLiveEditor(parent, options) {
     EditorView.domEventHandlers({
       beforeinput(event) {
         if(!event.isComposing && !view.composing && event.cancelable && ['insertParagraph','insertLineBreak'].includes(event.inputType) && enter()) {event.preventDefault();return true;}
+        if(['insertFromPaste','insertFromPasteAsQuotation','insertFromDrop','insertFromYank'].includes(event.inputType))pasteInputAt=Date.now();
         // Android's keyboard clipboard can hand over a picture as an insert with files instead of a paste event (notes#92).
         if(event.cancelable && event.dataTransfer && ['insertFromPaste','insertReplacementText','insertFromDrop'].includes(event.inputType))return imagesAtCaret(event,event.dataTransfer,'paste');
         return false;
@@ -207,7 +216,7 @@ export function createLiveEditor(parent, options) {
       compositionend() {settleComposition();return false;},
       // Paste as Markdown (notes#89): a chat Copy carries • bullets as text and formatting as HTML; Notes
       // inserts the Markdown instead, as one paste edit with the caret after it, exactly as copied (no autocapitalisation).
-      // Ordinary text stays CodeMirror's own paste.
+      // Ordinary text stays CodeMirror's own paste (also never autocapitalised, notes#105).
       paste(event) {
         const data=event.clipboardData;
         if(!data||view.composing||view.state.readOnly)return false;
@@ -252,7 +261,7 @@ export function createLiveEditor(parent, options) {
         // is open, so the keyboard's composing text is never rewritten under it.
         pendingCaps=pendingCaps.map(r=>({from:tr.changes.mapPos(r.from,-1),to:tr.changes.mapPos(r.to,1)}));
         for(const spot of spots){spot.from=tr.changes.mapPos(spot.from,-1);spot.to=Math.max(spot.from,tr.changes.mapPos(spot.to,-1));}
-        if(tr.isUserEvent('input')&&!tr.isUserEvent('input.autocap')&&!tr.isUserEvent('input.task')&&!tr.isUserEvent('input.paste.markdown')&&!tr.isUserEvent('input.paste.image'))tr.changes.iterChangedRanges((_a,_b,from,to)=>{if(to>from)pendingCaps.push({from,to});});
+        if(tr.isUserEvent('input')&&!tr.isUserEvent('input.autocap')&&!tr.isUserEvent('input.task')&&!pasted(tr))tr.changes.iterChangedRanges((_a,_b,from,to)=>{if(to>from)pendingCaps.push({from,to});});
       }
       if(pendingCaps.length&&!view.composing)queueMicrotask(flushCaps);
       remember();options.onChange(raw.raw,view.composing);
