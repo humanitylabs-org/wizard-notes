@@ -1,7 +1,7 @@
 import {EditorState, EditorSelection, StateEffect, StateField, Transaction} from '@codemirror/state';
 import {EditorView, Decoration, ViewPlugin, WidgetType, keymap, drawSelection, placeholder} from '@codemirror/view';
 import {history, undo, redo, defaultKeymap, historyKeymap, isolateHistory, moveLineUp, moveLineDown} from '@codemirror/commands';
-import {RawMarkdown, previewModel, liveTables, tableBlocks, tableHeight, autocapEdits, looksPasted} from './live-preview-model.mjs';
+import {RawMarkdown, previewModel, liveTables, tableBlocks, tableHeight, autocapEdits, looksPasted, shownText} from './live-preview-model.mjs';
 import {pasteMarkdown,imageFiles,imageOnly} from './paste-markdown.mjs';
 
 export {EditorView, tableBlocks}; // Standard CM DOM lookup API; useful to host integrations and browser QA.
@@ -62,6 +62,23 @@ function fallbackTable(t) {
 }
 const focusEffect = StateEffect.define();
 const focused = StateField.define({create:()=>false,update(v,tr){for(const e of tr.effects)if(e.is(focusEffect))v=e.value;return v;}});
+// Where Live Preview shows raw Markdown (notes#108): the caret's lines. While a range is selected (a long-press, a
+// dragged handle, a mouse drag, Shift+arrows) the lines keep the look they had when the selection began, mapped
+// through edits, so no line turns into source under the finger and the text never moves while it is selected.
+// A plain caret again (tap, typing over the range) reveals its line as before.
+const sameSpots=(a,b)=>a.length===b.length&&a.every((r,i)=>r.from===b[i].from&&r.to===b[i].to);
+export const revealed = StateField.define({
+  create:state=>state.selection.ranges.map(r=>({from:r.from,to:r.to})),
+  update(spots,tr){
+    const sel=tr.state.selection,focus=tr.effects.find(e=>e.is(focusEffect));
+    // Out of focus nothing is source; focus that arrives with a range (a long-press into the note) reveals nothing.
+    if(focus&&(!focus.value||!sel.ranges.every(r=>r.empty)))return spots.length?[]:spots;
+    if(sel.ranges.every(r=>r.empty)){const next=sel.ranges.map(r=>({from:r.from,to:r.to}));return sameSpots(next,spots)?spots:next;}
+    if(!tr.docChanged)return spots;
+    const next=spots.map(r=>({from:tr.changes.mapPos(r.from,-1),to:tr.changes.mapPos(r.to,1)}));
+    return sameSpots(next,spots)?spots:next;
+  }
+});
 // Block widgets that span lines must come from state, not a view plugin (CodeMirror needs them for
 // height maps before layout). During composition existing decorations are only mapped.
 // options.switchOn(): the owner switch tables-and-links (issue 17). Off, no table widgets and no link collapse.
@@ -69,14 +86,14 @@ const switchOn=options=>!!options.switchOn?.();
 function tableDecorations(options) {
   const build=state=>{
     if(!switchOn(options))return Decoration.none;
-    const active=state.field(focused)?state.selection.ranges.map(r=>({from:r.from,to:r.to})):[];
+    const active=state.field(focused)?state.field(revealed):[];
     return Decoration.set(liveTables(state.doc.toString(),active).filter(t=>!t.active).map(t=>Decoration.replace({block:true,widget:new TableWidget(t,options)}).range(t.from,t.to)));
   };
-  return [focused,EditorView.focusChangeEffect.of((_s,focusing)=>focusEffect.of(focusing)),StateField.define({
+  return [focused,revealed,EditorView.focusChangeEffect.of((_s,focusing)=>focusEffect.of(focusing)),StateField.define({
     create:build,
     update(decos,tr){
       if(tr.docChanged&&tr.isUserEvent('input.type.compose'))return decos.map(tr.changes);
-      return tr.docChanged||tr.selection||tr.effects.some(e=>e.is(focusEffect)||e.is(refresh))?build(tr.state):decos;
+      return tr.docChanged||tr.startState.field(revealed)!==tr.state.field(revealed)||tr.effects.some(e=>e.is(focusEffect)||e.is(refresh))?build(tr.state):decos;
     },
     provide:f=>EditorView.decorations.from(f)
   })];
@@ -89,10 +106,11 @@ function liveDecorations(options) {
       // Leave CM's native composing DOM alone. The composition-end refresh below
       // is decoration-only; never replay beforeinput/composition text ourselves.
       if (update.view.composing) { this.decorations=this.decorations.map(update.changes); return; }
-      if (update.docChanged || update.selectionSet || update.focusChanged || update.transactions.some(t=>t.effects.some(e=>e.is(refresh)))) this.decorations=this.build(update.view);
+      const moved=update.startState.field(revealed,false)!==update.state.field(revealed,false);
+      if (update.docChanged || moved || update.focusChanged || update.transactions.some(t=>t.effects.some(e=>e.is(refresh)))) this.decorations=this.build(update.view);
     }
     build(view) {
-      const active=view.hasFocus ? view.state.selection.ranges.map(r=>({from:r.from,to:r.to})) : [];
+      const active=view.hasFocus ? view.state.field(revealed,false) || view.state.selection.ranges.map(r=>({from:r.from,to:r.to})) : [];
       const model=previewModel(view.state.doc.toString(),active,{on:switchOn(options),image:options.renderImage?options.isImage:null,imageOnCaret:!!options.pasteImagesOn?.()}), ranges=[];
       for (const line of model.lines) {
         const classes=[...line.classes,...(line.active?['cm-lp-active']:[]),...(line.bullet?['cm-lp-bullet']:[])];
@@ -120,6 +138,23 @@ export function createLiveEditor(parent, options) {
       view.dispatch({effects:refresh.of(null)});options.onChange(raw.raw,false);
     };
     settleTimer=setTimeout(check,80);
+  };
+  // A range shows rendered text (its lines are not revealed while selected), so Copy puts that text in text/plain, the
+  // Markdown source in text/markdown and the HTML marker Notes and Chats read back on paste.
+  const copyShown=(event,cut)=>{
+    const data=event.clipboardData,sel=view.state.selection;
+    if(!data||sel.ranges.every(r=>r.empty)||(cut&&view.state.readOnly))return false;
+    const doc=view.state.doc.toString(),active=view.hasFocus?view.state.field(revealed,false)||[]:[];
+    const {replacements}=previewModel(doc,active,{on:switchOn(options),image:options.renderImage?options.isImage:null});
+    const ranges=sel.ranges.filter(r=>!r.empty);
+    const md=ranges.map(r=>doc.slice(r.from,r.to)).join('\n'),plain=ranges.map(r=>shownText(doc,r.from,r.to,replacements)).join('\n');
+    const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+    const bytes=new TextEncoder().encode(md);let bin='';for(const b of bytes)bin+=String.fromCharCode(b);
+    event.preventDefault();
+    data.clearData();data.setData('text/plain',plain);data.setData('text/markdown',md);
+    data.setData('text/html','<!--wizard-markdown:'+btoa(bin)+'-->'+esc(plain));
+    if(cut)view.dispatch({changes:ranges.map(r=>({from:r.from,to:r.to})),scrollIntoView:true,userEvent:'delete.cut'});
+    return true;
   };
   const remember=()=>{knownRaw.set(raw.text,raw.raw);if(knownRaw.size>160)knownRaw.delete(knownRaw.keys().next().value);};
   const apply=result=>{
@@ -228,6 +263,9 @@ export function createLiveEditor(parent, options) {
         view.dispatch(view.state.update(view.state.replaceSelection(md),{scrollIntoView:true,userEvent:'input.paste.markdown'}));
         return true;
       },
+      // Copy and Cut give other apps the words the selection shows, and Notes its Markdown (notes#108).
+      copy(event) {return copyShown(event,false);},
+      cut(event) {return copyShown(event,true);},
       // A dropped image file goes in where it was dropped (notes#92); anything else is CodeMirror's own drop.
       drop(event) {
         if(view.composing||view.state.readOnly||!options.pasteImagesOn?.())return false;
@@ -245,6 +283,9 @@ export function createLiveEditor(parent, options) {
     // moved: the caret or text changed (the person is at the caret); otherwise only the layout moved.
     EditorView.updateListener.of(update=>{
       if(!options.keepCaretVisible||!view.hasFocus||!(update.docChanged||update.selectionSet||update.geometryChanged))return;
+      // A range being selected scrolls only where the person drags it (Android scrolls at the edge itself); chasing
+      // its end past the formatting bar moved the text away under the finger (notes#108).
+      if(!update.docChanged&&!view.state.selection.main.empty)return;
       const moved=update.docChanged||update.selectionSet;
       view.requestMeasure({key:'notes-caret-guard',read:v=>v.coordsAtPos(v.state.selection.main.head,-1)||v.coordsAtPos(v.state.selection.main.head,1),write:rect=>{if(rect)options.keepCaretVisible(rect,moved);}});
     }),

@@ -13,10 +13,10 @@ dialog{width:min(440px,calc(100% - 28px));max-height:85dvh;overflow:auto;padding
 #source{overflow:visible;min-height:240px}
 #source .cm-editor{font:inherit;color:var(--wz-text);background:transparent;outline:0!important}
 #source .cm-scroller{font:inherit;line-height:1.6;overflow:visible}
-#source .cm-content{padding:0 0 32px;min-height:240px;caret-color:var(--wz-accent);overflow-wrap:anywhere}
+#source .cm-content{padding:0 0 32px;min-height:240px;caret-color:var(--accent);overflow-wrap:anywhere}
 #source .cm-line{padding:0;line-height:1.6}
-#source .cm-cursor{border-left-color:var(--wz-accent)}
-#source .cm-selectionBackground{background:color-mix(in srgb,var(--wz-accent) 22%,transparent)}
+#source .cm-cursor{border-left-color:var(--accent)}
+#source .cm-selectionBackground{background:color-mix(in srgb,var(--accent) 30%,transparent)}
 #source .cm-lp-h1,#source .cm-lp-h2,#source .cm-lp-h3,#source .cm-lp-h4,#source .cm-lp-h5,#source .cm-lp-h6{font-weight:650;line-height:1.35;letter-spacing:-.02em;padding-top:.25em;padding-bottom:.15em}
 #source .cm-lp-h1{font-size:28px}#source .cm-lp-h2{font-size:23px}#source .cm-lp-h3{font-size:20px}#source .cm-lp-h4{font-size:18px}
 #source .cm-lp-strong{font-weight:700}#source .cm-lp-em{font-style:italic}#source .cm-lp-strike{text-decoration:line-through}

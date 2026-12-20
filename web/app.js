@@ -192,9 +192,12 @@ async function newNote(folder=state.folder){let name='Untitled',i=1;const paths=
 // notes#96: a long-press opens this menu while the finger is still down, and Android's own long-press selection then
 // lands on the menu's title or a button. While the menu is open, drop any selection and stop new ones (as wizard-ux#2849
 // does for its link menu); closeSheet ends it, so Rename's field and note text select as before.
-function noPick(){const drop=()=>{const s=getSelection();if(s&&s.rangeCount&&!s.isCollapsed)s.removeAllRanges();},stop=e=>e.preventDefault();
+// It lives only while the sheet is open: a sheet closed any other way can never leave note text unselectable (notes#108).
+function noPick(){const off=()=>{document.removeEventListener('selectionchange',drop);document.removeEventListener('selectstart',stop,true);if(unpick===off)unpick=null;},
+  gone=()=>{if($('sheet').open)return false;off();return true;},
+  drop=()=>{if(gone())return;const s=getSelection();if(s&&s.rangeCount&&!s.isCollapsed)s.removeAllRanges();},stop=e=>{if(!gone())e.preventDefault();};
  drop();document.addEventListener('selectionchange',drop);document.addEventListener('selectstart',stop,true);
- return()=>{document.removeEventListener('selectionchange',drop);document.removeEventListener('selectstart',stop,true);};}
+ return off;}
 function itemMenu(n){const b=sheet(n.name);unpick=noPick();const here=n.type==='folder'?n.path:parent(n.path);b.append(button('New note here',()=>newNote(here)),button('New folder here',()=>newFolder(here)),...noteActions(n));}
 function noteActions(n){return [button('Rename',()=>askName('Rename',n.name,async name=>{await flush();const to=join(parent(n.path),name+(n.type==='note'?'.md':''));await api('move',{from:n.path,to});await afterMove(n.path,to); })),button('Move to…',()=>folderPicker(n)),friendly()?button('Delete',()=>trash(n)):button('Delete',()=>{const body=sheet('Move to trash?');body.append(el('p',n.name+' can be restored from the vault’s .trash folder or the restore API.'),button('Move to trash',async()=>{await flush();const r=await api('delete',{path:n.path});if(state.note&&(state.note.path===n.path||state.note.path.startsWith(n.path+'/')))openFolder(parent(n.path));for(const [path] of drafts)if(path===n.path||path.startsWith(n.path+'/'))drafts.delete(path);if(state.folder===n.path||state.folder.startsWith(n.path+'/'))state.folder=parent(n.path);closeSheet();await refresh();const undo=sheet('Moved to trash');undo.append(button('Undo delete',async()=>{await api('restore',{trash_id:r.trash_id});closeSheet();await refresh();}),button('Done',closeSheet));}));})];}
 // Switch on: Delete is one tap; the item leaves at once and Undo waits in the toast (files go to the vault's .trash).
@@ -295,7 +298,11 @@ $('backdrop').onclick=()=>showDrawer(false);
 // App-frame domain gesture: shell thread-swipe-back is bound to Chats, not frames.
 // Keep shell swipe-intent's deliberate 120px drag / 80px, .6px/ms flick rule.
 // Axis locks at 10px; an active text selection or composition keeps its drag.
+// A finger held still first is a long-press (Android selects the word under it), and a selection that appears during
+// the drag is a selection being made: both stay text selection and never become a drawer swipe (notes#108).
+const LONG_PRESS_MS=350;
 let drawerSwipe=null,suppressDrawerClickUntil=0;
+function selecting(){return !!(state.note&&(editor.composing||!editor.view.state.selection.main.empty))||!!String(window.getSelection());}
 function drawerPreview(s,dx){
  const progress=Math.max(0,Math.min(1,((s.open?s.width:0)+dx)/s.width));
  $('app').classList.add('drawer-dragging');
@@ -321,7 +328,7 @@ $('app').addEventListener('touchstart',e=>{
   // drawer (as in Obsidian). Touch drags never select text (long-press does), so only a live text
   // selection, IME composition or a horizontal scroller (formatting bar, code, title) opts out.
   // No edge-only rule: Android's system Back owns the screen edge.
-  if(state.note&&(editor.composing||!editor.view.state.selection.main.empty)||String(window.getSelection()))return;
+  if(selecting())return;
   if(target.closest('#formatting,pre,table,input,select,textarea,.cm-scroller[data-hscroll]'))return;
  }
  drawerSwipe={open,x:t.clientX,y:t.clientY,time:performance.now(),width:$('sidebar').getBoundingClientRect().width,dx:0,dy:0,axis:null,tracking:false};
@@ -333,13 +340,15 @@ $('app').addEventListener('touchmove',e=>{
  if(!s.axis){
   if(Math.max(Math.abs(dx),Math.abs(dy))<10)return;
   s.axis=Math.abs(dx)>Math.abs(dy)*2?'x':'y';
-  if(s.axis==='y'){drawerSwipe=null;return;}
+  if(s.axis==='y'||(!s.open&&performance.now()-s.time>LONG_PRESS_MS)){drawerSwipe=null;return;}
  }
+ if(!s.open&&selecting()){finishDrawerSwipe(true);return;}
  if(!s.tracking){if((s.open?-dx:dx)<24)return;s.tracking=true;}
  if(e.cancelable)e.preventDefault();s.dx=dx;s.dy=dy;drawerPreview(s,dx);
 },{passive:false});
 $('app').addEventListener('touchend',e=>{if(drawerSwipe&&e.changedTouches[0]){drawerSwipe.dx=e.changedTouches[0].clientX-drawerSwipe.x;drawerSwipe.dy=e.changedTouches[0].clientY-drawerSwipe.y;}finishDrawerSwipe();},{passive:true});
 $('app').addEventListener('touchcancel',()=>finishDrawerSwipe(true),{passive:true});
+$('app').addEventListener('contextmenu',()=>{if(drawerSwipe&&!drawerSwipe.open)finishDrawerSwipe(true);},true);
 $('app').addEventListener('click',e=>{if(performance.now()<suppressDrawerClickUntil){e.preventDefault();e.stopImmediatePropagation();}},true);
 window.addEventListener('resize',()=>finishDrawerSwipe(true));
 function openSearch(){++navSeq;closeSheet();state.search=true;state.drawer=false;$('query').placeholder=state.source?'Search these notes':'Find a thought, a phrase, a note…';$('query').setAttribute('aria-label',state.source?'Search these notes':'Search notes');renderViews();$('query').focus();runSearch();}
