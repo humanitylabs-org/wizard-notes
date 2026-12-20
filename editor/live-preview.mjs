@@ -3,6 +3,7 @@ import {EditorView, Decoration, ViewPlugin, WidgetType, keymap, drawSelection, p
 import {history, undo, redo, defaultKeymap, historyKeymap, isolateHistory, moveLineUp, moveLineDown} from '@codemirror/commands';
 import {RawMarkdown, previewModel, liveTables, tableBlocks, tableHeight, autocapEdits, looksPasted} from './live-preview-model.mjs';
 import {pasteMarkdown,imageFiles,imageOnly} from './paste-markdown.mjs';
+import {spanStart,startAt,markSpan,clearSpan} from './select-span.mjs';
 
 export {EditorView, tableBlocks}; // Standard CM DOM lookup API; useful to host integrations and browser QA.
 const refresh = StateEffect.define();
@@ -199,7 +200,7 @@ export function createLiveEditor(parent, options) {
   const extensions=[
     history(),drawSelection(),EditorView.lineWrapping,placeholder('Start writing…'),
     EditorView.contentAttributes.of({'aria-label':'Live Preview editor',spellcheck:'true',autocorrect:'on',autocapitalize:'sentences'}),
-    liveDecorations(options),tableDecorations(options),
+    liveDecorations(options),tableDecorations(options),spanStart,
     keymap.of([
       {key:'Tab',run:()=>format('indent'),shift:()=>format('outdent')},
       {key:'Enter',run:enter},{key:'Mod-b',run:()=>format('bold')},{key:'Mod-i',run:()=>format('italic')},
@@ -248,6 +249,8 @@ export function createLiveEditor(parent, options) {
       const moved=update.docChanged||update.selectionSet;
       view.requestMeasure({key:'notes-caret-guard',read:v=>v.coordsAtPos(v.state.selection.main.head,-1)||v.coordsAtPos(v.state.selection.main.head,1),write:rect=>{if(rect)options.keepCaretVisible(rect,moved);}});
     }),
+    // The two-tap selection's start point (notes#109): tell the host when it is set or cleared.
+    EditorView.updateListener.of(update=>{const at=startAt(update.state);if(at===null!==(startAt(update.startState)===null))options.onSpanStart?.(at);}),
     EditorView.updateListener.of(update=>{
       if(!update.docChanged)return;
       remember();
@@ -275,7 +278,11 @@ export function createLiveEditor(parent, options) {
     view,format,moveLine,
     get value(){return raw.raw;},
     get composing(){return view.composing;},
-    setValue(value){clearTimeout(settleTimer);spots=new Set();raw=new RawMarkdown(value);knownRaw=new Map();remember();view.setState(EditorState.create({doc:raw.text,extensions}));},
+    setValue(value){const had=startAt(view.state)!==null;clearTimeout(settleTimer);spots=new Set();raw=new RawMarkdown(value);knownRaw=new Map();remember();view.setState(EditorState.create({doc:raw.text,extensions}));if(had)options.onSpanStart?.(null);},
+    // Two-tap selection (notes#109): first call marks the caret, second selects from there to the caret.
+    get spanStart(){return startAt(view.state);},
+    markSpan(){if(view.composing)return null;const spec=markSpan(view.state);view.dispatch({...spec,scrollIntoView:true});view.focus();const s=view.state.selection.main;return spec.selection?{from:s.from,to:s.to,text:view.state.sliceDoc(s.from,s.to)}:{start:startAt(view.state)};},
+    clearSpan(){const spec=clearSpan(view.state);if(spec)view.dispatch(spec);return !!spec;},
     caretRect(){return view.coordsAtPos(view.state.selection.main.head,-1)||view.coordsAtPos(view.state.selection.main.head,1);},
     focus(){view.focus();},
     select(from,to=from){view.dispatch({selection:EditorSelection.range(from,to),effects:refresh.of(null)});view.focus();},
