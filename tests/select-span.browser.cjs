@@ -65,6 +65,18 @@ async function put(path,content){const h={'Content-Type':'application/json',Orig
   // Note switch clears it.
   await caretAt('line 40',0);await tap(btn);await open('Other');s=await st();assert.equal(s.marks,0);assert.equal(s.pressed,'false');
   await open('Long');s=await st();assert.equal(s.marks,0);ok(kind+': switching notes clears it');
+  // Another device's change merged in keeps the start on its text; leaving the note for a folder drops it.
+  await caretAt('line 40',3);await tap(btn);await p.waitForTimeout(1200);
+  {const n=await (await fetch(api+'/api/note?path=Long.md')).json();await fetch(api+'/api/note',{method:'PUT',headers:{'Content-Type':'application/json',Origin:api},body:JSON.stringify({path:'Long.md',rev:n.rev,content:n.content.replace('line 1 ','From another device\nline 1 ')})});}
+  await p.evaluate(()=>window.dispatchEvent(new Event('focus')));await p.waitForTimeout(1500);s=await st();
+  assert.ok(s.doc.includes('From another device'),'merged change shown');assert.equal(s.marks,1,'mark kept through the merge');
+  await caretAt('line 44',0);await tap(btn);await p.waitForTimeout(200);s=await st();
+  assert.equal(s.sel,s.doc.slice(s.doc.indexOf('line 40 ')+3,s.doc.indexOf('line 44 ')),kind+': span after a merge starts on the same character');ok(kind+': start survives a change from another device');
+  await caretAt('line 41',0);await tap(btn);await p.waitForTimeout(1200);
+  await fetch(api+'/api/delete',{method:'POST',headers:{'Content-Type':'application/json',Origin:api},body:JSON.stringify({path:'Long.md'})});
+  await p.evaluate(()=>window.dispatchEvent(new Event('focus')));await p.waitForTimeout(1500);
+  assert.equal(await p.locator('#source .cm-content').isVisible(),false,'note closed after it was deleted elsewhere');s=await st();assert.equal(s.marks,0,'start dropped when the note closes');assert.equal(s.pressed,'false');
+  await put('Long.md',START);await open('Long');s=await st();assert.equal(s.marks,0);ok(kind+': leaving the note (deleted elsewhere) drops the start');
   // Reading clears it and hides the bar.
   await caretAt('line 40',0);await tap(btn);await p.locator('#mode').click();await p.waitForTimeout(300);
   assert.equal(await p.locator('#formatting').isVisible(),false,'bar hidden in Reading');await p.locator('#mode').click();await p.waitForTimeout(300);s=await st();assert.equal(s.marks,0);ok(kind+': Reading hides it and clears the start');

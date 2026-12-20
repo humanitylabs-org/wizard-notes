@@ -91,7 +91,7 @@ function renderViews(){
  $('note').hidden=!state.note||state.search;$('agent-page').hidden=!state.page||state.search;$('empty').hidden=!friendly()||!!shown()||state.search;$('note-controls').hidden=!state.note||state.search;$('search').hidden=!state.search;
  $('app').classList.toggle('no-note',!shown());$('app').classList.toggle('drawer-open',state.drawer);$('app').classList.toggle('search-open',state.search);$('app').classList.toggle('sidebar-hidden',state.sidebarHidden&&!!shown());
  $('backdrop').hidden=!state.drawer||!shown();$('back').setAttribute('aria-expanded',String(phone()?state.drawer:!state.sidebarHidden));
- $('formatting').hidden=!state.note||state.read||state.search;renderTree();
+ $('formatting').hidden=!state.note||state.read||state.search;if(!state.note)cancelSpan(false);renderTree();
  // Off-canvas trees must not remain reachable by keyboard/screen reader.
  $('sidebar').inert=phone()&&(state.search||(!!shown()&&!state.drawer));
 }
@@ -119,7 +119,10 @@ function takeLatest(n,latest){if(!latest||typeof latest.content!=='string')retur
 function lcsPairs(a,b){const n=a.length,m=b.length;if(n*m>2.5e6)return null;const t=Array.from({length:n+1},()=>new Uint32Array(m+1));for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)t[i][j]=a[i]===b[j]?t[i+1][j+1]+1:Math.max(t[i+1][j],t[i][j+1]);const at=new Map();let i=0,j=0;while(i<n&&j<m){if(a[i]===b[j]){at.set(i,j);i++;j++;}else if(t[i+1][j]>=t[i][j+1])i++;else j++;}return at;}
 function merge3(base,mine,theirs){if(mine===theirs||theirs===base)return mine;if(mine===base)return theirs;const B=base.split('\n'),M=mine.split('\n'),T=theirs.split('\n'),bm=lcsPairs(B,M),bt=lcsPairs(B,T);if(!bm||!bt)return null;const out=[],same=(x,y)=>x.length===y.length&&x.every((v,k)=>v===y[k]);let b=0,m=0,t=0;for(let i=0;i<=B.length;i++){const end=i===B.length;if(!end&&!(bm.has(i)&&bt.has(i)))continue;const mi=end?M.length:bm.get(i),ti=end?T.length:bt.get(i),cb=B.slice(b,i),cm=M.slice(m,mi),ct=T.slice(t,ti);if(same(cm,cb))out.push(...ct);else if(same(ct,cb)||same(cm,ct))out.push(...cm);else return null;if(!end)out.push(B[i]);b=i+1;m=mi+1;t=ti+1;}return out.join('\n');}
 // Show merged text in the open editor, keeping the caret beside the text it was next to.
-function showMerged(n){if(state.note!==n)return;const v=editor.view,had=v.hasFocus,old=v.state.doc.toString(),pos=v.state.selection.main.head;editor.setValue(n.content);if(state.read)markdown(n.content,$('read'));if(!had)return;const now=editor.view.state.doc.toString();let p=0;while(p<old.length&&p<now.length&&old[p]===now[p])p++;let s=0;while(s<old.length-p&&s<now.length-p&&old[old.length-1-s]===now[now.length-1-s])s++;editor.select(pos<=p?pos:pos>=old.length-s?pos+now.length-old.length:Math.min(pos,now.length));}
+function showMerged(n){if(state.note!==n)return;const v=editor.view,had=v.hasFocus,old=v.state.doc.toString(),pos=v.state.selection.main.head,mark=editor.spanStart;editor.setValue(n.content);if(state.read)markdown(n.content,$('read'));if(!had&&mark===null)return;const now=editor.view.state.doc.toString();let p=0;while(p<old.length&&p<now.length&&old[p]===now[p])p++;let s=0;while(s<old.length-p&&s<now.length-p&&old[old.length-1-s]===now[now.length-1-s])s++;
+ const map=x=>x<=p?x:x>=old.length-s?x+now.length-old.length:Math.min(x,now.length);
+ // A pending two-tap selection start (notes#109) stays on its text through a merge with another device's changes.
+ if(mark!==null&&!state.read)editor.spanAt(map(mark));if(had)editor.select(map(pos));}
 // Coming back to Notes (phone woken, tab refocused): re-read the open note so edits start from the newest copy.
 let freshening=null;
 async function freshenOpenNote(){const n=state.note;if(!n||freshening||n.busy||editor.composing||dirty(n))return;freshening=(async()=>{try{const latest=await api('note?path='+encodeURIComponent(n.path));if(state.note!==n||n.busy||editor.composing||dirty(n))return;if(takeLatest(n,latest)){drafts.set(n.path,n);$('title').value=n.titleDraft;showMerged(n);saveStatus(n);}}catch(e){// Renamed, moved or deleted on another device: a clean copy has nothing to keep, so close it and say so.
@@ -282,15 +285,15 @@ $('vault-menu').onclick=()=>{const b=sheet('Vault');b.append(el('p','Plain Markd
  if(switches.length){b.append(el('h3','Try changes'));for(const x of switches){const t=button((x.on?'On: ':'Off: ')+x.name,()=>act(async()=>{await toggleSwitch(x.id);closeSheet();}));t.setAttribute('role','switch');t.setAttribute('aria-checked',String(!!x.on));t.title=x.description||'';b.append(t);}}};
 function goBack(){
  if($('sheet').open){closeSheet();return true;}
- if(editor.spanStart!==null&&state.note){cancelSpan();return true;}
  if(state.search){state.search=false;renderViews();return true;}
+ if(spanPending()){cancelSpan();return true;}
  if(state.drawer&&state.note){showDrawer(false);return true;}
  if(state.page&&state.pageTrail.length){const previous=state.pageTrail.pop();act(()=>openAgentPage(previous));return true;}
  if(state.trail.length){const previous=state.trail.pop();act(async()=>{await openNote(previous.path,false,false,true);state.read=previous.read;renderNote();$('main').scrollTop=previous.scroll;});return true;}
  if(shown()){if(phone())showDrawer(true);else{state.sidebarHidden=false;renderViews();}return true;}
  return false;
 }
-W.back.register({canGoBack:()=>!!($('sheet').open||editor.spanStart!==null||state.search||shown()),back:goBack});
+W.back.register({canGoBack:()=>!!($('sheet').open||state.search||spanPending()||shown()),back:goBack});
 $('back').onclick=()=>{if(phone())showDrawer(!state.drawer);else{state.sidebarHidden=!state.sidebarHidden;store('notes.sidebarHidden',state.sidebarHidden);renderViews();}};
 $('backdrop').onclick=()=>showDrawer(false);
 // App-frame domain gesture: shell thread-swipe-back is bound to Chats, not frames.
@@ -518,14 +521,14 @@ for(const [kind,label,display]of [['date','Insert current date','today'],['check
 }
 // Select from here to here in two taps (notes#109): the last button of the bar marks a start at the caret, the next
 // tap selects from that mark to the caret (either way) and offers Copy. Back, a note switch or Reading clears the mark.
-function spanTap(){if(!state.note||state.read)return;const r=editor.markSpan();if(!r||r.text===undefined)return;
+function spanTap(){if(!state.note||state.read)return;const r=editor.markSpan();if(!r)return;if(r.text===undefined){notice('Start marked. Move to where the selection should end, then tap End selection.');return;}
  if(!r.text){notice('Nothing selected: the start and the end are the same spot.');return;}
  const n=r.text.length;notice('Selected '+n.toLocaleString()+(n===1?' character.':' characters.'),{label:'Copy',run:()=>copySpan(r.text)});}
-function spanShown(at){const b=$('span-select'),on=at!==null;if(!b)return;b.setAttribute('aria-pressed',String(on));const label=on?'End selection':'Start selection';b.setAttribute('aria-label',label);b.title=on?'End selection: select from the start mark to here':'Start selection: mark a start point here, then tap again where it should end';
- if(on)notice('Start marked. Move to where the selection should end, then tap End selection.');}
+function spanShown(at){const b=$('span-select'),on=at!==null;if(!b)return;b.setAttribute('aria-pressed',String(on));const label=on?'End selection':'Start selection';b.setAttribute('aria-label',label);b.title=on?'End selection: select from the start mark to here':'Start selection: mark a start point here, then tap again where it should end';}
 // The same action in the note's ⋯ menu (Live Preview only), for a desktop mouse or keyboard.
 function spanItems(){if(state.read||!state.note)return [];const set=editor.spanStart!==null;
  return [button(set?'End selection here':'Start selection here',()=>{closeSheet();spanTap();}),...(set?[button('Cancel selection start',()=>{closeSheet();cancelSpan();editor.focus();})]:[])];}
+const spanPending=()=>editor.spanStart!==null&&!!state.note&&!state.read;
 function cancelSpan(said=true){if(editor.clearSpan()&&said)notice('Selection start cleared.');}
 async function copySpan(text){let msg='Copied.';try{if(!navigator.clipboard?.writeText)throw new Error('no clipboard');await navigator.clipboard.writeText(text);}catch{editor.focus();try{if(!document.execCommand('copy'))throw 0;}catch{msg='Could not copy here. Use the keyboard\'s Copy instead.';}}notice(msg);}
 // notes#70 (on for everyone): bullet first, Move line up/down beside indent; the tree's name block on top and tools at

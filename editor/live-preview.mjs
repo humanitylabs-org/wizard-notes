@@ -3,7 +3,7 @@ import {EditorView, Decoration, ViewPlugin, WidgetType, keymap, drawSelection, p
 import {history, undo, redo, defaultKeymap, historyKeymap, isolateHistory, moveLineUp, moveLineDown} from '@codemirror/commands';
 import {RawMarkdown, previewModel, liveTables, tableBlocks, tableHeight, autocapEdits, looksPasted} from './live-preview-model.mjs';
 import {pasteMarkdown,imageFiles,imageOnly} from './paste-markdown.mjs';
-import {spanStart,startAt,markSpan,clearSpan} from './select-span.mjs';
+import {spanStart,setSpanStart,startAt,markSpan,clearSpan} from './select-span.mjs';
 
 export {EditorView, tableBlocks}; // Standard CM DOM lookup API; useful to host integrations and browser QA.
 const refresh = StateEffect.define();
@@ -282,6 +282,7 @@ export function createLiveEditor(parent, options) {
     // Two-tap selection (notes#109): first call marks the caret, second selects from there to the caret.
     get spanStart(){return startAt(view.state);},
     markSpan(){if(view.composing)return null;const spec=markSpan(view.state);view.dispatch({...spec,scrollIntoView:true});view.focus();const s=view.state.selection.main;return spec.selection?{from:s.from,to:s.to,text:view.state.sliceDoc(s.from,s.to)}:{start:startAt(view.state)};},
+    spanAt(at){view.dispatch({effects:setSpanStart.of(at)});},
     clearSpan(){const spec=clearSpan(view.state);if(spec)view.dispatch(spec);return !!spec;},
     caretRect(){return view.coordsAtPos(view.state.selection.main.head,-1)||view.coordsAtPos(view.state.selection.main.head,1);},
     focus(){view.focus();},

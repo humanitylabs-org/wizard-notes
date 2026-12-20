@@ -74,7 +74,11 @@ test('the button is the last control of the formatting bar and Back, Reading and
   assert.match(bar[1], /'span'$/, 'span is appended last');
   assert.doesNotMatch(app.slice(bar.index + bar[0].length), /\$\('formatting'\)\.append\(/, 'nothing is appended after it');
   assert.match(app, /\['span','Start selection','span'\]/);
-  assert.match(app, /function goBack\(\)\{\n if\(\$\('sheet'\)\.open\)\{closeSheet\(\);return true;\}\n if\(editor\.spanStart!==null&&state\.note\)\{cancelSpan\(\);return true;\}/);
+  assert.match(app, /function goBack\(\)\{\n if\(\$\('sheet'\)\.open\)\{closeSheet\(\);return true;\}\n if\(state\.search\)\{[^\n]*\n if\(spanPending\(\)\)\{cancelSpan\(\);return true;\}/, 'Back: sheet, then Search, then the pending start');
+  assert.match(app, /canGoBack:\(\)=>!!\(\$\('sheet'\)\.open\|\|state\.search\|\|spanPending\(\)\|\|shown\(\)\)/, 'canGoBack agrees with goBack');
+  assert.match(app, /const spanPending=\(\)=>editor\.spanStart!==null&&!!state\.note&&!state\.read;/);
+  assert.match(app, /if\(!state\.note\)cancelSpan\(false\)/, 'leaving the note (folder, notebook switch) drops the start');
+  assert.match(app, /if\(mark!==null&&!state\.read\)editor\.spanAt\(map\(mark\)\)/, 'a merge keeps the start on its text');
   assert.match(app, /if\(state\.read\)cancelSpan\(false\)/);
   assert.equal((app.match(/\.\.\.spanItems\(\)/g) || []).length, 2, 'both note menus offer it');
 });

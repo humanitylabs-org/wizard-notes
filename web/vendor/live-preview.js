@@ -24,16 +24,16 @@ return this.replace(this.length,this.length,t)}slice(t,e=this.length){[t,e]=He(t
 t,e,i,0),Re.from(i,e-t)}eq(t){if(t==this)return!0;if(t.length!=this.length||t.lines!=this.lines)return!1;let e=this.scanIdentical(
 t,1),i=this.length-this.scanIdentical(t,-1),s=new ge(this),r=new ge(t);for(let o=e,l=e;;){if(s.next(o),r.next(o),o=0,s.lineBreak!=
 r.lineBreak||s.done!=r.done||s.value!=r.value)return!1;if(l+=s.value.length,s.done||l>=i)return!0}}iter(t=1){return new ge(
-this,t)}iterRange(t,e=this.length){return new Qi(this,t,e)}iterLines(t,e){let i;if(t==null)i=this.iter();else{e==null&&(e=
+this,t)}iterRange(t,e=this.length){return new Zi(this,t,e)}iterLines(t,e){let i;if(t==null)i=this.iter();else{e==null&&(e=
 this.lines+1);let s=this.line(t).from;i=this.iterRange(s,Math.max(s,e==this.lines+1?this.length:e<=1?0:this.line(e-1).to))}
-return new Zi(i)}toString(){return this.sliceString(0)}toJSON(){let t=[];return this.flatten(t),t}constructor(){}static of(t){
+return new tn(i)}toString(){return this.sliceString(0)}toJSON(){let t=[];return this.flatten(t),t}constructor(){}static of(t){
 if(t.length==0)throw new RangeError("A document must have at least one line");return t.length==1&&!t[0]?n.empty:t.length<=
 32?new pt(t):Re.from(pt.split(t,[]))}},pt=class n extends V{constructor(t,e=Bf(t)){super(),this.text=t,this.length=e}get lines(){
 return this.text.length}get children(){return null}lineInner(t,e,i,s){for(let r=0;;r++){let o=this.text[r],l=s+o.length;
 if((e?i:l)>=t)return new ls(s,l,i,o);s=l+1,i++}}decompose(t,e,i,s){let r=t<=0&&e>=this.length?this:new n(Lo(this.text,t,
-e),Math.min(e,this.length)-Math.max(0,t));if(s&1){let o=i.pop(),l=Ji(r.text,o.text.slice(),0,r.length);if(l.length<=32)i.
+e),Math.min(e,this.length)-Math.max(0,t));if(s&1){let o=i.pop(),l=Qi(r.text,o.text.slice(),0,r.length);if(l.length<=32)i.
 push(new n(l,o.length+r.length));else{let a=l.length>>1;i.push(new n(l.slice(0,a)),new n(l.slice(a)))}}else i.push(r)}replace(t,e,i){
-if(!(i instanceof n))return super.replace(t,e,i);[t,e]=He(this,t,e);let s=Ji(this.text,Ji(i.text,Lo(this.text,0,t)),e),r=this.
+if(!(i instanceof n))return super.replace(t,e,i);[t,e]=He(this,t,e);let s=Qi(this.text,Qi(i.text,Lo(this.text,0,t)),e),r=this.
 length+i.length-(e-t);return s.length<=32?new n(s,r):Re.from(n.split(s,[]),r)}sliceString(t,e=this.length,i=`
 `){[t,e]=He(this,t,e);let s="";for(let r=0,o=0;r<=e&&o<this.text.length;o++){let l=this.text[o],a=r+l.length;r>t&&o&&(s+=
 i),t<a&&e>r&&(s+=l.slice(Math.max(0,t-r),e-r)),r=a+1}return s}flatten(t){for(let e of this.text)t.push(e)}scanIdentical(){
@@ -56,9 +56,9 @@ function c(d){let m;if(d.lines>r&&d instanceof n)for(let b of d.children)c(b);el
 d instanceof pt&&a&&(m=f[f.length-1])instanceof pt&&d.lines+m.lines<=32?(a+=d.lines,h+=d.length+1,f[f.length-1]=new pt(m.
 text.concat(d.text),m.length+1+d.length)):(a+d.lines>s&&u(),a+=d.lines,h+=d.length+1,f.push(d))}function u(){a!=0&&(l.push(
 f.length==1?f[0]:n.from(f,h)),h=-1,a=f.length=0)}for(let d of t)c(d);return u(),l.length==1?l[0]:new n(l,e)}};V.empty=new pt(
-[""],0);function Bf(n){let t=-1;for(let e of n)t+=e.length+1;return t}function Ji(n,t,e=0,i=1e9){for(let s=0,r=0,o=!0;r<
+[""],0);function Bf(n){let t=-1;for(let e of n)t+=e.length+1;return t}function Qi(n,t,e=0,i=1e9){for(let s=0,r=0,o=!0;r<
 n.length&&s<=i;r++){let l=n[r],a=s+l.length;a>=e&&(a>i&&(l=l.slice(0,i-s)),s<e&&(l=l.slice(e-s)),o?(t[t.length-1]+=l,o=!1):
-t.push(l)),s=a+1}return t}function Lo(n,t,e){return Ji(n,[""],t,e)}var ge=class{constructor(t,e=1){this.dir=e,this.done=
+t.push(l)),s=a+1}return t}function Lo(n,t,e){return Qi(n,[""],t,e)}var ge=class{constructor(t,e=1){this.dir=e,this.done=
 !1,this.lineBreak=!1,this.value="",this.nodes=[t],this.offsets=[e>0?1:(t instanceof pt?t.text.length:t.children.length)<<
 1]}nextInner(t,e){for(this.done=this.lineBreak=!1;;){let i=this.nodes.length-1,s=this.nodes[i],r=this.offsets[i],o=r>>1,
 l=s instanceof pt?s.text.length:s.children.length;if(o==(e>0?l:0)){if(i==0)return this.done=!0,this.value="",this;e>0&&this.
@@ -68,17 +68,17 @@ offsets[i-1]++,this.nodes.pop(),this.offsets.pop()}else if((r&1)==(e>0?0:1)){if(
 value=t==0?a:e>0?a.slice(t):a.slice(0,a.length-t),this;t-=a.length}else{let a=s.children[o+(e<0?-1:0)];t>a.length?(t-=a.
 length,this.offsets[i]+=e):(e<0&&this.offsets[i]--,this.nodes.push(a),this.offsets.push(e>0?1:(a instanceof pt?a.text.length:
 a.children.length)<<1))}}}next(t=0){return t<0&&(this.nextInner(-t,-this.dir),t=this.value.length),this.nextInner(t,this.
-dir)}},Qi=class{constructor(t,e,i){this.value="",this.done=!1,this.cursor=new ge(t,e>i?-1:1),this.pos=e>i?t.length:0,this.
+dir)}},Zi=class{constructor(t,e,i){this.value="",this.done=!1,this.cursor=new ge(t,e>i?-1:1),this.pos=e>i?t.length:0,this.
 from=Math.min(e,i),this.to=Math.max(e,i)}nextInner(t,e){if(e<0?this.pos<=this.from:this.pos>=this.to)return this.value="",
 this.done=!0,this;t+=Math.max(0,e<0?this.pos-this.to:this.from-this.pos);let i=e<0?this.pos-this.from:this.to-this.pos;t>
 i&&(t=i),i-=t;let{value:s}=this.cursor.next(t);return this.pos+=(s.length+t)*e,this.value=s.length<=i?s:e<0?s.slice(s.length-
 i):s.slice(0,i),this.done=!this.value,this}next(t=0){return t<0?t=Math.max(t,this.from-this.pos):t>0&&(t=Math.min(t,this.
-to-this.pos)),this.nextInner(t,this.cursor.dir)}get lineBreak(){return this.cursor.lineBreak&&this.value!=""}},Zi=class{constructor(t){
+to-this.pos)),this.nextInner(t,this.cursor.dir)}get lineBreak(){return this.cursor.lineBreak&&this.value!=""}},tn=class{constructor(t){
 this.inner=t,this.afterBreak=!0,this.value="",this.done=!1}next(t=0){let{done:e,lineBreak:i,value:s}=this.inner.next(t);
 return e&&this.afterBreak?(this.value="",this.afterBreak=!1):e?(this.done=!0,this.value=""):i?this.afterBreak?this.value=
 "":(this.afterBreak=!0,this.next()):(this.value=s,this.afterBreak=!1),this}get lineBreak(){return!1}};typeof Symbol<"u"&&
-(V.prototype[Symbol.iterator]=function(){return this.iter()},ge.prototype[Symbol.iterator]=Qi.prototype[Symbol.iterator]=
-Zi.prototype[Symbol.iterator]=function(){return this});var ls=class{constructor(t,e,i,s){this.from=t,this.to=e,this.number=
+(V.prototype[Symbol.iterator]=function(){return this.iter()},ge.prototype[Symbol.iterator]=Zi.prototype[Symbol.iterator]=
+tn.prototype[Symbol.iterator]=function(){return this});var ls=class{constructor(t,e,i,s){this.from=t,this.to=e,this.number=
 i,this.text=s}get length(){return this.to-this.from}};function He(n,t,e){return t=Math.max(0,Math.min(n.length,t)),[t,Math.
 max(t,Math.min(n.length,e))]}function it(n,t,e=!0,i=!0){return Ao(n,t,e,i)}function Pf(n){return n>=56320&&n<57344}function Rf(n){
 return n>=55296&&n<56320}function Ro(n,t){let e=n.charCodeAt(t);if(!Rf(e)||t+1==n.length)return e;let i=n.charCodeAt(t+1);
@@ -174,26 +174,26 @@ this.dependencies=t,this.facet=e,this.type=i,this.value=s,this.id=ws++}dynamicSl
 compareInput,r=this.id,o=t[r]>>1,l=this.type==2,a=!1,h=!1,f=[];for(let c of this.dependencies)c=="doc"?a=!0:c=="selectio\
 n"?h=!0:(((e=t[c.id])!==null&&e!==void 0?e:1)&1)==0&&f.push(t[c.id]);return{create(c){return c.values[o]=i(c),1},update(c,u){
 if(a&&u.docChanged||h&&(u.docChanged||u.selection)||cs(c,f)){let d=i(c);if(l?!Eo(d,c.values[o],s):!s(d,c.values[o]))return c.
-values[o]=d,1}return 0},reconfigure:(c,u)=>{let d,m=u.config.address[r];if(m!=null){let b=sn(u,m);if(this.dependencies.every(
+values[o]=d,1}return 0},reconfigure:(c,u)=>{let d,m=u.config.address[r];if(m!=null){let b=rn(u,m);if(this.dependencies.every(
 k=>k instanceof R?u.facet(k)===c.facet(k):k instanceof rt?u.field(k,!1)==c.field(k,!1):!0)||(l?Eo(d=i(c),b,s):s(d=i(c),b)))
 return c.values[o]=b,0}else d=i(c);return c.values[o]=d,1}}}};function Eo(n,t,e){if(n.length!=t.length)return!1;for(let i=0;i<
-n.length;i++)if(!e(n[i],t[i]))return!1;return!0}function cs(n,t){let e=!1;for(let i of t)ei(n,i)&1&&(e=!0);return e}function If(n,t,e){
+n.length;i++)if(!e(n[i],t[i]))return!1;return!0}function cs(n,t){let e=!1;for(let i of t)ii(n,i)&1&&(e=!0);return e}function If(n,t,e){
 let i=e.map(a=>n[a.id]),s=e.map(a=>a.type),r=i.filter(a=>!(a&1)),o=n[t.id]>>1;function l(a){let h=[];for(let f=0;f<i.length;f++){
-let c=sn(a,i[f]);if(s[f]==2)for(let u of c)h.push(u);else h.push(c)}return t.combine(h)}return{create(a){for(let h of i)
-ei(a,h);return a.values[o]=l(a),1},update(a,h){if(!cs(a,r))return 0;let f=l(a);return t.compare(f,a.values[o])?0:(a.values[o]=
+let c=rn(a,i[f]);if(s[f]==2)for(let u of c)h.push(u);else h.push(c)}return t.combine(h)}return{create(a){for(let h of i)
+ii(a,h);return a.values[o]=l(a),1},update(a,h){if(!cs(a,r))return 0;let f=l(a);return t.compare(f,a.values[o])?0:(a.values[o]=
 f,1)},reconfigure(a,h){let f=cs(a,i),c=h.config.facets[t.id],u=h.facet(t);if(c&&!f&&xs(e,c))return a.values[o]=u,0;let d=l(
-a);return t.compare(d,u)?(a.values[o]=u,0):(a.values[o]=d,1)}}}var Gi=R.define({static:!0}),rt=class n{constructor(t,e,i,s,r){
+a);return t.compare(d,u)?(a.values[o]=u,0):(a.values[o]=d,1)}}}var Xi=R.define({static:!0}),rt=class n{constructor(t,e,i,s,r){
 this.id=t,this.createF=e,this.updateF=i,this.compareF=s,this.spec=r,this.provides=void 0}static define(t){let e=new n(ws++,
-t.create,t.update,t.compare||((i,s)=>i===s),t);return t.provide&&(e.provides=t.provide(e)),e}create(t){let e=t.facet(Gi).
+t.create,t.update,t.compare||((i,s)=>i===s),t);return t.provide&&(e.provides=t.provide(e)),e}create(t){let e=t.facet(Xi).
 find(i=>i.field==this);return(e?.create||this.createF)(t)}slot(t){let e=t[this.id]>>1;return{create:i=>(i.values[e]=this.
 create(i),1),update:(i,s)=>{let r=i.values[e],o=this.updateF(r,s);return this.compareF(r,o)?0:(i.values[e]=o,1)},reconfigure:(i,s)=>{
-let r=i.facet(Gi),o=s.facet(Gi),l;return(l=r.find(a=>a.field==this))&&l!=o.find(a=>a.field==this)?(i.values[e]=l.create(
+let r=i.facet(Xi),o=s.facet(Xi),l;return(l=r.find(a=>a.field==this))&&l!=o.find(a=>a.field==this)?(i.values[e]=l.create(
 i),1):s.config.address[this.id]!=null?(i.values[e]=s.field(this),0):(i.values[e]=this.create(i),1)}}}init(t){return[this,
-Gi.of({field:this,create:t})]}get extension(){return this}},pe={lowest:4,low:3,default:2,high:1,highest:0};function ti(n){
-return t=>new tn(t,n)}var ri={highest:ti(pe.highest),high:ti(pe.high),default:ti(pe.default),low:ti(pe.low),lowest:ti(pe.
-lowest)},tn=class{constructor(t,e){this.inner=t,this.prec=e}},en=class n{of(t){return new ii(this,t)}reconfigure(t){return n.
-reconfigure.of({compartment:this,extension:t})}get(t){return t.config.compartments.get(this)}},ii=class{constructor(t,e){
-this.compartment=t,this.inner=e}},nn=class n{constructor(t,e,i,s,r,o){for(this.base=t,this.compartments=e,this.dynamicSlots=
+Xi.of({field:this,create:t})]}get extension(){return this}},pe={lowest:4,low:3,default:2,high:1,highest:0};function ei(n){
+return t=>new en(t,n)}var oi={highest:ei(pe.highest),high:ei(pe.high),default:ei(pe.default),low:ei(pe.low),lowest:ei(pe.
+lowest)},en=class{constructor(t,e){this.inner=t,this.prec=e}},nn=class n{of(t){return new ni(this,t)}reconfigure(t){return n.
+reconfigure.of({compartment:this,extension:t})}get(t){return t.config.compartments.get(this)}},ni=class{constructor(t,e){
+this.compartment=t,this.inner=e}},sn=class n{constructor(t,e,i,s,r,o){for(this.base=t,this.compartments=e,this.dynamicSlots=
 i,this.address=s,this.staticValues=r,this.facets=o,this.statusTemplate=[];this.statusTemplate.length<i.length;)this.statusTemplate.
 push(0)}staticFacet(t){let e=this.address[t.id];return e==null?t.default:this.staticValues[e>>1]}static resolve(t,e,i){let s=[],
 r=Object.create(null),o=new Map;for(let u of Nf(t,e,o))u instanceof rt?s.push(u):(r[u.facet.id]||(r[u.facet.id]=[])).push(
@@ -202,15 +202,15 @@ let d=r[u],m=d[0].facet,b=f&&f[u]||[];if(d.every(k=>k.type==0))if(l[m.id]=a.leng
 let k=m.combine(d.map(w=>w.value));a.push(i&&m.compare(k,i.facet(m))?i.facet(m):k)}else{for(let k of d)k.type==0?(l[k.id]=
 a.length<<1|1,a.push(k.value)):(l[k.id]=h.length<<1,h.push(w=>k.dynamicSlot(w)));l[m.id]=h.length<<1,h.push(k=>If(k,m,d))}}
 let c=h.map(u=>u(l));return new n(t,o,c,l,a,r)}};function Nf(n,t,e){let i=[[],[],[],[],[]],s=new Map;function r(o,l){let a=s.
-get(o);if(a!=null){if(a<=l)return;let h=i[a].indexOf(o);h>-1&&i[a].splice(h,1),o instanceof ii&&e.delete(o.compartment)}
-if(s.set(o,l),Array.isArray(o))for(let h of o)r(h,l);else if(o instanceof ii){if(e.has(o.compartment))throw new RangeError(
+get(o);if(a!=null){if(a<=l)return;let h=i[a].indexOf(o);h>-1&&i[a].splice(h,1),o instanceof ni&&e.delete(o.compartment)}
+if(s.set(o,l),Array.isArray(o))for(let h of o)r(h,l);else if(o instanceof ni){if(e.has(o.compartment))throw new RangeError(
 "Duplicate use of compartment in extensions");let h=t.get(o.compartment)||o.inner;e.set(o.compartment,h),r(h,l)}else if(o instanceof
-tn)r(o.inner,o.prec);else if(o instanceof rt)i[l].push(o),o.provides&&r(o.provides,l);else if(o instanceof Ie)i[l].push(
+en)r(o.inner,o.prec);else if(o instanceof rt)i[l].push(o),o.provides&&r(o.provides,l);else if(o instanceof Ie)i[l].push(
 o),o.facet.extensions&&r(o.facet.extensions,pe.default);else{let h=o.extension;if(!h)throw new Error(`Unrecognized exten\
 sion value in extension set (${o}). This sometimes happens because multiple instances of @codemirror/state are loaded, b\
-reaking instanceof checks.`);r(h,l)}}return r(n,pe.default),i.reduce((o,l)=>o.concat(l))}function ei(n,t){if(t&1)return 2;
+reaking instanceof checks.`);r(h,l)}}return r(n,pe.default),i.reduce((o,l)=>o.concat(l))}function ii(n,t){if(t&1)return 2;
 let e=t>>1,i=n.status[e];if(i==4)throw new Error("Cyclic dependency between fields and/or facets");if(i&2)return i;n.status[e]=
-4;let s=n.computeSlot(n,n.config.dynamicSlots[e]);return n.status[e]=2|s}function sn(n,t){return t&1?n.config.staticValues[t>>
+4;let s=n.computeSlot(n,n.config.dynamicSlots[e]);return n.status[e]=2|s}function rn(n,t){return t&1?n.config.staticValues[t>>
 1]:n.values[t>>1]}var Fo=R.define(),us=R.define({combine:n=>n.some(t=>t),static:!0}),Vo=R.define({combine:n=>n.length?n[0]:
 void 0,static:!0}),zo=R.define(),Wo=R.define(),qo=R.define(),jo=R.define({combine:n=>n.length?n[0]:!1}),xt=class{constructor(t,e){
 this.type=t,this.value=e}static define(){return new ds}},ds=class{of(t){return new xt(this,t)}},ps=class{constructor(t){
@@ -250,11 +250,11 @@ length;t++){let e=n[t];if(/\w/.test(e)||e>"\x80"&&(e.toUpperCase()!=e.toLowerCas
 return t=>{if(!/\S/.test(t))return Et.Space;if(qf(t))return Et.Word;for(let e=0;e<n.length;e++)if(t.indexOf(n[e])>-1)return Et.
 Word;return Et.Other}}var U=class n{constructor(t,e,i,s,r,o){this.config=t,this.doc=e,this.selection=i,this.values=s,this.
 status=t.statusTemplate.slice(),this.computeSlot=r,o&&(o._state=this);for(let l=0;l<this.config.dynamicSlots.length;l++)
-ei(this,l<<1);this.computeSlot=null}field(t,e=!0){let i=this.config.address[t.id];if(i==null){if(e)throw new RangeError(
-"Field is not present in this state");return}return ei(this,i),sn(this,i)}update(...t){return $o(this,t,!0)}applyTransaction(t){
-let e=this.config,{base:i,compartments:s}=e;for(let l of t.effects)l.is(en.reconfigure)?(e&&(s=new Map,e.compartments.forEach(
+ii(this,l<<1);this.computeSlot=null}field(t,e=!0){let i=this.config.address[t.id];if(i==null){if(e)throw new RangeError(
+"Field is not present in this state");return}return ii(this,i),rn(this,i)}update(...t){return $o(this,t,!0)}applyTransaction(t){
+let e=this.config,{base:i,compartments:s}=e;for(let l of t.effects)l.is(nn.reconfigure)?(e&&(s=new Map,e.compartments.forEach(
 (a,h)=>s.set(h,a)),e=null),s.set(l.value.compartment,l.value.extension)):l.is(q.reconfigure)?(e=null,i=l.value):l.is(q.appendConfig)&&
-(e=null,i=Ne(i).concat(l.value));let r;e?r=t.startState.values.slice():(e=nn.resolve(i,s,this),r=new n(e,this.doc,this.selection,
+(e=null,i=Ne(i).concat(l.value));let r;e?r=t.startState.values.slice():(e=sn.resolve(i,s,this),r=new n(e,this.doc,this.selection,
 e.dynamicSlots.map(()=>null),(a,h)=>h.reconfigure(a,this),null).values);let o=t.startState.facet(us)?t.newSelection:t.newSelection.
 asSingle();new n(e,t.newDoc,o,r,(l,a)=>a.update(l,t),t)}replaceSelection(t){return typeof t=="string"&&(t=this.toText(t)),
 this.changeByRange(e=>({changes:{from:e.from,to:e.to,insert:t},range:S.cursor(e.from+t.length)}))}changeByRange(t){let e=this.
@@ -263,12 +263,12 @@ e.ranges[l]),h=this.changes(a.changes),f=h.map(s);for(let u=0;u<l;u++)r[u]=r[u].
 map(c)),s=s.compose(f),o=q.mapEffects(o,f).concat(q.mapEffects(Ne(a.effects),c))}return{changes:s,selection:S.create(r,e.
 mainIndex),effects:o}}changes(t=[]){return t instanceof at?t:at.of(t,this.doc.length,this.facet(n.lineSeparator))}toText(t){
 return V.of(t.split(this.facet(n.lineSeparator)||as))}sliceDoc(t=0,e=this.doc.length){return this.doc.sliceString(t,e,this.
-lineBreak)}facet(t){let e=this.config.address[t.id];return e==null?t.default:(ei(this,e),sn(this,e))}toJSON(t){let e={doc:this.
+lineBreak)}facet(t){let e=this.config.address[t.id];return e==null?t.default:(ii(this,e),rn(this,e))}toJSON(t){let e={doc:this.
 sliceDoc(),selection:this.selection.toJSON()};if(t)for(let i in t){let s=t[i];s instanceof rt&&this.config.address[s.id]!=
 null&&(e[i]=s.spec.toJSON(this.field(t[i]),this))}return e}static fromJSON(t,e={},i){if(!t||typeof t.doc!="string")throw new RangeError(
 "Invalid JSON representation for EditorState");let s=[];if(i){for(let r in i)if(Object.prototype.hasOwnProperty.call(t,r)){
 let o=i[r],l=t[r];s.push(o.init(a=>o.spec.fromJSON(l,a)))}}return n.create({doc:t.doc,selection:S.fromJSON(t.selection),
-extensions:e.extensions?s.concat([e.extensions]):s})}static create(t={}){let e=nn.resolve(t.extensions||[],new Map),i=t.
+extensions:e.extensions?s.concat([e.extensions]):s})}static create(t={}){let e=sn.resolve(t.extensions||[],new Map),i=t.
 doc instanceof V?t.doc:V.of((t.doc||"").split(e.staticFacet(n.lineSeparator)||as)),s=t.selection?t.selection instanceof S?
 t.selection:S.single(t.selection.anchor,t.selection.head):S.single(0);return Ho(s,i.length),e.staticFacet(us)||(s=s.asSingle()),
 new n(e,i,s,e.dynamicSlots.map(()=>null),(r,o)=>o.create(r),null)}get tabSize(){return this.facet(n.tabSize)}get lineBreak(){
@@ -281,12 +281,12 @@ length?e[0]:"")}wordAt(t){let{text:e,from:i,length:s}=this.doc.lineAt(t),r=this.
 let a=it(e,o,!1);if(r(e.slice(a,o))!=Et.Word)break;o=a}for(;l<s;){let a=it(e,l);if(r(e.slice(l,a))!=Et.Word)break;l=a}return o==
 l?null:S.range(o+i,l+i)}};U.allowMultipleSelections=us;U.tabSize=R.define({combine:n=>n.length?n[0]:4});U.lineSeparator=
 Vo;U.readOnly=jo;U.phrases=R.define({compare(n,t){let e=Object.keys(n),i=Object.keys(t);return e.length==i.length&&e.every(
-s=>n[s]==t[s])}});U.languageData=Fo;U.changeFilter=zo;U.transactionFilter=Wo;U.transactionExtender=qo;en.reconfigure=q.define();
-function oi(n,t,e={}){let i={};for(let s of n)for(let r of Object.keys(s)){let o=s[r],l=i[r];if(l===void 0)i[r]=o;else if(!(l===
+s=>n[s]==t[s])}});U.languageData=Fo;U.changeFilter=zo;U.transactionFilter=Wo;U.transactionExtender=qo;nn.reconfigure=q.define();
+function li(n,t,e={}){let i={};for(let s of n)for(let r of Object.keys(s)){let o=s[r],l=i[r];if(l===void 0)i[r]=o;else if(!(l===
 o||o===void 0))if(Object.hasOwnProperty.call(e,r))i[r]=e[r](l,o);else throw new Error("Config merge conflict for field "+
-r)}for(let s in t)i[s]===void 0&&(i[s]=t[s]);return i}var Jt=class{eq(t){return this==t}range(t,e=t){return ni.create(t,
+r)}for(let s in t)i[s]===void 0&&(i[s]=t[s]);return i}var Jt=class{eq(t){return this==t}range(t,e=t){return si.create(t,
 e,this)}};Jt.prototype.startSide=Jt.prototype.endSide=0;Jt.prototype.point=!1;Jt.prototype.mapMode=ct.TrackDel;function Ss(n,t){
-return n==t||n.constructor==t.constructor&&n.eq(t)}var ni=class n{constructor(t,e,i){this.from=t,this.to=e,this.value=i}static create(t,e,i){
+return n==t||n.constructor==t.constructor&&n.eq(t)}var si=class n{constructor(t,e,i){this.from=t,this.to=e,this.value=i}static create(t,e,i){
 return new n(t,e,i)}};function bs(n,t){return n.from-t.from||n.value.startSide-t.value.startSide}var ys=class n{constructor(t,e,i,s){
 this.from=t,this.to=e,this.value=i,this.maxPoint=s}get length(){return this.to[this.to.length-1]}findIndex(t,e,i,s=0){let r=i?
 this.to:this.from;for(let o=s,l=r.length;;){if(o==l)return o;let a=o+l>>1,h=r[a]-t||(i?this.value[a].endSide:this.value[a].
@@ -300,19 +300,19 @@ Q=class n{constructor(t,e,i,s){this.chunkPos=t,this.chunk=e,this.nextLayer=i,thi
 t,e,i,s)}get length(){let t=this.chunk.length-1;return t<0?0:Math.max(this.chunkEnd(t),this.nextLayer.length)}get size(){
 if(this.isEmpty)return 0;let t=this.nextLayer.size;for(let e of this.chunk)t+=e.value.length;return t}chunkEnd(t){return this.
 chunkPos[t]+this.chunk[t].length}update(t){let{add:e=[],sort:i=!1,filterFrom:s=0,filterTo:r=this.length}=t,o=t.filter;if(e.
-length==0&&!o)return this;if(i&&(e=e.slice().sort(bs)),this.isEmpty)return e.length?n.of(e):this;let l=new rn(this,null,
+length==0&&!o)return this;if(i&&(e=e.slice().sort(bs)),this.isEmpty)return e.length?n.of(e):this;let l=new on(this,null,
 -1).goto(0),a=0,h=[],f=new Fe;for(;l.value||a<e.length;)if(a<e.length&&(l.from-e[a].from||l.startSide-e[a].value.startSide)>=
 0){let c=e[a++];f.addInner(c.from,c.to,c.value)||h.push(c)}else l.rangeIndex==1&&l.chunkIndex<this.chunk.length&&(a==e.length||
 this.chunkEnd(l.chunkIndex)<e[a].from)&&(!o||s>this.chunkEnd(l.chunkIndex)||r<this.chunkPos[l.chunkIndex])&&f.addChunk(this.
 chunkPos[l.chunkIndex],this.chunk[l.chunkIndex])?l.nextChunk():((!o||s>l.to||r<l.from||o(l.from,l.to,l.value))&&(f.addInner(
-l.from,l.to,l.value)||h.push(ni.create(l.from,l.to,l.value))),l.next());return f.finishInner(this.nextLayer.isEmpty&&!h.
+l.from,l.to,l.value)||h.push(si.create(l.from,l.to,l.value))),l.next());return f.finishInner(this.nextLayer.isEmpty&&!h.
 length?n.empty:this.nextLayer.update({add:h,filter:o,filterFrom:s,filterTo:r}))}map(t){if(t.empty||this.isEmpty)return this;
 let e=[],i=[],s=-1;for(let o=0;o<this.chunk.length;o++){let l=this.chunkPos[o],a=this.chunk[o],h=t.touchesRange(l,l+a.length);
 if(h===!1)s=Math.max(s,a.maxPoint),e.push(a),i.push(t.mapPos(l));else if(h===!0){let{mapped:f,pos:c}=a.map(l,t);f&&(s=Math.
 max(s,f.maxPoint),e.push(f),i.push(c))}}let r=this.nextLayer.map(t);return e.length==0?r:new n(i,e,r||n.empty,s)}between(t,e,i){
 if(!this.isEmpty){for(let s=0;s<this.chunk.length;s++){let r=this.chunkPos[s],o=this.chunk[s];if(e>=r&&t<=r+o.length&&o.
-between(r,t-r,e-r,i)===!1)return}this.nextLayer.between(t,e,i)}}iter(t=0){return si.from([this]).goto(t)}get isEmpty(){return this.
-nextLayer==this}static iter(t,e=0){return si.from(t).goto(e)}static compare(t,e,i,s,r=-1){let o=t.filter(c=>c.maxPoint>0||
+between(r,t-r,e-r,i)===!1)return}this.nextLayer.between(t,e,i)}}iter(t=0){return ri.from([this]).goto(t)}get isEmpty(){return this.
+nextLayer==this}static iter(t,e=0){return ri.from(t).goto(e)}static compare(t,e,i,s,r=-1){let o=t.filter(c=>c.maxPoint>0||
 !c.isEmpty&&c.maxPoint>=r),l=e.filter(c=>c.maxPoint>0||!c.isEmpty&&c.maxPoint>=r),a=Oo(o,l,i),h=new me(o,a,r),f=new me(l,
 a,r);i.iterGaps((c,u,d)=>Bo(h,c,f,u,d,s)),i.empty&&i.length==0&&Bo(h,0,f,0,0,s)}static eq(t,e,i=0,s){s==null&&(s=999999999);
 let r=t.filter(f=>!f.isEmpty&&e.indexOf(f)<0),o=e.filter(f=>!f.isEmpty&&t.indexOf(f)<0);if(r.length!=o.length)return!1;if(!r.
@@ -321,7 +321,7 @@ a.point&&(!h.point||!Ss(a.point,h.point)))return!1;if(a.to>s)return!0;a.next(),h
 t,null,r).goto(e),l=e,a=o.openStart;for(;;){let h=Math.min(o.to,i);if(o.point){let f=o.activeForPoint(o.to),c=o.pointFrom<
 e?f.length+1:o.point.startSide<0?f.length:Math.min(f.length,a);s.point(l,h,o.point,f,c,o.pointRank),a=Math.min(o.openEnd(
 h),f.length)}else h>l&&(s.span(l,h,o.active,a),a=o.openEnd(h));if(o.to>i)return a+(o.point&&o.to>i?1:0);l=o.to,o.next()}}static of(t,e=!1){
-let i=new Fe;for(let s of t instanceof ni?[t]:e?Kf(t):t)i.add(s.from,s.to,s.value);return i.finish()}static join(t){if(!t.
+let i=new Fe;for(let s of t instanceof si?[t]:e?Kf(t):t)i.add(s.from,s.to,s.value);return i.finish()}static join(t){if(!t.
 length)return n.empty;let e=t[t.length-1];for(let i=t.length-2;i>=0;i--)for(let s=t[i];s!=n.empty;s=s.nextLayer)e=new n(
 s.chunkPos,s.chunk,e,Math.max(s.maxPoint,e.maxPoint));return e}};Q.empty=new Q([],[],null,-1);function Kf(n){if(n.length>
 1)for(let t=n[0],e=1;e<n.length;e++){let i=n[e];if(bs(t,i)>0)return n.slice().sort(bs);t=i}return n}Q.empty.nextLayer=Q.
@@ -341,7 +341,7 @@ from[i]+t,this.lastTo=e.to[i]+t,!0}finish(){return this.finishInner(Q.empty)}fin
 t,this.setMaxPoint);return this.from=null,e}};function Oo(n,t,e){let i=new Map;for(let r of n)for(let o=0;o<r.chunk.length;o++)
 r.chunk[o].maxPoint<=0&&i.set(r.chunk[o],r.chunkPos[o]);let s=new Set;for(let r of t)for(let o=0;o<r.chunk.length;o++){let l=i.
 get(r.chunk[o]);l!=null&&(e?e.mapPos(l):l)==r.chunkPos[o]&&!e?.touchesRange(l,l+r.chunk[o].length)&&s.add(r.chunk[o])}return s}
-var rn=class{constructor(t,e,i,s=0){this.layer=t,this.skip=e,this.minPoint=i,this.rank=s}get startSide(){return this.value?
+var on=class{constructor(t,e,i,s=0){this.layer=t,this.skip=e,this.minPoint=i,this.rank=s}get startSide(){return this.value?
 this.value.startSide:0}get endSide(){return this.value?this.value.endSide:0}goto(t,e=-1e9){return this.chunkIndex=this.rangeIndex=
 0,this.gotoInner(t,e,!1),this}gotoInner(t,e,i){for(;this.chunkIndex<this.layer.chunk.length;){let s=this.layer.chunk[this.
 chunkIndex];if(!(this.skip&&this.skip.has(s)||this.layer.chunkEnd(this.chunkIndex)<t||s.maxPoint<this.minPoint))break;this.
@@ -354,8 +354,8 @@ this.minPoint<0||this.value.point&&this.to-this.from>=this.minPoint)break}}setRa
 chunkIndex].value.length){if(this.chunkIndex++,this.skip)for(;this.chunkIndex<this.layer.chunk.length&&this.skip.has(this.
 layer.chunk[this.chunkIndex]);)this.chunkIndex++;this.rangeIndex=0}else this.rangeIndex=t}nextChunk(){this.chunkIndex++,
 this.rangeIndex=0,this.next()}compare(t){return this.from-t.from||this.startSide-t.startSide||this.rank-t.rank||this.to-
-t.to||this.endSide-t.endSide}},si=class n{constructor(t){this.heap=t}static from(t,e=null,i=-1){let s=[];for(let r=0;r<t.
-length;r++)for(let o=t[r];!o.isEmpty;o=o.nextLayer)o.maxPoint>=i&&s.push(new rn(o,e,i,r));return s.length==1?s[0]:new n(
+t.to||this.endSide-t.endSide}},ri=class n{constructor(t){this.heap=t}static from(t,e=null,i=-1){let s=[];for(let r=0;r<t.
+length;r++)for(let o=t[r];!o.isEmpty;o=o.nextLayer)o.maxPoint>=i&&s.push(new on(o,e,i,r));return s.length==1?s[0]:new n(
 s)}get startSide(){return this.value?this.value.startSide:0}goto(t,e=-1e9){for(let i of this.heap)i.goto(t,e);for(let i=this.
 heap.length>>1;i>=0;i--)os(this.heap,i);return this.next(),this}forward(t,e){for(let i of this.heap)i.forward(t,e);for(let i=this.
 heap.length>>1;i>=0;i--)os(this.heap,i);(this.to-t||this.value.endSide-e)<0&&this.next()}next(){if(this.heap.length==0)this.
@@ -363,16 +363,16 @@ from=this.to=1e9,this.value=null,this.rank=-1;else{let t=this.heap[0];this.from=
 rank=t.rank,t.value&&t.next(),os(this.heap,0)}}};function os(n,t){for(let e=n[t];;){let i=(t<<1)+1;if(i>=n.length)break;
 let s=n[i];if(i+1<n.length&&s.compare(n[i+1])>=0&&(s=n[i+1],i++),e.compare(s)<0)break;n[i]=e,n[t]=s,t=i}}var me=class{constructor(t,e,i){
 this.minPoint=i,this.active=[],this.activeTo=[],this.activeRank=[],this.minActive=-1,this.point=null,this.pointFrom=0,this.
-pointRank=0,this.to=-1e9,this.endSide=0,this.openStart=-1,this.cursor=si.from(t,e,i)}goto(t,e=-1e9){return this.cursor.goto(
+pointRank=0,this.to=-1e9,this.endSide=0,this.openStart=-1,this.cursor=ri.from(t,e,i)}goto(t,e=-1e9){return this.cursor.goto(
 t,e),this.active.length=this.activeTo.length=this.activeRank.length=0,this.minActive=-1,this.to=t,this.endSide=e,this.openStart=
 -1,this.next(),this}forward(t,e){for(;this.minActive>-1&&(this.activeTo[this.minActive]-t||this.active[this.minActive].endSide-
-e)<0;)this.removeActive(this.minActive);this.cursor.forward(t,e)}removeActive(t){Xi(this.active,t),Xi(this.activeTo,t),Xi(
+e)<0;)this.removeActive(this.minActive);this.cursor.forward(t,e)}removeActive(t){Yi(this.active,t),Yi(this.activeTo,t),Yi(
 this.activeRank,t),this.minActive=Po(this.active,this.activeTo)}addActive(t){let e=0,{value:i,to:s,rank:r}=this.cursor;for(;e<
-this.activeRank.length&&(r-this.activeRank[e]||s-this.activeTo[e])>0;)e++;Yi(this.active,e,i),Yi(this.activeTo,e,s),Yi(this.
-activeRank,e,r),t&&Yi(t,e,this.cursor.from),this.minActive=Po(this.active,this.activeTo)}next(){let t=this.to,e=this.point;
+this.activeRank.length&&(r-this.activeRank[e]||s-this.activeTo[e])>0;)e++;Ji(this.active,e,i),Ji(this.activeTo,e,s),Ji(this.
+activeRank,e,r),t&&Ji(t,e,this.cursor.from),this.minActive=Po(this.active,this.activeTo)}next(){let t=this.to,e=this.point;
 this.point=null;let i=this.openStart<0?[]:null;for(;;){let s=this.minActive;if(s>-1&&(this.activeTo[s]-this.cursor.from||
 this.active[s].endSide-this.cursor.startSide)<0){if(this.activeTo[s]>t){this.to=this.activeTo[s],this.endSide=this.active[s].
-endSide;break}this.removeActive(s),i&&Xi(i,s)}else if(this.cursor.value)if(this.cursor.from>t){this.to=this.cursor.from,
+endSide;break}this.removeActive(s),i&&Yi(i,s)}else if(this.cursor.value)if(this.cursor.from>t){this.to=this.cursor.from,
 this.endSide=this.cursor.startSide;break}else{let r=this.cursor.value;if(!r.point)this.addActive(i),this.cursor.next();else if(e&&
 this.cursor.to==this.to&&this.cursor.from<this.cursor.to)this.cursor.next();else{this.point=r,this.pointFrom=this.cursor.
 from,this.pointRank=this.cursor.rank,this.to=this.cursor.to,this.endSide=r.endSide,this.cursor.next(),this.forward(this.
@@ -385,7 +385,7 @@ let c=n.to+a-e.to,u=c||n.endSide-e.endSide,d=u<0?n.to+a:e.to,m=Math.min(d,o);if(
 point,e.point)&&ks(n.activeForPoint(n.to),e.activeForPoint(e.to))||r.comparePoint(l,m,n.point,e.point),f=!1):(f&&r.boundChange(
 l),m>l&&!ks(n.active,e.active)&&r.compareRange(l,m,n.active,e.active),h&&m<o&&(c||n.openEnd(d)!=e.openEnd(d))&&(f=!0)),d>
 o)break;l=d,u<=0&&n.next(),u>=0&&e.next()}}function ks(n,t){if(n.length!=t.length)return!1;for(let e=0;e<n.length;e++)if(n[e]!=
-t[e]&&!Ss(n[e],t[e]))return!1;return!0}function Xi(n,t){for(let e=t,i=n.length-1;e<i;e++)n[e]=n[e+1];n.pop()}function Yi(n,t,e){
+t[e]&&!Ss(n[e],t[e]))return!1;return!0}function Yi(n,t){for(let e=t,i=n.length-1;e<i;e++)n[e]=n[e+1];n.pop()}function Ji(n,t,e){
 for(let i=n.length-1;i>=t;i--)n[i+1]=n[i];n[t]=e}function Po(n,t){let e=-1,i=1e9;for(let s=0;s<t.length;s++)(t[s]-i||n[s].
 endSide-n[e].endSide)<0&&(e=s,i=t[s]);return e}function ye(n,t,e=n.length){let i=0;for(let s=0;s<e&&s<n.length;)n.charCodeAt(
 s)==9?(i+=t-i%t,s++):(i++,s=it(n,s));return i}function Uo(n,t,e,i){for(let s=0,r=0;;){if(r>=t)return s;if(s==n.length)break;
@@ -415,27 +415,27 @@ NumLock",145:"ScrollLock",160:"Shift",161:"Shift",162:"Control",163:"Control",16
 54:"^",55:"&",56:"*",57:"(",59:":",61:"+",173:"_",186:":",187:"+",188:"<",189:"_",190:">",191:"?",192:"~",219:"{",220:"|",
 221:"}",222:'"'},$f=typeof navigator<"u"&&/Mac/.test(navigator.platform),Uf=typeof navigator<"u"&&/MSIE \d|Trident\/(?:[7-9]|\d{2,})\..*rv:(\d+)/.
 exec(navigator.userAgent);for(Z=0;Z<10;Z++)Qt[48+Z]=Qt[96+Z]=String(Z);var Z;for(Z=1;Z<=24;Z++)Qt[Z+111]="F"+Z;var Z;for(Z=
-65;Z<=90;Z++)Qt[Z]=String.fromCharCode(Z+32),Ve[Z]=String.fromCharCode(Z);var Z;for(on in Qt)Ve.hasOwnProperty(on)||(Ve[on]=
-Qt[on]);var on;function Yo(n){var t=$f&&n.metaKey&&n.shiftKey&&!n.ctrlKey&&!n.altKey||Uf&&n.shiftKey&&n.key&&n.key.length==
+65;Z<=90;Z++)Qt[Z]=String.fromCharCode(Z+32),Ve[Z]=String.fromCharCode(Z);var Z;for(ln in Qt)Ve.hasOwnProperty(ln)||(Ve[ln]=
+Qt[ln]);var ln;function Yo(n){var t=$f&&n.metaKey&&n.shiftKey&&!n.ctrlKey&&!n.altKey||Uf&&n.shiftKey&&n.key&&n.key.length==
 1||n.key=="Unidentified",e=!t&&n.key||(n.shiftKey?Ve:Qt)[n.keyCode]||n.key||"Unidentified";return e=="Esc"&&(e="Escape"),
 e=="Del"&&(e="Delete"),e=="Left"&&(e="ArrowLeft"),e=="Up"&&(e="ArrowUp"),e=="Right"&&(e="ArrowRight"),e=="Down"&&(e="Arr\
 owDown"),e}var ht=typeof navigator<"u"?navigator:{userAgent:"",vendor:"",platform:""},Ls=typeof document<"u"?document:{documentElement:{
 style:{}}},Es=/Edge\/(\d+)/.exec(ht.userAgent),El=/MSIE \d/.test(ht.userAgent),Os=/Trident\/(?:[7-9]|\d{2,})\..*rv:(\d+)/.
-exec(ht.userAgent),En=!!(El||Os||Es),Jo=!En&&/gecko\/(\d+)/i.test(ht.userAgent),As=!En&&/Chrome\/(\d+)/.exec(ht.userAgent),
-Qo="webkitFontSmoothing"in Ls.documentElement.style,Bs=!En&&/Apple Computer/.test(ht.vendor),Zo=Bs&&(/Mobile\/\w+/.test(
+exec(ht.userAgent),On=!!(El||Os||Es),Jo=!On&&/gecko\/(\d+)/i.test(ht.userAgent),As=!On&&/Chrome\/(\d+)/.exec(ht.userAgent),
+Qo="webkitFontSmoothing"in Ls.documentElement.style,Bs=!On&&/Apple Computer/.test(ht.vendor),Zo=Bs&&(/Mobile\/\w+/.test(
 ht.userAgent)||ht.maxTouchPoints>2),L={mac:Zo||/Mac/.test(ht.platform),windows:/Win/.test(ht.platform),linux:/Linux|X11/.
-test(ht.platform),ie:En,ie_version:El?Ls.documentMode||6:Os?+Os[1]:Es?+Es[1]:0,gecko:Jo,gecko_version:Jo?+(/Firefox\/(\d+)/.
+test(ht.platform),ie:On,ie_version:El?Ls.documentMode||6:Os?+Os[1]:Es?+Es[1]:0,gecko:Jo,gecko_version:Jo?+(/Firefox\/(\d+)/.
 exec(ht.userAgent)||[0,0])[1]:0,chrome:!!As,chrome_version:As?+As[1]:0,ios:Zo,android:/Android\b/.test(ht.userAgent),webkit:Qo,
 webkit_version:Qo?+(/\bAppleWebKit\/(\d+)/.exec(ht.userAgent)||[0,0])[1]:0,safari:Bs,safari_version:Bs?+(/\bVersion\/(\d+(\.\d+)?)/.
-exec(ht.userAgent)||[0,0])[1]:0,tabSize:Ls.documentElement.style.tabSize!=null?"tab-size":"-moz-tab-size"};function gi(n){
+exec(ht.userAgent)||[0,0])[1]:0,tabSize:Ls.documentElement.style.tabSize!=null?"tab-size":"-moz-tab-size"};function bi(n){
 let t;return n.nodeType==11?t=n.getSelection?n:n.ownerDocument:t=n,t.getSelection()}function Ps(n,t){return t?n==t||n.contains(
-t.nodeType!=1?t.parentNode:t):!1}function mn(n,t){if(!t.anchorNode)return!1;try{return Ps(n,t.anchorNode)}catch{return!1}}
-function je(n){return n.nodeType==3?Se(n,0,n.nodeValue.length).getClientRects():n.nodeType==1?n.getClientRects():[]}function fi(n,t,e,i){
-return e?tl(n,t,e,i,-1)||tl(n,t,e,i,1):!1}function xe(n){for(var t=0;;t++)if(n=n.previousSibling,!n)return t}function kn(n){
+t.nodeType!=1?t.parentNode:t):!1}function gn(n,t){if(!t.anchorNode)return!1;try{return Ps(n,t.anchorNode)}catch{return!1}}
+function je(n){return n.nodeType==3?Se(n,0,n.nodeValue.length).getClientRects():n.nodeType==1?n.getClientRects():[]}function ci(n,t,e,i){
+return e?tl(n,t,e,i,-1)||tl(n,t,e,i,1):!1}function xe(n){for(var t=0;;t++)if(n=n.previousSibling,!n)return t}function wn(n){
 return n.nodeType==1&&/^(DIV|P|LI|UL|OL|BLOCKQUOTE|DD|DT|H\d|SECTION|PRE)$/.test(n.nodeName)}function tl(n,t,e,i,s){for(;;){
 if(n==e&&t==i)return!0;if(t==(s<0?0:qt(n))){if(n.nodeName=="DIV")return!1;let r=n.parentNode;if(!r||r.nodeType!=1)return!1;
 t=xe(n)+(s<0?0:1),n=r}else if(n.nodeType==1){if(n=n.childNodes[t+(s<0?-1:0)],n.nodeType==1&&n.contentEditable=="false")return!1;
-t=s<0?qt(n):0}else return!1}}function qt(n){return n.nodeType==3?n.nodeValue.length:n.childNodes.length}function Ci(n,t){
+t=s<0?qt(n):0}else return!1}}function qt(n){return n.nodeType==3?n.nodeValue.length:n.childNodes.length}function Ai(n,t){
 let e=t?n.left:n.right;return{left:e,right:e,top:n.top,bottom:n.bottom}}function _f(n){let t=n.visualViewport;return t?{
 left:0,right:t.width,top:0,bottom:t.height}:{left:0,right:n.innerWidth,top:0,bottom:n.innerHeight}}function Ol(n,t){let e=t.
 width/n.offsetWidth,i=t.height/n.offsetHeight;return(e>.995&&e<1.005||!isFinite(e)||Math.abs(t.width-n.offsetWidth)<1)&&
@@ -472,9 +472,9 @@ function Jf(n,t){let e=t.focusNode,i=t.focusOffset;if(!e||t.anchorNode!=e||t.anc
 e));;)if(i){if(e.nodeType!=1)return!1;let s=e.childNodes[i-1];s.contentEditable=="false"?i--:(e=s,i=qt(e))}else{if(e==n)
 return!0;i=xe(e),e=e.parentNode}}function Rl(n){return n.scrollTop>Math.max(1,n.scrollHeight-n.clientHeight-4)}function Il(n,t){
 for(let e=n,i=t;;){if(e.nodeType==3&&i>0)return{node:e,offset:i};if(e.nodeType==1&&i>0){if(e.contentEditable=="false")return null;
-e=e.childNodes[i-1],i=qt(e)}else if(e.parentNode&&!kn(e))i=xe(e),e=e.parentNode;else return null}}function Nl(n,t){for(let e=n,
+e=e.childNodes[i-1],i=qt(e)}else if(e.parentNode&&!wn(e))i=xe(e),e=e.parentNode;else return null}}function Nl(n,t){for(let e=n,
 i=t;;){if(e.nodeType==3&&i<e.nodeValue.length)return{node:e,offset:i};if(e.nodeType==1&&i<e.childNodes.length){if(e.contentEditable==
-"false")return null;e=e.childNodes[i],i=0}else if(e.parentNode&&!kn(e))i=xe(e)+1,e=e.parentNode;else return null}}var ft=class n{constructor(t,e,i=!0){
+"false")return null;e=e.childNodes[i],i=0}else if(e.parentNode&&!wn(e))i=xe(e)+1,e=e.parentNode;else return null}}var ft=class n{constructor(t,e,i=!0){
 this.node=t,this.offset=e,this.precise=i}static before(t,e){return new n(t.parentNode,xe(t),e)}static after(t,e){return new n(
 t.parentNode,xe(t)+1,e)}},hr=[],K=class n{constructor(){this.parent=null,this.dom=null,this.flags=2}get overrideDOMText(){
 return null}get posAtStart(){return this.parent?this.parent.posBefore(this):0}get posAtEnd(){return this.posAtStart+this.
@@ -497,13 +497,13 @@ flags&7&&this.markParentsDirty(!0))}setDOM(t){this.dom!=t&&(this.dom&&(this.dom.
 for(let t=this;;){let e=t.parent;if(!e)return t;t=e}}replaceChildren(t,e,i=hr){this.markDirty();for(let s=t;s<e;s++){let r=this.
 children[s];r.parent==this&&i.indexOf(r)<0&&r.destroy()}i.length<250?this.children.splice(t,e-t,...i):this.children=[].concat(
 this.children.slice(0,t),i,this.children.slice(e));for(let s=0;s<i.length;s++)i[s].setParent(this)}ignoreMutation(t){return!1}ignoreEvent(t){
-return!1}childCursor(t=this.length){return new wn(this.children,t,this.children.length)}childPos(t,e=1){return this.childCursor().
+return!1}childCursor(t=this.length){return new xn(this.children,t,this.children.length)}childPos(t,e=1){return this.childCursor().
 findPos(t,e)}toString(){let t=this.constructor.name.replace("View","");return t+(this.children.length?"("+this.children.
 join()+")":this.length?"["+(t=="Text"?this.text:this.length)+"]":"")+(this.breakAfter?"#":"")}static get(t){return t.cmView}get isEditable(){
 return!0}get isWidget(){return!1}get isHidden(){return!1}merge(t,e,i,s,r,o){return!1}become(t){return!1}canReuseDOM(t){return t.
 constructor==this.constructor&&!((this.flags|t.flags)&8)}getSide(){return 0}destroy(){for(let t of this.children)t.parent==
 this&&t.destroy();this.parent=null}};K.prototype.breakAfter=0;function il(n){let t=n.nextSibling;return n.parentNode.removeChild(
-n),t}var wn=class{constructor(t,e,i){this.children=t,this.pos=e,this.i=i,this.off=0}findPos(t,e=1){for(;;){if(t>this.pos||
+n),t}var xn=class{constructor(t,e,i){this.children=t,this.pos=e,this.i=i,this.off=0}findPos(t,e=1){for(;;){if(t>this.pos||
 t==this.pos&&(e>0||this.i==0||this.children[this.i-1].breakAfter))return this.off=t-this.pos,this;let i=this.children[--this.
 i];this.pos-=i.length+i.breakAfter}}};function Hl(n,t,e,i,s,r,o,l,a){let{children:h}=n,f=h.length?h[t]:null,c=r.length?r[r.
 length-1]:null,u=c?c.breakAfter:o;if(!(t==i&&f&&!o&&!u&&r.length<2&&f.merge(e,s,r.length?c:null,e==0,l,a))){if(i<h.length){
@@ -532,8 +532,8 @@ children){let a=i+l.length;a>t&&e.push(i<t?l.split(t-i):l),s<0&&i>=t&&(s=r),i=a,
 t,s>-1&&(this.children.length=s,this.markDirty()),new n(this.mark,e,o)}domAtPos(t){return Vl(this,t)}coordsAt(t,e){return Wl(
 this,t,e)}};function Zf(n,t,e){let i=n.nodeValue.length;t>i&&(t=i);let s=t,r=t,o=0;t==0&&e<0||t==i&&e>=0?L.chrome||L.gecko||
 (t?(s--,o=1):r<i&&(r++,o=-1)):e<0?s--:r<i&&r++;let l=Se(n,s,r).getClientRects();if(!l.length)return null;let a=l[(o?o<0:
-e>=0)?0:l.length-1];return L.safari&&!o&&a.width==0&&(a=Array.prototype.find.call(l,h=>h.width)||a),o?Ci(a,o<0):a||null}
-var xn=class n extends K{static create(t,e,i){return new n(t,e,i)}constructor(t,e,i){super(),this.widget=t,this.length=e,
+e>=0)?0:l.length-1];return L.safari&&!o&&a.width==0&&(a=Array.prototype.find.call(l,h=>h.width)||a),o?Ai(a,o<0):a||null}
+var Sn=class n extends K{static create(t,e,i){return new n(t,e,i)}constructor(t,e,i){super(),this.widget=t,this.length=e,
 this.side=i,this.prevWidget=null}split(t){let e=n.create(this.widget,this.length-t,this.side);return this.length-=t,e}sync(t){
 (!this.dom||!this.widget.updateDOM(this.dom,t))&&(this.dom&&this.prevWidget&&this.prevWidget.destroy(this.dom),this.prevWidget=
 null,this.setDOM(this.widget.toDOM(t)),this.widget.editable||(this.dom.contentEditable="false"))}getSide(){return this.side}merge(t,e,i,s,r,o){
@@ -545,13 +545,13 @@ if(this.length==0)return V.empty;let t=this;for(;t.parent;)t=t.parent;let{view:e
 i.slice(s,s+this.length):V.empty}domAtPos(t){return(this.length?t==0:this.side>0)?ft.before(this.dom):ft.after(this.dom,
 t==this.length)}domBoundsAround(){return null}coordsAt(t,e){let i=this.widget.coordsAt(this.dom,t,e);if(i)return i;let s=this.
 dom.getClientRects(),r=null;if(!s.length)return null;let o=this.side?this.side<0:t>0;for(let l=o?s.length-1:0;r=s[l],!(t>
-0?l==0:l==s.length-1||r.top<r.bottom);l+=o?-1:1);return Ci(r,!o)}get isEditable(){return!1}get isWidget(){return!0}get isHidden(){
-return this.widget.isHidden}destroy(){super.destroy(),this.dom&&this.widget.destroy(this.dom)}},bi=class n extends K{constructor(t){
+0?l==0:l==s.length-1||r.top<r.bottom);l+=o?-1:1);return Ai(r,!o)}get isEditable(){return!1}get isWidget(){return!0}get isHidden(){
+return this.widget.isHidden}destroy(){super.destroy(),this.dom&&this.widget.destroy(this.dom)}},yi=class n extends K{constructor(t){
 super(),this.side=t}get length(){return 0}merge(){return!1}become(t){return t instanceof n&&t.side==this.side}split(){return new n(
 this.side)}sync(){if(!this.dom){let t=document.createElement("img");t.className="cm-widgetBuffer",t.setAttribute("aria-h\
 idden","true"),this.setDOM(t)}}getSide(){return this.side}domAtPos(t){return this.side>0?ft.before(this.dom):ft.after(this.
 dom)}localPosFromDOM(){return 0}domBoundsAround(){return null}coordsAt(t){return this.dom.getBoundingClientRect()}get overrideDOMText(){
-return V.empty}get isHidden(){return!0}};jt.prototype.children=xn.prototype.children=bi.prototype.children=hr;function Vl(n,t){
+return V.empty}get isHidden(){return!0}};jt.prototype.children=Sn.prototype.children=yi.prototype.children=hr;function Vl(n,t){
 let e=n.dom,{children:i}=n,s=0;for(let r=0;s<i.length;s++){let o=i[s],l=r+o.length;if(!(l==r&&o.getSide()<=0)){if(t>r&&t<
 l&&o.dom.parentNode==e)return o.domAtPos(t-r);if(t<=r)break;r=l}}for(let r=s;r>0;r--){let o=i[r-1];if(o.dom.parentNode==
 e)return o.domAtPos(o.length)}for(let r=s;r<i.length;r++){let o=i[r];if(o.dom.parentNode==e)return o.domAtPos(0)}return new ft(
@@ -562,7 +562,7 @@ l(d,f-u):(!r||r.isHidden&&(e>0||ec(r,d)))&&(m>f||u==m&&d.getSide()>0)?(r=d,o=f-u
 (i=d,s=f-u)),u=m}}l(n,t);let a=(e<0?i:r)||i||r;return a?a.coordsAt(Math.max(0,a==i?s:o),e):tc(n)}function tc(n){let t=n.
 dom.lastChild;if(!t)return n.dom.getBoundingClientRect();let e=je(t);return e[e.length-1]||null}function ec(n,t){let e=n.
 coordsAt(0,1),i=t.coordsAt(0,1);return e&&i&&i.top<e.bottom}function Is(n,t){for(let e in n)e=="class"&&t.class?t.class+=
-" "+n.class:e=="style"&&t.style?t.style+=";"+n.style:t[e]=n[e];return t}var nl=Object.create(null);function Sn(n,t,e){if(n==
+" "+n.class:e=="style"&&t.style?t.style+=";"+n.style:t[e]=n[e];return t}var nl=Object.create(null);function vn(n,t,e){if(n==
 t)return!0;n||(n=nl),t||(t=nl);let i=Object.keys(n),s=Object.keys(t);if(i.length-(e&&i.indexOf(e)>-1?1:0)!=s.length-(e&&
 s.indexOf(e)>-1?1:0))return!1;for(let r of i)if(r!=e&&(s.indexOf(r)==-1||n[r]!==t[r]))return!1;return!0}function Ns(n,t,e){
 let i=!1;if(t)for(let s in t)e&&s in e||(i=!0,s=="style"?n.style.cssText="":n.removeAttribute(s));if(e)for(let s in e)t&&
@@ -572,18 +572,18 @@ return!1}compare(t){return this==t||this.constructor==t.constructor&&this.eq(t)}
 return 0}ignoreEvent(t){return!0}coordsAt(t,e,i){return null}get isHidden(){return!1}get editable(){return!1}destroy(t){}},
 mt=(function(n){return n[n.Text=0]="Text",n[n.WidgetBefore=1]="WidgetBefore",n[n.WidgetAfter=2]="WidgetAfter",n[n.WidgetRange=
 3]="WidgetRange",n})(mt||(mt={})),F=class extends Jt{constructor(t,e,i,s){super(),this.startSide=t,this.endSide=e,this.widget=
-i,this.spec=s}get heightRelevant(){return!1}static mark(t){return new yi(t)}static widget(t){let e=Math.max(-1e4,Math.min(
+i,this.spec=s}get heightRelevant(){return!1}static mark(t){return new ki(t)}static widget(t){let e=Math.max(-1e4,Math.min(
 1e4,t.side||0)),i=!!t.block;return e+=i&&!t.inlineOrder?e>0?3e8:-4e8:e>0?1e8:-1e8,new oe(t,e,e,i,t.widget||null,!1)}static replace(t){
 let e=!!t.block,i,s;if(t.isBlockGap)i=-5e8,s=4e8;else{let{start:r,end:o}=ql(t,e);i=(r?e?-3e8:-1:5e8)-1,s=(o?e?2e8:1:-6e8)+
-1}return new oe(t,i,s,e,t.widget||null,!0)}static line(t){return new ki(t)}static set(t,e=!1){return Q.of(t,e)}hasHeight(){
-return this.widget?this.widget.estimatedHeight>-1:!1}};F.none=Q.empty;var yi=class n extends F{constructor(t){let{start:e,
+1}return new oe(t,i,s,e,t.widget||null,!0)}static line(t){return new wi(t)}static set(t,e=!1){return Q.of(t,e)}hasHeight(){
+return this.widget?this.widget.estimatedHeight>-1:!1}};F.none=Q.empty;var ki=class n extends F{constructor(t){let{start:e,
 end:i}=ql(t);super(e?-1:5e8,i?1:-6e8,null,t),this.tagName=t.tagName||"span",this.class=t.class||"",this.attrs=t.attributes||
 null}eq(t){var e,i;return this==t||t instanceof n&&this.tagName==t.tagName&&(this.class||((e=this.attrs)===null||e===void 0?
-void 0:e.class))==(t.class||((i=t.attrs)===null||i===void 0?void 0:i.class))&&Sn(this.attrs,t.attrs,"class")}range(t,e=t){
-if(t>=e)throw new RangeError("Mark decorations may not be empty");return super.range(t,e)}};yi.prototype.point=!1;var ki=class n extends F{constructor(t){
-super(-2e8,-2e8,null,t)}eq(t){return t instanceof n&&this.spec.class==t.spec.class&&Sn(this.spec.attributes,t.spec.attributes)}range(t,e=t){
-if(e!=t)throw new RangeError("Line decoration ranges must be zero-length");return super.range(t,e)}};ki.prototype.mapMode=
-ct.TrackBefore;ki.prototype.point=!0;var oe=class n extends F{constructor(t,e,i,s,r,o){super(e,i,r,t),this.block=s,this.
+void 0:e.class))==(t.class||((i=t.attrs)===null||i===void 0?void 0:i.class))&&vn(this.attrs,t.attrs,"class")}range(t,e=t){
+if(t>=e)throw new RangeError("Mark decorations may not be empty");return super.range(t,e)}};ki.prototype.point=!1;var wi=class n extends F{constructor(t){
+super(-2e8,-2e8,null,t)}eq(t){return t instanceof n&&this.spec.class==t.spec.class&&vn(this.spec.attributes,t.spec.attributes)}range(t,e=t){
+if(e!=t)throw new RangeError("Line decoration ranges must be zero-length");return super.range(t,e)}};wi.prototype.mapMode=
+ct.TrackBefore;wi.prototype.point=!0;var oe=class n extends F{constructor(t,e,i,s,r,o){super(e,i,r,t),this.block=s,this.
 isReplace=o,this.mapMode=s?e<=0?ct.TrackBefore:ct.TrackAfter:ct.TrackDel}get type(){return this.startSide!=this.endSide?
 mt.WidgetRange:this.startSide<=0?mt.WidgetBefore:mt.WidgetAfter}get heightRelevant(){return this.block||!!this.widget&&(this.
 widget.estimatedHeight>=5||this.widget.lineBreaks>0)}eq(t){return t instanceof n&&nc(this.widget,t.widget)&&this.block==
@@ -591,7 +591,7 @@ t.block&&this.startSide==t.startSide&&this.endSide==t.endSide}range(t,e=t){if(th
 0&&this.endSide<=0))throw new RangeError("Invalid range for replacement decoration");if(!this.isReplace&&e!=t)throw new RangeError(
 "Widget decorations can only have zero-length ranges");return super.range(t,e)}};oe.prototype.point=!0;function ql(n,t=!1){
 let{inclusiveStart:e,inclusiveEnd:i}=n;return e==null&&(e=n.inclusive),i==null&&(i=n.inclusive),{start:e??t,end:i??t}}function nc(n,t){
-return n==t||!!(n&&t&&n.compare(t))}function gn(n,t,e,i=0){let s=e.length-1;s>=0&&e[s]+i>=n?e[s]=Math.max(e[s],t):e.push(
+return n==t||!!(n&&t&&n.compare(t))}function bn(n,t,e,i=0){let s=e.length-1;s>=0&&e[s]+i>=n?e[s]=Math.max(e[s],t):e.push(
 n,t)}var nt=class n extends K{constructor(){super(...arguments),this.children=[],this.length=0,this.prevAttrs=void 0,this.
 attrs=null,this.breakAfter=0}merge(t,e,i,s,r,o){if(i){if(!(i instanceof n))return!1;this.dom||i.transferDOM(this)}return s&&
 this.setDeco(i?i.attrs:null),Fl(this,t,e,i?i.children.slice():[],r,o),!0}split(t){let e=new n;if(e.breakAfter=this.breakAfter,
@@ -599,7 +599,7 @@ this.length==0)return e;let{i,off:s}=this.childPos(t);s&&(e.append(this.children
 this.children[i].length,null,!1,0,0),i++);for(let r=i;r<this.children.length;r++)e.append(this.children[r],0);for(;i>0&&
 this.children[i-1].length==0;)this.children[--i].destroy();return this.children.length=i,this.markDirty(),this.length=t,
 e}transferDOM(t){this.dom&&(this.markDirty(),t.setDOM(this.dom),t.prevAttrs=this.prevAttrs===void 0?this.attrs:this.prevAttrs,
-this.prevAttrs=void 0,this.dom=null)}setDeco(t){Sn(this.attrs,t)||(this.dom&&(this.prevAttrs=this.attrs,this.markDirty()),
+this.prevAttrs=void 0,this.dom=null)}setDeco(t){vn(this.attrs,t)||(this.dom&&(this.prevAttrs=this.attrs,this.markDirty()),
 this.attrs=t)}append(t,e){zl(this,t,e)}addLineDeco(t){let e=t.spec.attributes,i=t.spec.class;e&&(this.attrs=Is(e,this.attrs||
 {})),i&&(this.attrs=Is({class:i},this.attrs||{}))}domAtPos(t){return Vl(this,t)}reuseDOM(t){t.nodeName=="DIV"&&(this.setDOM(
 t),this.flags|=6)}sync(t,e){var i;this.dom?this.flags&4&&(Pl(this.dom),this.dom.className="cm-line",this.prevAttrs=this.
@@ -613,7 +613,7 @@ if(s.length!=1)return null;t+=s[0].width,e=s[0].height}return t?{lineHeight:this
 this.length,textHeight:e}:null}coordsAt(t,e){let i=Wl(this,t,e);if(!this.children.length&&i&&this.parent){let{heightOracle:s}=this.
 parent.view.viewState,r=i.bottom-i.top;if(Math.abs(r-s.lineHeight)<2&&s.textHeight<r){let o=(r-s.textHeight)/2;return{top:i.
 top+o,bottom:i.bottom-o,left:i.left,right:i.left}}}return i}become(t){return t instanceof n&&this.children.length==0&&t.
-children.length==0&&Sn(this.attrs,t.attrs)&&this.breakAfter==t.breakAfter}covers(){return!0}static find(t,e){for(let i=0,
+children.length==0&&vn(this.attrs,t.attrs)&&this.breakAfter==t.breakAfter}covers(){return!0}static find(t,e){for(let i=0,
 s=0;i<t.children.length;i++){let r=t.children[i],o=s+r.length;if(o>=e){if(r instanceof n)return r;if(o>e)break}s=o+r.breakAfter}
 return null}},we=class n extends K{constructor(t,e,i){super(),this.widget=t,this.length=e,this.deco=i,this.breakAfter=0,
 this.prevWidget=null}merge(t,e,i,s,r,o){return i&&(!(i instanceof n)||!this.widget.compare(i.widget)||t>0&&r<=0||e<this.
@@ -626,36 +626,36 @@ posAtEnd):V.empty}domBoundsAround(){return null}become(t){return t instanceof n&
 (t.widget.compare(this.widget)||this.markDirty(!0),this.dom&&!this.prevWidget&&(this.prevWidget=this.widget),this.widget=
 t.widget,this.length=t.length,this.deco=t.deco,this.breakAfter=t.breakAfter,!0):!1}ignoreMutation(){return!0}ignoreEvent(t){
 return this.widget.ignoreEvent(t)}get isEditable(){return!1}get isWidget(){return!0}coordsAt(t,e){let i=this.widget.coordsAt(
-this.dom,t,e);return i||(this.widget instanceof wi?null:Ci(this.dom.getBoundingClientRect(),this.length?t==0:e<=0))}destroy(){
+this.dom,t,e);return i||(this.widget instanceof xi?null:Ai(this.dom.getBoundingClientRect(),this.length?t==0:e<=0))}destroy(){
 super.destroy(),this.dom&&this.widget.destroy(this.dom)}covers(t){let{startSide:e,endSide:i}=this.deco;return e==i?!1:t<
-0?e<0:i>0}},wi=class extends Ct{constructor(t){super(),this.height=t}toDOM(){let t=document.createElement("div");return t.
+0?e<0:i>0}},xi=class extends Ct{constructor(t){super(),this.height=t}toDOM(){let t=document.createElement("div");return t.
 className="cm-gap",this.updateDOM(t),t}eq(t){return t.height==this.height}updateDOM(t){return t.style.height=this.height+
-"px",!0}get editable(){return!0}get estimatedHeight(){return this.height}ignoreEvent(){return!1}},ci=class n{constructor(t,e,i,s){
+"px",!0}get editable(){return!0}get estimatedHeight(){return this.height}ignoreEvent(){return!1}},ui=class n{constructor(t,e,i,s){
 this.doc=t,this.pos=e,this.end=i,this.disallowBlockEffectsFor=s,this.content=[],this.curLine=null,this.breakAtStart=0,this.
 pendingBuffer=0,this.bufferMarks=[],this.atCursorPos=!0,this.openStart=-1,this.openEnd=-1,this.text="",this.textOff=0,this.
 cursor=t.iter(),this.skip=e}posCovered(){if(this.content.length==0)return!this.breakAtStart&&this.doc.lineAt(this.pos).from!=
 this.pos;let t=this.content[this.content.length-1];return!(t.breakAfter||t instanceof we&&t.deco.endSide<0)}getLine(){return this.
 curLine||(this.content.push(this.curLine=new nt),this.atCursorPos=!0),this.curLine}flushBuffer(t=this.bufferMarks){this.
-pendingBuffer&&(this.curLine.append(ln(new bi(-1),t),t.length),this.pendingBuffer=0)}addBlockWidget(t){this.flushBuffer(),
+pendingBuffer&&(this.curLine.append(an(new yi(-1),t),t.length),this.pendingBuffer=0)}addBlockWidget(t){this.flushBuffer(),
 this.curLine=null,this.content.push(t)}finish(t){this.pendingBuffer&&t<=this.bufferMarks.length?this.flushBuffer():this.
 pendingBuffer=0,!this.posCovered()&&!(t&&this.content.length&&this.content[this.content.length-1]instanceof we)&&this.getLine()}buildText(t,e,i){
 for(;t>0;){if(this.textOff==this.text.length){let{value:o,lineBreak:l,done:a}=this.cursor.next(this.skip);if(this.skip=0,
 a)throw new Error("Ran out of text content when drawing inline views");if(l){this.posCovered()||this.getLine(),this.content.
 length?this.content[this.content.length-1].breakAfter=1:this.breakAtStart=1,this.flushBuffer(),this.curLine=null,this.atCursorPos=
 !0,t--;continue}else this.text=o,this.textOff=0}let s=Math.min(this.text.length-this.textOff,t),r=Math.min(s,512);this.flushBuffer(
-e.slice(e.length-i)),this.getLine().append(ln(new jt(this.text.slice(this.textOff,this.textOff+r)),e),i),this.atCursorPos=
+e.slice(e.length-i)),this.getLine().append(an(new jt(this.text.slice(this.textOff,this.textOff+r)),e),i),this.atCursorPos=
 !0,this.textOff+=r,t-=r,i=s<=r?0:e.length}}span(t,e,i,s){this.buildText(e-t,i,s),this.pos=e,this.openStart<0&&(this.openStart=
 s)}point(t,e,i,s,r,o){if(this.disallowBlockEffectsFor[o]&&i instanceof oe){if(i.block)throw new RangeError("Block decora\
 tions may not be specified via plugins");if(e>this.doc.lineAt(this.pos).to)throw new RangeError("Decorations that replac\
 e line breaks may not be specified via plugins")}let l=e-t;if(i instanceof oe)if(i.block)i.startSide>0&&!this.posCovered()&&
-this.getLine(),this.addBlockWidget(new we(i.widget||le.block,l,i));else{let a=xn.create(i.widget||le.inline,l,l?0:i.startSide),
+this.getLine(),this.addBlockWidget(new we(i.widget||le.block,l,i));else{let a=Sn.create(i.widget||le.inline,l,l?0:i.startSide),
 h=this.atCursorPos&&!a.isEditable&&r<=s.length&&(t<e||i.startSide>0),f=!a.isEditable&&(t<e||r>s.length||i.startSide<=0),
-c=this.getLine();this.pendingBuffer==2&&!h&&!a.isEditable&&(this.pendingBuffer=0),this.flushBuffer(s),h&&(c.append(ln(new bi(
-1),s),r),r=s.length+Math.max(0,r-s.length)),c.append(ln(a,s),r),this.atCursorPos=f,this.pendingBuffer=f?t<e||r>s.length?
+c=this.getLine();this.pendingBuffer==2&&!h&&!a.isEditable&&(this.pendingBuffer=0),this.flushBuffer(s),h&&(c.append(an(new yi(
+1),s),r),r=s.length+Math.max(0,r-s.length)),c.append(an(a,s),r),this.atCursorPos=f,this.pendingBuffer=f?t<e||r>s.length?
 1:2:0,this.pendingBuffer&&(this.bufferMarks=s.slice())}else this.doc.lineAt(this.pos).from==this.pos&&this.getLine().addLineDeco(
 i);l&&(this.textOff+l<=this.text.length?this.textOff+=l:(this.skip+=l-(this.text.length-this.textOff),this.text="",this.
 textOff=0),this.pos=e),this.openStart<0&&(this.openStart=r)}static build(t,e,i,s,r){let o=new n(t,e,i,r);return o.openEnd=
-Q.spans(s,e,i,o),o.openStart<0&&(o.openStart=o.openEnd),o.finish(o.openEnd),o}};function ln(n,t){for(let e of t)n=new re(
+Q.spans(s,e,i,o),o.openStart<0&&(o.openStart=o.openEnd),o.finish(o.openEnd),o}};function an(n,t){for(let e of t)n=new re(
 e,[n],n.length);return n}var le=class extends Ct{constructor(t){super(),this.tag=t}eq(t){return t.tag==this.tag}toDOM(){
 return document.createElement(this.tag)}updateDOM(t){return t.nodeName.toLowerCase()==this.tag}get isHidden(){return!0}};
 le.inline=new le("span");le.block=new le("div");var Y=(function(n){return n[n.LTR=0]="LTR",n[n.RTL=1]="RTL",n})(Y||(Y={})),
@@ -702,42 +702,42 @@ let c=l==(s?t.length-1:0)?null:t[l+(s?1:-1)];return c&&f==h&&c.level+(s?0:1)<a.l
 s,e)?1:-1,c.level):S.cursor(f+n.from,a.forward(s,e)?-1:1,a.level)}function uc(n,t,e){for(let i=t;i<e;i++){let s=Kl(n.charCodeAt(
 i));if(s==1)return ve;if(s==2||s==4)return fr}return ve}var Gl=R.define(),Xl=R.define(),Yl=R.define(),Jl=R.define(),zs=R.
 define(),Ql=R.define(),Zl=R.define(),cr=R.define(),ur=R.define(),ta=R.define({combine:n=>n.some(t=>t)}),ea=R.define({combine:n=>n.
-some(t=>t)}),ia=R.define(),ui=class n{constructor(t,e="nearest",i="nearest",s=5,r=5,o=!1){this.range=t,this.y=e,this.x=i,
+some(t=>t)}),ia=R.define(),di=class n{constructor(t,e="nearest",i="nearest",s=5,r=5,o=!1){this.range=t,this.y=e,this.x=i,
 this.yMargin=s,this.xMargin=r,this.isSnapshot=o}map(t){return t.empty?this:new n(this.range.map(t),this.y,this.x,this.yMargin,
 this.xMargin,this.isSnapshot)}clip(t){return this.range.to<=t.doc.length?this:new n(S.cursor(t.doc.length),this.y,this.x,
-this.yMargin,this.xMargin,this.isSnapshot)}},an=q.define({map:(n,t)=>n.map(t)}),na=q.define();function Ot(n,t,e){let i=n.
+this.yMargin,this.xMargin,this.isSnapshot)}},hn=q.define({map:(n,t)=>n.map(t)}),na=q.define();function Ot(n,t,e){let i=n.
 facet(Jl);i.length?i[0](t):window.onerror&&window.onerror(String(t),e,void 0,void 0,t)||(e?console.error(e+":",t):console.
 error(t))}var Zt=R.define({combine:n=>n.length?n[0]:!0}),dc=0,ze=R.define({combine(n){return n.filter((t,e)=>{for(let i=0;i<
 e;i++)if(n[i].plugin==t.plugin)return!1;return!0})}}),Kt=class n{constructor(t,e,i,s,r){this.id=t,this.create=e,this.domEventHandlers=
 i,this.domEventObservers=s,this.baseExtensions=r(this),this.extension=this.baseExtensions.concat(ze.of({plugin:this,arg:void 0}))}of(t){
 return this.baseExtensions.concat(ze.of({plugin:this,arg:t}))}static define(t,e){let{eventHandlers:i,eventObservers:s,provide:r,
-decorations:o}=e||{};return new n(dc++,t,i,s,l=>{let a=[];return o&&a.push(xi.of(h=>{let f=h.plugin(l);return f?o(f):F.none})),
-r&&a.push(r(l)),a})}static fromClass(t,e){return n.define((i,s)=>new t(i,s),e)}},di=class{constructor(t){this.spec=t,this.
+decorations:o}=e||{};return new n(dc++,t,i,s,l=>{let a=[];return o&&a.push(Si.of(h=>{let f=h.plugin(l);return f?o(f):F.none})),
+r&&a.push(r(l)),a})}static fromClass(t,e){return n.define((i,s)=>new t(i,s),e)}},pi=class{constructor(t){this.spec=t,this.
 mustUpdate=null,this.value=null}get plugin(){return this.spec&&this.spec.plugin}update(t){if(this.value){if(this.mustUpdate){
 let e=this.mustUpdate;if(this.mustUpdate=null,this.value.update)try{this.value.update(e)}catch(i){if(Ot(e.state,i,"CodeM\
 irror plugin crashed"),this.value.destroy)try{this.value.destroy()}catch{}this.deactivate()}}}else if(this.spec)try{this.
 value=this.spec.plugin.create(t,this.spec.arg)}catch(e){Ot(t.state,e,"CodeMirror plugin crashed"),this.deactivate()}return this}destroy(t){
 var e;if(!((e=this.value)===null||e===void 0)&&e.destroy)try{this.value.destroy()}catch(i){Ot(t.state,i,"CodeMirror plug\
-in crashed")}}deactivate(){this.spec=this.value=null}},sa=R.define(),dr=R.define(),xi=R.define(),ra=R.define(),Ai=R.define(),
+in crashed")}}deactivate(){this.spec=this.value=null}},sa=R.define(),dr=R.define(),Si=R.define(),ra=R.define(),Mi=R.define(),
 oa=R.define();function sl(n,t){let e=n.state.facet(oa);if(!e.length)return e;let i=e.map(r=>r instanceof Function?r(n):r),
 s=[];return Q.spans(i,t.from,t.to,{point(){},span(r,o,l,a){let h=r-t.from,f=o-t.from,c=s;for(let u=l.length-1;u>=0;u--,a--){
 let d=l[u].spec.bidiIsolate,m;if(d==null&&(d=uc(t.text,h,f)),a>0&&c.length&&(m=c[c.length-1]).to==h&&m.direction==d)m.to=
 f,c=m.inner;else{let b={from:h,to:f,direction:d,inner:[]};c.push(b),c=b.inner}}}}),s}var la=R.define();function aa(n){let t=0,
 e=0,i=0,s=0;for(let r of n.state.facet(la)){let o=r(n);o&&(o.left!=null&&(t=Math.max(t,o.left)),o.right!=null&&(e=Math.max(
 e,o.right)),o.top!=null&&(i=Math.max(i,o.top)),o.bottom!=null&&(s=Math.max(s,o.bottom)))}return{left:t,right:e,top:i,bottom:s}}
-var li=R.define(),Wt=class n{constructor(t,e,i,s){this.fromA=t,this.toA=e,this.fromB=i,this.toB=s}join(t){return new n(Math.
+var ai=R.define(),Wt=class n{constructor(t,e,i,s){this.fromA=t,this.toA=e,this.fromB=i,this.toB=s}join(t){return new n(Math.
 min(this.fromA,t.fromA),Math.max(this.toA,t.toA),Math.min(this.fromB,t.fromB),Math.max(this.toB,t.toB))}addToSet(t){let e=t.
 length,i=this;for(;e>0;e--){let s=t[e-1];if(!(s.fromA>i.toA)){if(s.toA<i.fromA)break;i=i.join(s),t.splice(e-1,1)}}return t.
 splice(e,0,i),t}static extendWithRanges(t,e){if(e.length==0)return t;let i=[];for(let s=0,r=0,o=0,l=0;;s++){let a=s==t.length?
 null:t[s],h=o-l,f=a?a.fromB:1e9;for(;r<e.length&&e[r]<f;){let c=e[r],u=e[r+1],d=Math.max(l,c),m=Math.min(f,u);if(d<=m&&new n(
 d+h,m+h,d,m).addToSet(i),u>f)break;r+=2}if(!a)return i;new n(a.fromA,a.toA,a.fromB,a.toB).addToSet(i),o=a.toA,l=a.toB}}},
-vn=class n{constructor(t,e,i){this.view=t,this.state=e,this.transactions=i,this.flags=0,this.startState=t.state,this.changes=
+Cn=class n{constructor(t,e,i){this.view=t,this.state=e,this.transactions=i,this.flags=0,this.startState=t.state,this.changes=
 at.empty(this.startState.doc.length);for(let r of i)this.changes=this.changes.compose(r.changes);let s=[];this.changes.iterChangedRanges(
 (r,o,l,a)=>s.push(new Wt(r,o,l,a))),this.changedRanges=s}static create(t,e,i){return new n(t,e,i)}get viewportChanged(){
 return(this.flags&4)>0}get viewportMoved(){return(this.flags&8)>0}get heightChanged(){return(this.flags&2)>0}get geometryChanged(){
 return this.docChanged||(this.flags&18)>0}get focusChanged(){return(this.flags&1)>0}get docChanged(){return!this.changes.
 empty}get selectionSet(){return this.transactions.some(t=>t.selection)}get empty(){return this.flags==0&&this.transactions.
-length==0}},Cn=class extends K{get length(){return this.view.state.doc.length}constructor(t){super(),this.view=t,this.decorations=
+length==0}},An=class extends K{get length(){return this.view.state.doc.length}constructor(t){super(),this.view=t,this.decorations=
 [],this.dynamicDecorationMap=[!1],this.domChanged=null,this.hasComposition=null,this.markedForComposition=new Set,this.editContextFormatting=
 F.none,this.lastCompositionAfterCursor=!1,this.minWidth=0,this.minWidthFrom=0,this.minWidthTo=0,this.impreciseAnchor=null,
 this.impreciseHead=null,this.forceSelection=!1,this.lastUpdate=Date.now(),this.setDOM(t.contentDOM),this.children=[new nt],
@@ -757,14 +757,14 @@ viewState.contentHeight/this.view.scaleY+"px",this.dom.style.flexBasis=this.minW
 L.ios?{node:s.selectionRange.focusNode,written:!1}:void 0;this.sync(this.view,o),this.flags&=-8,o&&(o.written||s.selectionRange.
 focusNode!=o.node)&&(this.forceSelection=!0),this.dom.style.height=""}),this.markedForComposition.forEach(o=>o.flags&=-9);
 let r=[];if(this.view.viewport.from||this.view.viewport.to<this.view.state.doc.length)for(let o of this.children)o instanceof
-we&&o.widget instanceof wi&&r.push(o.dom);s.updateGaps(r)}updateChildren(t,e,i){let s=i?i.range.addToSet(t.slice()):t,r=this.
+we&&o.widget instanceof xi&&r.push(o.dom);s.updateGaps(r)}updateChildren(t,e,i){let s=i?i.range.addToSet(t.slice()):t,r=this.
 childCursor(e);for(let o=s.length-1;;o--){let l=o>=0?s[o]:null;if(!l)break;let{fromA:a,toA:h,fromB:f,toB:c}=l,u,d,m,b;if(i&&
-i.range.fromB<c&&i.range.toB>f){let E=ci.build(this.view.state.doc,f,i.range.fromB,this.decorations,this.dynamicDecorationMap),
-p=ci.build(this.view.state.doc,i.range.toB,c,this.decorations,this.dynamicDecorationMap);d=E.breakAtStart,m=E.openStart,
+i.range.fromB<c&&i.range.toB>f){let E=ui.build(this.view.state.doc,f,i.range.fromB,this.decorations,this.dynamicDecorationMap),
+p=ui.build(this.view.state.doc,i.range.toB,c,this.decorations,this.dynamicDecorationMap);d=E.breakAtStart,m=E.openStart,
 b=p.openEnd;let g=this.compositionView(i);p.breakAtStart?g.breakAfter=1:p.content.length&&g.merge(g.length,g.length,p.content[0],
 !1,p.openStart,0)&&(g.breakAfter=p.content[0].breakAfter,p.content.shift()),E.content.length&&g.merge(0,0,E.content[E.content.
 length-1],!0,0,E.openEnd)&&E.content.pop(),u=E.content.concat(g).concat(p.content)}else({content:u,breakAtStart:d,openStart:m,
-openEnd:b}=ci.build(this.view.state.doc,f,c,this.decorations,this.dynamicDecorationMap));let{i:k,off:w}=r.findPos(h,1),{
+openEnd:b}=ui.build(this.view.state.doc,f,c,this.decorations,this.dynamicDecorationMap));let{i:k,off:w}=r.findPos(h,1),{
 i:A,off:D}=r.findPos(a,-1);Hl(this,A,D,k,w,u,d,m,b)}i&&this.fixCompositionDOM(i)}updateEditContextFormatting(t){this.editContextFormatting=
 this.editContextFormatting.map(t.changes);for(let e of t.transactions)for(let i of e.effects)i.is(na)&&(this.editContextFormatting=
 i.value)}compositionView(t){let e=new jt(t.text.nodeValue);e.flags|=8;for(let{deco:s}of t.marks)e=new re(s,[e],e.length);
@@ -772,22 +772,22 @@ let i=new nt;return i.append(e,0),i}fixCompositionDOM(t){let e=(r,o)=>{o.flags|=
 markedForComposition.add(o);let l=K.get(r);l&&l!=o&&(l.dom=null),o.setDOM(r)},i=this.childPos(t.range.fromB,1),s=this.children[i.
 i];e(t.line,s);for(let r=t.marks.length-1;r>=-1;r--)i=s.childPos(i.off,1),s=s.children[i.i],e(r>=0?t.marks[r].node:t.text,
 s)}updateSelection(t=!1,e=!1){(t||!this.view.observer.selectionRange.focusNode)&&this.view.observer.readSelectionRange();
-let i=this.view.root.activeElement,s=i==this.dom,r=!s&&!(this.view.state.facet(Zt)||this.dom.tabIndex>-1)&&mn(this.dom,this.
+let i=this.view.root.activeElement,s=i==this.dom,r=!s&&!(this.view.state.facet(Zt)||this.dom.tabIndex>-1)&&gn(this.dom,this.
 view.observer.selectionRange)&&!(i&&this.dom.contains(i));if(!(s||e||r))return;let o=this.forceSelection;this.forceSelection=
 !1;let l=this.view.state.selection.main,a=this.moveToLine(this.domAtPos(l.anchor)),h=l.empty?a:this.moveToLine(this.domAtPos(
 l.head));if(L.gecko&&l.empty&&!this.hasComposition&&pc(a)){let c=document.createTextNode("");this.view.observer.ignore(()=>a.
 node.insertBefore(c,a.node.childNodes[a.offset]||null)),a=h=new ft(c,0),o=!0}let f=this.view.observer.selectionRange;(o||
-!f.focusNode||(!fi(a.node,a.offset,f.anchorNode,f.anchorOffset)||!fi(h.node,h.offset,f.focusNode,f.focusOffset))&&!this.
+!f.focusNode||(!ci(a.node,a.offset,f.anchorNode,f.anchorOffset)||!ci(h.node,h.offset,f.focusNode,f.focusOffset))&&!this.
 suppressWidgetCursorChange(f,l))&&(this.view.observer.ignore(()=>{L.android&&L.chrome&&this.dom.contains(f.focusNode)&&kc(
-f.focusNode,this.dom)&&(this.dom.blur(),this.dom.focus({preventScroll:!0}));let c=gi(this.view.root);if(c)if(l.empty){if(L.
+f.focusNode,this.dom)&&(this.dom.blur(),this.dom.focus({preventScroll:!0}));let c=bi(this.view.root);if(c)if(l.empty){if(L.
 gecko){let u=gc(a.node,a.offset);if(u&&u!=3){let d=(u==1?Il:Nl)(a.node,a.offset);d&&(a=new ft(d.node,d.offset))}}c.collapse(
 a.node,a.offset),l.bidiLevel!=null&&c.caretBidiLevel!==void 0&&(c.caretBidiLevel=l.bidiLevel)}else if(c.extend){c.collapse(
 a.node,a.offset);try{c.extend(h.node,h.offset)}catch{}}else{let u=document.createRange();l.anchor>l.head&&([a,h]=[h,a]),
 u.setEnd(h.node,h.offset),u.setStart(a.node,a.offset),c.removeAllRanges(),c.addRange(u)}r&&this.view.root.activeElement==
 this.dom&&(this.dom.blur(),i&&i.focus())}),this.view.observer.setSelectionRange(a,h)),this.impreciseAnchor=a.precise?null:
 new ft(f.anchorNode,f.anchorOffset),this.impreciseHead=h.precise?null:new ft(f.focusNode,f.focusOffset)}suppressWidgetCursorChange(t,e){
-return this.hasComposition&&e.empty&&fi(t.focusNode,t.focusOffset,t.anchorNode,t.anchorOffset)&&this.posFromDOM(t.focusNode,
-t.focusOffset)==e.head}enforceCursorAssoc(){if(this.hasComposition)return;let{view:t}=this,e=t.state.selection.main,i=gi(
+return this.hasComposition&&e.empty&&ci(t.focusNode,t.focusOffset,t.anchorNode,t.anchorOffset)&&this.posFromDOM(t.focusNode,
+t.focusOffset)==e.head}enforceCursorAssoc(){if(this.hasComposition)return;let{view:t}=this,e=t.state.selection.main,i=bi(
 t.root),{anchorNode:s,anchorOffset:r}=t.observer.selectionRange;if(!i||!e.empty||!e.assoc||!i.modify)return;let o=nt.find(
 this,e.head);if(!o)return;let l=o.posAtStart;if(e.head==l||e.head==l+o.length)return;let a=this.coordsAt(e.head,-1),h=this.
 coordsAt(e.head,1);if(!a||!h||a.bottom>h.top)return;let f=this.domAtPos(e.head+e.assoc);i.collapse(f.node,f.offset),i.modify(
@@ -815,10 +815,10 @@ RTL:Y.LTR}measureTextSize(){for(let r of this.children)if(r instanceof nt){let o
 createElement("div"),e,i,s;return t.className="cm-line",t.style.width="99999px",t.style.position="absolute",t.textContent=
 "abc def ghi jkl mno pqr stu",this.view.observer.ignore(()=>{this.dom.appendChild(t);let r=je(t.firstChild)[0];e=t.getBoundingClientRect().
 height,i=r?r.width/27:7,s=r?r.height:e,t.remove()}),{lineHeight:e,charWidth:i,textHeight:s}}childCursor(t=this.length){let e=this.
-children.length;return e&&(t-=this.children[--e].length),new wn(this.children,t,e)}computeBlockGapDeco(){let t=[],e=this.
+children.length;return e&&(t-=this.children[--e].length),new xn(this.children,t,e)}computeBlockGapDeco(){let t=[],e=this.
 view.viewState;for(let i=0,s=0;;s++){let r=s==e.viewports.length?null:e.viewports[s],o=r?r.from-1:this.length;if(o>i){let l=(e.
-lineBlockAt(o).bottom-e.lineBlockAt(i).top)/this.view.scaleY;t.push(F.replace({widget:new wi(l),block:!0,inclusive:!0,isBlockGap:!0}).
-range(i,o))}if(!r)break;i=r.to+1}return F.set(t)}updateDeco(){let t=1,e=this.view.state.facet(xi).map(r=>(this.dynamicDecorationMap[t++]=
+lineBlockAt(o).bottom-e.lineBlockAt(i).top)/this.view.scaleY;t.push(F.replace({widget:new xi(l),block:!0,inclusive:!0,isBlockGap:!0}).
+range(i,o))}if(!r)break;i=r.to+1}return F.set(t)}updateDeco(){let t=1,e=this.view.state.facet(Si).map(r=>(this.dynamicDecorationMap[t++]=
 typeof r=="function")?r(this.view):r),i=!1,s=this.view.state.facet(ra).map((r,o)=>{let l=typeof r=="function";return l&&
 (i=!0),l?r(this.view):r});for(s.length&&(this.dynamicDecorationMap[t++]=i,e.push(Q.join(s))),this.decorations=[this.editContextFormatting,
 ...e,this.computeBlockGapDeco(),this.view.viewState.lineGapDeco];t<this.decorations.length;)this.dynamicDecorationMap[t++]=
@@ -839,10 +839,10 @@ offset;return{from:o,to:o+r.node.nodeValue.length,node:r.node}}function mc(n,t,e
 from:r,to:o}=i,l=s.nodeValue;if(/[\n\r]/.test(l)||n.state.doc.sliceString(i.from,i.to)!=l)return null;let a=t.invertedDesc,
 h=new Wt(a.mapPos(r),a.mapPos(o),r,o),f=[];for(let c=s.parentNode;;c=c.parentNode){let u=K.get(c);if(u instanceof re)f.push(
 {node:c,deco:u.mark});else{if(u instanceof nt||c.nodeName=="DIV"&&c.parentNode==n.contentDOM)return{range:h,text:s,marks:f,
-line:c};if(c!=n.contentDOM)f.push({node:c,deco:new yi({inclusive:!0,attributes:ic(c),tagName:c.tagName.toLowerCase()})});else
+line:c};if(c!=n.contentDOM)f.push({node:c,deco:new ki({inclusive:!0,attributes:ic(c),tagName:c.tagName.toLowerCase()})});else
 return null}}}function gc(n,t){return n.nodeType!=1?0:(t&&n.childNodes[t-1].contentEditable=="false"?1:0)|(t<n.childNodes.
-length&&n.childNodes[t].contentEditable=="false"?2:0)}var bc=class{constructor(){this.changes=[]}compareRange(t,e){gn(t,
-e,this.changes)}comparePoint(t,e){gn(t,e,this.changes)}boundChange(t){gn(t,t,this.changes)}};function yc(n,t,e){let i=new bc;
+length&&n.childNodes[t].contentEditable=="false"?2:0)}var bc=class{constructor(){this.changes=[]}compareRange(t,e){bn(t,
+e,this.changes)}comparePoint(t,e){bn(t,e,this.changes)}boundChange(t){bn(t,t,this.changes)}};function yc(n,t,e){let i=new bc;
 return Q.compare(n,t,e,i),i.changes}function kc(n,t){for(let e=n;e&&e!=t;e=e.assignedSlot||e.parentNode)if(e.nodeType==1&&
 e.contentEditable=="false")return!0;return!1}function wc(n,t){let e=!1;return t&&n.iterChangedRanges((i,s)=>{i<t.to&&s>t.
 from&&(e=!0)}),e}function xc(n,t,e=1){let i=n.charCategorizer(t),s=n.doc.lineAt(t),r=t-s.from;if(s.length==0)return S.cursor(
@@ -896,15 +896,15 @@ l,a=n.contentDOM.getBoundingClientRect(),h=n.coordsAtPos(s,t.assoc||-1),f=n.docu
 l=r<0?h.top:h.bottom;else{let d=n.viewState.lineBlockAt(s);o==null&&(o=Math.min(a.right-a.left,n.defaultCharacterWidth*(s-
 d.from))),l=(r<0?d.top:d.bottom)+f}let c=a.left+o,u=i??n.viewState.heightOracle.textHeight>>1;for(let d=0;;d+=10){let m=l+
 (u+d)*r,b=fa(n,{x:c,y:m},!1,r);if(m<a.top||m>a.bottom||(r<0?b<s:b>s)){let k=n.docView.coordsForChar(b),w=!k||m<k.top?-1:
-1;return S.cursor(b,w,void 0,o)}}}function pi(n,t,e){for(;;){let i=0;for(let s of n)s.between(t-1,t+1,(r,o,l)=>{if(t>r&&
+1;return S.cursor(b,w,void 0,o)}}}function mi(n,t,e){for(;;){let i=0;for(let s of n)s.between(t-1,t+1,(r,o,l)=>{if(t>r&&
 t<o){let a=i||e||(t-r<o-t?-1:1);t=a<0?r:o,i=a}});if(!i)return t}}function ua(n,t){let e=null;for(let i=0;i<t.ranges.length;i++){
-let s=t.ranges[i],r=null;if(s.empty){let o=pi(n,s.from,0);o!=s.from&&(r=S.cursor(o,-1))}else{let o=pi(n,s.from,-1),l=pi(
+let s=t.ranges[i],r=null;if(s.empty){let o=mi(n,s.from,0);o!=s.from&&(r=S.cursor(o,-1))}else{let o=mi(n,s.from,-1),l=mi(
 n,s.to,1);(o!=s.from||l!=s.to)&&(r=S.range(s.from==s.anchor?o:l,s.from==s.head?o:l))}r&&(e||(e=t.ranges.slice()),e[i]=r)}
-return e?S.create(e,t.mainIndex):t}function Ds(n,t,e){let i=pi(n.state.facet(Ai).map(s=>s(n)),e.from,t.head>e.from?-1:1);
-return i==e.from?e:S.cursor(i,i<e.from?1:-1)}var ai="\uFFFF",js=class{constructor(t,e){this.points=t,this.text="",this.lineSeparator=
-e.facet(U.lineSeparator)}append(t){this.text+=t}lineBreak(){this.text+=ai}readRange(t,e){if(!t)return this;let i=t.parentNode;
+return e?S.create(e,t.mainIndex):t}function Ds(n,t,e){let i=mi(n.state.facet(Mi).map(s=>s(n)),e.from,t.head>e.from?-1:1);
+return i==e.from?e:S.cursor(i,i<e.from?1:-1)}var hi="\uFFFF",js=class{constructor(t,e){this.points=t,this.text="",this.lineSeparator=
+e.facet(U.lineSeparator)}append(t){this.text+=t}lineBreak(){this.text+=hi}readRange(t,e){if(!t)return this;let i=t.parentNode;
 for(let s=t;;){this.findPointBefore(i,s);let r=this.text.length;this.readNode(s);let o=s.nextSibling;if(o==e)break;let l=K.
-get(s),a=K.get(o);(l&&a?l.breakAfter:(l?l.breakAfter:kn(s))||kn(o)&&(s.nodeName!="BR"||s.cmIgnore)&&this.text.length>r)&&
+get(s),a=K.get(o);(l&&a?l.breakAfter:(l?l.breakAfter:wn(s))||wn(o)&&(s.nodeName!="BR"||s.cmIgnore)&&this.text.length>r)&&
 !Ec(o,e)&&this.lineBreak(),s=o}return this.findPointBefore(i,e),this}readTextNode(t){let e=t.nodeValue;for(let i of this.
 points)i.node==t&&(i.pos=this.text.length+Math.min(i.offset,e.length));for(let i=0,s=this.lineSeparator?null:/\r\n?|\n/g;;){
 let r=-1,o=1,l;if(this.lineSeparator?(r=e.indexOf(this.lineSeparator,i),o=this.lineSeparator.length):(l=s.exec(e))&&(r=l.
@@ -916,7 +916,7 @@ t.firstChild,null)}findPointBefore(t,e){for(let i of this.points)i.node==t&&t.ch
 length)}findPointInside(t,e){for(let i of this.points)(t.nodeType==3?i.node==t:t.contains(i.node))&&(i.pos=this.text.length+
 (Lc(t,i.node,i.offset)?e:0))}};function Lc(n,t,e){for(;;){if(!t||e<qt(t))return!1;if(t==n)return!0;e=xe(t)+1,t=t.parentNode}}
 function Ec(n,t){let e;for(;!(n==t||!n);n=n.nextSibling){let i=K.get(n);if(!(i?.isWidget||n.cmIgnore))return!1;i&&(e||(e=
-[])).push(i)}if(e)for(let i of e){let s=i.overrideDOMText;if(s?.length)return!1}return!0}var An=class{constructor(t,e){this.
+[])).push(i)}if(e)for(let i of e){let s=i.overrideDOMText;if(s?.length)return!1}return!0}var Mn=class{constructor(t,e){this.
 node=t,this.offset=e,this.pos=-1}},Ks=class{constructor(t,e,i,s){this.typeOver=s,this.bounds=null,this.text="",this.domChanged=
 e>-1;let{impreciseHead:r,impreciseAnchor:o}=t.docView;if(t.state.readOnly&&e>-1)this.newSel=null;else if(e>-1&&(this.bounds=
 t.docView.domBoundsAround(e,i,0))){let l=r||o?[]:Bc(t),a=new js(l,t.state);a.readRange(this.bounds.startDOM,this.bounds.
@@ -927,9 +927,9 @@ posFromDOM(l.anchorNode,l.anchorOffset),f=t.viewport;if((L.ios||L.chrome)&&t.sta
 f.to<t.state.doc.length)){let c=Math.min(a,h),u=Math.max(a,h),d=f.from-c,m=f.to-u;(d==0||d==1||c==0)&&(m==0||m==-1||u==t.
 state.doc.length)&&(a=0,h=t.state.doc.length)}this.newSel=S.single(h,a)}}};function da(n,t){let e,{newSel:i}=t,s=n.state.
 selection.main,r=n.inputState.lastKeyTime>Date.now()-100?n.inputState.lastKeyCode:-1;if(t.bounds){let{from:o,to:l}=t.bounds,
-a=s.from,h=null;(r===8||L.android&&t.text.length<l-o)&&(a=s.to,h="end");let f=pa(n.state.doc.sliceString(o,l,ai),t.text,
-a-o,h);f&&(L.chrome&&r==13&&f.toB==f.from+2&&t.text.slice(f.from,f.toB)==ai+ai&&f.toB--,e={from:o+f.from,to:o+f.toA,insert:V.
-of(t.text.slice(f.from,f.toB).split(ai))})}else i&&(!n.hasFocus&&n.state.facet(Zt)||i.main.eq(s))&&(i=null);if(!e&&!i)return!1;
+a=s.from,h=null;(r===8||L.android&&t.text.length<l-o)&&(a=s.to,h="end");let f=pa(n.state.doc.sliceString(o,l,hi),t.text,
+a-o,h);f&&(L.chrome&&r==13&&f.toB==f.from+2&&t.text.slice(f.from,f.toB)==hi+hi&&f.toB--,e={from:o+f.from,to:o+f.toA,insert:V.
+of(t.text.slice(f.from,f.toB).split(hi))})}else i&&(!n.hasFocus&&n.state.facet(Zt)||i.main.eq(s))&&(i=null);if(!e&&!i)return!1;
 if(!e&&t.typeOver&&!s.empty&&i&&i.main.empty?e={from:s.from,to:s.to,insert:n.state.doc.slice(s.from,s.to)}:(L.mac||L.android)&&
 e&&e.from==e.to&&e.from==s.head-1&&/^\. ?$/.test(e.insert.toString())&&n.contentDOM.getAttribute("autocorrect")=="off"?(i&&
 e.insert.length==2&&(i=S.single(i.main.anchor-1,i.main.head-1)),e={from:e.from,to:e.to,insert:V.of([e.insert.toString().
@@ -938,7 +938,7 @@ from,to:s.to,insert:n.state.doc.slice(s.from,e.from).append(e.insert).append(n.s
 e.from==e.to&&e.from==s.head&&e.insert.toString()==`
  `&&n.lineWrapping&&(i&&(i=S.single(i.main.anchor-1,i.main.head-1)),e={from:s.from,to:s.to,insert:V.of([" "])}),e)return pr(
 n,e,i,r);if(i&&!i.main.eq(s)){let o=!1,l="select";return n.inputState.lastSelectionTime>Date.now()-50&&(n.inputState.lastSelectionOrigin==
-"select"&&(o=!0),l=n.inputState.lastSelectionOrigin,l=="select.pointer"&&(i=ua(n.state.facet(Ai).map(a=>a(n)),i))),n.dispatch(
+"select"&&(o=!0),l=n.inputState.lastSelectionOrigin,l=="select.pointer"&&(i=ua(n.state.facet(Mi).map(a=>a(n)),i))),n.dispatch(
 {selection:i,scrollIntoView:o,userEvent:l}),!0}else return!1}function pr(n,t,e,i=-1){if(L.ios&&n.inputState.flushIOSKey(
 t))return!0;let s=n.state.selection.main;if(L.android&&(t.to==s.to&&(t.from==s.from||t.from==s.from-1&&n.state.sliceDoc(
 t.from,s.from)==" ")&&t.insert.length==1&&t.insert.lines==2&&qe(n.contentDOM,"Enter",13)||(t.from==s.from-1&&t.to==s.to&&
@@ -946,7 +946,7 @@ t.insert.length==0||i==8&&t.insert.length<t.to-t.from&&t.to>s.head)&&qe(n.conten
 s.to+1&&t.insert.length==0&&qe(n.contentDOM,"Delete",46)))return!0;let r=t.insert.toString();n.inputState.composing>=0&&
 n.inputState.composing++;let o,l=()=>o||(o=Oc(n,t,e));return n.state.facet(Ql).some(a=>a(n,t.from,t.to,r,l))||n.dispatch(
 l()),!0}function Oc(n,t,e){let i,s=n.state,r=s.selection.main,o=-1;if(t.from==t.to&&t.from<r.from||t.from>r.to){let a=t.
-from<r.from?-1:1,h=a<0?r.from:r.to,f=pi(s.facet(Ai).map(c=>c(n)),h,a);t.from==f&&(o=f)}if(o>-1)i={changes:t,selection:S.
+from<r.from?-1:1,h=a<0?r.from:r.to,f=mi(s.facet(Mi).map(c=>c(n)),h,a);t.from==f&&(o=f)}if(o>-1)i={changes:t,selection:S.
 cursor(t.from+t.insert.length,-1)};else if(t.from>=r.from&&t.to<=r.to&&t.to-t.from>=(r.to-r.from)/3&&(!e||e.main.empty&&
 e.main.from==t.from+t.insert.length)&&n.inputState.composing<0){let a=r.from<t.from?s.sliceDoc(r.from,t.from):"",h=r.to>
 t.to?s.sliceDoc(t.to,r.to):"";i=s.replaceSelection(n.state.toText(a+t.insert.sliceString(0,void 0,n.state.lineBreak)+h))}else{
@@ -963,7 +963,7 @@ r=0;for(;r<s&&n.charCodeAt(r)==t.charCodeAt(r);)r++;if(r==s&&n.length==t.length)
 0&&l>0&&n.charCodeAt(o-1)==t.charCodeAt(l-1);)o--,l--;if(i=="end"){let a=Math.max(0,r-Math.min(o,l));e-=o+a-r}if(o<r&&n.
 length<t.length){let a=e<=r&&e>=o?r-e:0;r-=a,l=r+(l-o),o=r}else if(l<r){let a=e<=r&&e>=l?r-e:0;r-=a,o=r+(o-l),l=r}return{
 from:r,toA:o,toB:l}}function Bc(n){let t=[];if(n.root.activeElement!=n.contentDOM)return t;let{anchorNode:e,anchorOffset:i,
-focusNode:s,focusOffset:r}=n.observer.selectionRange;return e&&(t.push(new An(e,i)),(s!=e||r!=i)&&t.push(new An(s,r))),t}
+focusNode:s,focusOffset:r}=n.observer.selectionRange;return e&&(t.push(new Mn(e,i)),(s!=e||r!=i)&&t.push(new Mn(s,r))),t}
 function Pc(n,t){if(n.length==0)return null;let e=n[0].pos,i=n.length==2?n[1].pos:e;return e>-1&&i>-1?S.single(e+t,i+t):
 null}var $s=class{setSelectionOrigin(t){this.lastSelectionOrigin=t,this.lastSelectionTime=Date.now()}constructor(t){this.
 view=t,this.lastKeyCode=0,this.lastKeyTime=0,this.lastTouchTime=0,this.lastFocusTime=0,this.lastScrollTop=0,this.lastScrollLeft=
@@ -995,17 +995,17 @@ s.plugin.domEventHandlers,o=s&&s.plugin.domEventObservers;if(r)for(let l in r){l
 a))}if(o)for(let l in o){let a=o[l];a&&e(l).observers.push(fl(i.value,a))}}for(let i in Bt)e(i).handlers.push(Bt[i]);for(let i in At)
 e(i).observers.push(At[i]);return t}var ma=[{key:"Backspace",keyCode:8,inputType:"deleteContentBackward"},{key:"Enter",keyCode:13,
 inputType:"insertParagraph"},{key:"Enter",keyCode:13,inputType:"insertLineBreak"},{key:"Delete",keyCode:46,inputType:"de\
-leteContentForward"}],Ic="dthko",ga=[16,17,18,20,91,92,224,225],hn=6;function fn(n){return Math.max(0,n)*.7+8}function Nc(n,t){
+leteContentForward"}],Ic="dthko",ga=[16,17,18,20,91,92,224,225],fn=6;function cn(n){return Math.max(0,n)*.7+8}function Nc(n,t){
 return Math.max(Math.abs(n.clientX-t.clientX),Math.abs(n.clientY-t.clientY))}var Us=class{constructor(t,e,i,s){this.view=
 t,this.startEvent=e,this.style=i,this.mustSelect=s,this.scrollSpeed={x:0,y:0},this.scrolling=-1,this.lastEvent=e,this.scrollParents=
-Xf(t.contentDOM),this.atoms=t.state.facet(Ai).map(o=>o(t));let r=t.contentDOM.ownerDocument;r.addEventListener("mousemov\
+Xf(t.contentDOM),this.atoms=t.state.facet(Mi).map(o=>o(t));let r=t.contentDOM.ownerDocument;r.addEventListener("mousemov\
 e",this.move=this.move.bind(this)),r.addEventListener("mouseup",this.up=this.up.bind(this)),this.extend=e.shiftKey,this.
 multiple=t.state.facet(U.allowMultipleSelections)&&Hc(t,e),this.dragging=Vc(t,e)&&ka(e)==1?null:!1}start(t){this.dragging===
 !1&&this.select(t)}move(t){if(t.buttons==0)return this.destroy();if(this.dragging||this.dragging==null&&Nc(this.startEvent,
 t)<10)return;this.select(this.lastEvent=t);let e=0,i=0,s=0,r=0,o=this.view.win.innerWidth,l=this.view.win.innerHeight;this.
 scrollParents.x&&({left:s,right:o}=this.scrollParents.x.getBoundingClientRect()),this.scrollParents.y&&({top:r,bottom:l}=
-this.scrollParents.y.getBoundingClientRect());let a=aa(this.view);t.clientX-a.left<=s+hn?e=-fn(s-t.clientX):t.clientX+a.
-right>=o-hn&&(e=fn(t.clientX-o)),t.clientY-a.top<=r+hn?i=-fn(r-t.clientY):t.clientY+a.bottom>=l-hn&&(i=fn(t.clientY-l)),
+this.scrollParents.y.getBoundingClientRect());let a=aa(this.view);t.clientX-a.left<=s+fn?e=-cn(s-t.clientX):t.clientX+a.
+right>=o-fn&&(e=cn(t.clientX-o)),t.clientY-a.top<=r+fn?i=-cn(r-t.clientY):t.clientY+a.bottom>=l-fn&&(i=cn(t.clientY-l)),
 this.setScrollSpeed(e,i)}up(t){this.dragging==null&&this.select(this.lastEvent),this.dragging||t.preventDefault(),this.destroy()}destroy(){
 this.setScrollSpeed(0,0);let t=this.view.contentDOM.ownerDocument;t.removeEventListener("mousemove",this.move),t.removeEventListener(
 "mouseup",this.up),this.view.inputState.mouseSelection=this.view.inputState.draggedContent=null}setScrollSpeed(t,e){this.
@@ -1017,14 +1017,14 @@ this.multiple));(this.mustSelect||!i.eq(e.state.selection,this.dragging===!1))&&
 select.pointer"}),this.mustSelect=!1}update(t){t.transactions.some(e=>e.isUserEvent("input.type"))?this.destroy():this.style.
 update(t)&&setTimeout(()=>this.select(this.lastEvent),20)}};function Hc(n,t){let e=n.state.facet(Gl);return e.length?e[0](
 t):L.mac?t.metaKey:t.ctrlKey}function Fc(n,t){let e=n.state.facet(Xl);return e.length?e[0](t):L.mac?!t.altKey:!t.ctrlKey}
-function Vc(n,t){let{main:e}=n.state.selection;if(e.empty)return!1;let i=gi(n.root);if(!i||i.rangeCount==0)return!0;let s=i.
+function Vc(n,t){let{main:e}=n.state.selection;if(e.empty)return!1;let i=bi(n.root);if(!i||i.rangeCount==0)return!0;let s=i.
 getRangeAt(0).getClientRects();for(let r=0;r<s.length;r++){let o=s[r];if(o.left<=t.clientX&&o.right>=t.clientX&&o.top<=t.
 clientY&&o.bottom>=t.clientY)return!0}return!1}function zc(n,t){if(!t.bubbles)return!0;if(t.defaultPrevented)return!1;for(let e=t.
 target,i;e!=n.contentDOM;e=e.parentNode)if(!e||e.nodeType==11||(i=K.get(e))&&i.ignoreEvent(t))return!1;return!0}var Bt=Object.
 create(null),At=Object.create(null),ba=L.ie&&L.ie_version<15||L.ios&&L.webkit_version<604;function Wc(n){let t=n.dom.parentNode;
 if(!t)return;let e=t.appendChild(document.createElement("textarea"));e.style.cssText="position: fixed; left: -10000px; t\
-op: 10px",e.focus(),setTimeout(()=>{n.focus(),e.remove(),ya(n,e.value)},50)}function On(n,t,e){for(let i of n.facet(t))e=
-i(e,n);return e}function ya(n,t){t=On(n.state,cr,t);let{state:e}=n,i,s=1,r=e.toText(t),o=r.lines==e.selection.ranges.length;
+op: 10px",e.focus(),setTimeout(()=>{n.focus(),e.remove(),ya(n,e.value)},50)}function Bn(n,t,e){for(let i of n.facet(t))e=
+i(e,n);return e}function ya(n,t){t=Bn(n.state,cr,t);let{state:e}=n,i,s=1,r=e.toText(t),o=r.lines==e.selection.ranges.length;
 if(_s!=null&&e.selection.ranges.every(a=>a.empty)&&_s==r.toString()){let a=-1;i=e.changeByRange(h=>{let f=e.doc.lineAt(h.
 from);if(f.from==a)return{range:h};a=f.from;let c=e.toText((o?r.line(s++).text:t)+e.lineBreak);return{changes:{from:f.from,
 insert:c},range:S.cursor(h.from+c.length)}})}else o?i=e.changeByRange(a=>{let h=r.line(s++);return{changes:{from:a.from,
@@ -1052,8 +1052,8 @@ n.ranges.length;e++){let{from:i,to:s}=n.ranges[e];if(i<=t&&s>=t)return S.create(
 e+1)),n.mainIndex==e?0:n.mainIndex-(n.mainIndex>e?1:0))}return null}Bt.dragstart=(n,t)=>{let{selection:{main:e}}=n.state;
 if(t.target.draggable){let s=n.docView.nearest(t.target);if(s&&s.isWidget){let r=s.posAtStart,o=r+s.length;(r>=e.to||o<=
 e.from)&&(e=S.range(r,o))}}let{inputState:i}=n;return i.mouseSelection&&(i.mouseSelection.dragging=!0),i.draggedContent=
-e,t.dataTransfer&&(t.dataTransfer.setData("Text",On(n.state,ur,n.state.sliceDoc(e.from,e.to))),t.dataTransfer.effectAllowed=
-"copyMove"),!1};Bt.dragend=n=>(n.inputState.draggedContent=null,!1);function bl(n,t,e,i){if(e=On(n.state,cr,e),!e)return;
+e,t.dataTransfer&&(t.dataTransfer.setData("Text",Bn(n.state,ur,n.state.sliceDoc(e.from,e.to))),t.dataTransfer.effectAllowed=
+"copyMove"),!1};Bt.dragend=n=>(n.inputState.draggedContent=null,!1);function bl(n,t,e,i){if(e=Bn(n.state,cr,e),!e)return;
 let s=n.posAtCoords({x:t.clientX,y:t.clientY},!1),{draggedContent:r}=n.inputState,o=i&&r&&Fc(n,t)?{from:r.from,to:r.to}:
 null,l={from:s,insert:e},a=n.state.changes(o?[o,l]:l);n.focus(),n.dispatch({changes:a,selection:{anchor:a.mapPos(s,-1),head:a.
 mapPos(s,1)},userEvent:o?"move.drop":"input.drop"}),n.inputState.draggedContent=null}Bt.drop=(n,t)=>{if(!t.dataTransfer)
@@ -1066,7 +1066,7 @@ function Uc(n,t){let e=n.dom.parentNode;if(!e)return;let i=e.appendChild(documen
 "position: fixed; left: -10000px; top: 10px",i.value=t,i.focus(),i.selectionEnd=t.length,i.selectionStart=0,setTimeout(()=>{
 i.remove(),n.focus()},50)}function _c(n){let t=[],e=[],i=!1;for(let s of n.selection.ranges)s.empty||(t.push(n.sliceDoc(
 s.from,s.to)),e.push(s));if(!t.length){let s=-1;for(let{from:r}of n.selection.ranges){let o=n.doc.lineAt(r);o.number>s&&
-(t.push(o.text),e.push({from:o.from,to:Math.min(n.doc.length,o.to+1)})),s=o.number}i=!0}return{text:On(n,ur,t.join(n.lineBreak)),
+(t.push(o.text),e.push({from:o.from,to:Math.min(n.doc.length,o.to+1)})),s=o.number}i=!0}return{text:Bn(n,ur,t.join(n.lineBreak)),
 ranges:e,linewise:i}}var _s=null;Bt.copy=Bt.cut=(n,t)=>{let{text:e,ranges:i,linewise:s}=_c(n.state);if(!e&&!s)return!1;_s=
 s?e:null,t.type=="cut"&&!n.state.readOnly&&n.dispatch({changes:i,scrollIntoView:!0,userEvent:"delete.cut"});let r=ba?null:
 t.clipboardData;return r?(r.clearData(),r.setData("text/plain",e),!0):(Uc(n,e),!1)};var wa=xt.define();function xa(n,t){
@@ -1105,22 +1105,22 @@ _content:this._content.type}get to(){return this.from+this.length}get bottom(){r
 return this._content instanceof oe?this._content.widget:null}get widgetLineBreaks(){return typeof this._content=="number"?
 this._content:0}join(t){let e=(Array.isArray(this._content)?this._content:[this]).concat(Array.isArray(t._content)?t._content:
 [t]);return new n(this.from,this.length+t.length,this.top,this.height+t.height,e)}},_=(function(n){return n[n.ByPos=0]="\
-ByPos",n[n.ByHeight=1]="ByHeight",n[n.ByPosNoHeight=2]="ByPosNoHeight",n})(_||(_={})),bn=.001,gt=class n{constructor(t,e,i=2){
+ByPos",n[n.ByHeight=1]="ByHeight",n[n.ByPosNoHeight=2]="ByPosNoHeight",n})(_||(_={})),yn=.001,gt=class n{constructor(t,e,i=2){
 this.length=t,this.height=e,this.flags=i}get outdated(){return(this.flags&2)>0}set outdated(t){this.flags=(t?2:0)|this.flags&
--3}setHeight(t){this.height!=t&&(Math.abs(this.height-t)>bn&&(Ke=!0),this.height=t)}replace(t,e,i){return n.of(i)}decomposeLeft(t,e){
+-3}setHeight(t){this.height!=t&&(Math.abs(this.height-t)>yn&&(Ke=!0),this.height=t)}replace(t,e,i){return n.of(i)}decomposeLeft(t,e){
 e.push(this)}decomposeRight(t,e){e.push(this)}applyChanges(t,e,i,s){let r=this,o=i.doc;for(let l=s.length-1;l>=0;l--){let{
 fromA:a,toA:h,fromB:f,toB:c}=s[l],u=r.lineAt(a,_.ByPosNoHeight,i.setDoc(e),0,0),d=u.to>=h?u:r.lineAt(h,_.ByPosNoHeight,i,
 0,0);for(c+=d.to-h,h=d.to;l>0&&u.from<=s[l-1].toA;)a=s[l-1].fromA,f=s[l-1].fromB,l--,a<u.from&&(u=r.lineAt(a,_.ByPosNoHeight,
-i,0,0));f+=u.from-a,a=u.from;let m=Js.build(i.setDoc(o),t,f,c);r=Mn(r,r.replace(a,h,m))}return r.updateHeight(i,0)}static empty(){
+i,0,0));f+=u.from-a,a=u.from;let m=Js.build(i.setDoc(o),t,f,c);r=Dn(r,r.replace(a,h,m))}return r.updateHeight(i,0)}static empty(){
 return new vt(0,0)}static of(t){if(t.length==1)return t[0];let e=0,i=t.length,s=0,r=0;for(;;)if(e==i)if(s>r*2){let l=t[e-
 1];l.break?t.splice(--e,1,l.left,null,l.right):t.splice(--e,1,l.left,l.right),i+=1+l.break,s-=l.size}else if(r>s*2){let l=t[i];
 l.break?t.splice(i,1,l.left,null,l.right):t.splice(i,1,l.left,l.right),i+=2+l.break,r-=l.size}else break;else if(s<r){let l=t[e++];
 l&&(s+=l.size)}else{let l=t[--i];l&&(r+=l.size)}let o=0;return t[e-1]==null?(o=1,e--):t[e]==null&&(o=1,i++),new Ys(n.of(
-t.slice(0,e)),o,n.of(t.slice(i)))}};function Mn(n,t){return n==t?n:(n.constructor!=t.constructor&&(Ke=!0),t)}gt.prototype.
-size=1;var Dn=class extends gt{constructor(t,e,i){super(t,e),this.deco=i}blockAt(t,e,i,s){return new Vt(s,this.length,i,
+t.slice(0,e)),o,n.of(t.slice(i)))}};function Dn(n,t){return n==t?n:(n.constructor!=t.constructor&&(Ke=!0),t)}gt.prototype.
+size=1;var Tn=class extends gt{constructor(t,e,i){super(t,e),this.deco=i}blockAt(t,e,i,s){return new Vt(s,this.length,i,
 this.height,this.deco||0)}lineAt(t,e,i,s,r){return this.blockAt(0,i,s,r)}forEachLine(t,e,i,s,r,o){t<=r+this.length&&e>=r&&
 o(this.blockAt(0,i,s,r))}updateHeight(t,e=0,i=!1,s){return s&&s.from<=e&&s.more&&this.setHeight(s.heights[s.index++]),this.
-outdated=!1,this}toString(){return`block(${this.length})`}},vt=class n extends Dn{constructor(t,e){super(t,e,null),this.
+outdated=!1,this}toString(){return`block(${this.length})`}},vt=class n extends Tn{constructor(t,e){super(t,e,null),this.
 collapsed=0,this.widgetHeight=0,this.breaks=0}blockAt(t,e,i,s){return new Vt(s,this.length,i,this.height,this.breaks)}replace(t,e,i){
 let s=i[0];return i.length==1&&(s instanceof n||s instanceof se&&s.flags&4)&&Math.abs(this.length-s.length)<10?(s instanceof
 se?s=new n(s.length,this.height):s.height=this.height,this.outdated||(s.outdated=!1),s):gt.of(i)}updateHeight(t,e=0,i=!1,s){
@@ -1143,9 +1143,9 @@ i.push(null,new n(s-1))}if(t>0){let r=i[0];r instanceof n?i[0]=new n(t+r.length)
 i)}decomposeLeft(t,e){e.push(new n(t-1),null)}decomposeRight(t,e){e.push(null,new n(this.length-t-1))}updateHeight(t,e=0,i=!1,s){
 let r=e+this.length;if(s&&s.from<=e+this.length&&s.more){let o=[],l=Math.max(e,s.from),a=-1;for(s.from>e&&o.push(new n(s.
 from-e-1).updateHeight(t,e));l<=r&&s.more;){let f=t.doc.lineAt(l).length;o.length&&o.push(null);let c=s.heights[s.index++];
-a==-1?a=c:Math.abs(c-a)>=bn&&(a=-2);let u=new vt(f,c);u.outdated=!1,o.push(u),l+=f+1}l<=r&&o.push(null,new n(r-l).updateHeight(
-t,l));let h=gt.of(o);return(a<0||Math.abs(h.height-this.height)>=bn||Math.abs(a-this.heightMetrics(t,e).perLine)>=bn)&&(Ke=
-!0),Mn(this,h)}else(i||this.outdated)&&(this.setHeight(t.heightForGap(e,e+this.length)),this.outdated=!1);return this}toString(){
+a==-1?a=c:Math.abs(c-a)>=yn&&(a=-2);let u=new vt(f,c);u.outdated=!1,o.push(u),l+=f+1}l<=r&&o.push(null,new n(r-l).updateHeight(
+t,l));let h=gt.of(o);return(a<0||Math.abs(h.height-this.height)>=yn||Math.abs(a-this.heightMetrics(t,e).perLine)>=yn)&&(Ke=
+!0),Dn(this,h)}else(i||this.outdated)&&(this.setHeight(t.heightForGap(e,e+this.length)),this.outdated=!1);return this}toString(){
 return`gap(${this.length})`}},Ys=class extends gt{constructor(t,e,i){super(t.length+e+i.length,t.height+i.height,e|(t.outdated||
 i.outdated?2:0)),this.left=t,this.right=i,this.size=t.size+i.size}get break(){return this.flags&1}blockAt(t,e,i,s){let r=i+
 this.left.height;return t<r?this.left.blockAt(t,e,i,s):this.right.blockAt(t,e,r,s+this.left.length+this.break)}lineAt(t,e,i,s,r){
@@ -1161,7 +1161,7 @@ let l=r.length;this.decomposeRight(e,r),xl(r,l)}return gt.of(r)}decomposeLeft(t,
 left.decomposeLeft(t,e);e.push(this.left),this.break&&(i++,t>=i&&e.push(null)),t>i&&this.right.decomposeLeft(t-i,e)}decomposeRight(t,e){
 let i=this.left.length,s=i+this.break;if(t>=s)return this.right.decomposeRight(t-s,e);t<i&&this.left.decomposeRight(t,e),
 this.break&&t<s&&e.push(null),e.push(this.right)}balanced(t,e){return t.size>2*e.size||e.size>2*t.size?gt.of(this.break?
-[t,null,e]:[t,e]):(this.left=Mn(this.left,t),this.right=Mn(this.right,e),this.setHeight(t.height+e.height),this.outdated=
+[t,null,e]:[t,e]):(this.left=Dn(this.left,t),this.right=Dn(this.right,e),this.setHeight(t.height+e.height),this.outdated=
 t.outdated||e.outdated,this.size=t.size+e.size,this.length=t.length+this.break+e.length,this)}updateHeight(t,e=0,i=!1,s){
 let{left:r,right:o}=this,l=e+r.length+this.break,a=null;return s&&s.from<=e+r.length&&s.more?a=r=r.updateHeight(t,e,i,s):
 r.updateHeight(t,e,i),s&&s.from<=l+o.length&&s.more?a=o=o.updateHeight(t,l,i,s):o.updateHeight(t,l,i),a?this.balanced(r,
@@ -1172,7 +1172,7 @@ lineEnd=-1,this.covering=null,this.writtenTo=t}get isCovered(){return this.cover
 covering}span(t,e){if(this.lineStart>-1){let i=Math.min(e,this.lineEnd),s=this.nodes[this.nodes.length-1];s instanceof vt?
 s.length+=i-this.pos:(i>this.pos||!this.isCovered)&&this.nodes.push(new vt(i-this.pos,-1)),this.writtenTo=i,e>i&&(this.nodes.
 push(null),this.writtenTo++,this.lineStart=-1)}this.pos=e}point(t,e,i){if(t<e||i.heightRelevant){let s=i.widget?i.widget.
-estimatedHeight:0,r=i.widget?i.widget.lineBreaks:0;s<0&&(s=this.oracle.lineHeight);let o=e-t;i.block?this.addBlock(new Dn(
+estimatedHeight:0,r=i.widget?i.widget.lineBreaks:0;s<0&&(s=this.oracle.lineHeight);let o=e-t;i.block?this.addBlock(new Tn(
 o,s,i)):(o||r||s>=Xc)&&this.addLineDeco(s,r,o)}else e>t&&this.span(t,e);this.lineEnd>-1&&this.lineEnd<this.pos&&(this.lineEnd=
 this.oracle.doc.lineAt(this.pos).to)}enterLine(){if(this.lineStart>-1)return;let{from:t,to:e}=this.oracle.doc.lineAt(this.
 pos);this.lineStart=t,this.lineEnd=e,this.writtenTo<t&&((this.writtenTo<t-1||this.nodes[this.nodes.length-1]==null)&&this.
@@ -1187,7 +1187,7 @@ isCovered?this.nodes.push(new vt(0,-1)):(this.writtenTo<this.pos||e==null)&&this
 this.pos));let i=t;for(let s of this.nodes)s instanceof vt&&s.updateHeight(this.oracle,i),i+=s?s.length:1;return this.nodes}static build(t,e,i,s){
 let r=new n(i,t);return Q.spans(e,i,s,r,0),r.finish(i)}};function Yc(n,t,e){let i=new Qs;return Q.compare(n,t,e,i,0),i.changes}
 var Qs=class{constructor(){this.changes=[]}compareRange(){}comparePoint(t,e,i,s){(t<e||i&&i.heightRelevant||s&&s.heightRelevant)&&
-gn(t,e,this.changes,5)}};function Jc(n,t){let e=n.getBoundingClientRect(),i=n.ownerDocument,s=i.defaultView||window,r=Math.
+bn(t,e,this.changes,5)}};function Jc(n,t){let e=n.getBoundingClientRect(),i=n.ownerDocument,s=i.defaultView||window,r=Math.
 max(0,e.left),o=Math.min(s.innerWidth,e.right),l=Math.max(0,e.top),a=Math.min(s.innerHeight,e.bottom);for(let h=n.parentNode;h&&
 h!=i.body;)if(h.nodeType==1){let f=h,c=window.getComputedStyle(f);if((f.scrollHeight>f.clientHeight||f.scrollWidth>f.clientWidth)&&
 c.overflow!="visible"){let u=f.getBoundingClientRect();r=Math.max(r,u.left),o=Math.min(o,u.right),l=Math.max(l,u.top),a=
@@ -1195,18 +1195,18 @@ Math.min(h==n.parentNode?s.innerHeight:a,u.bottom)}h=c.position=="absolute"||c.p
 nodeType==11)h=h.host;else break;return{left:r-e.left,right:Math.max(r,o)-e.left,top:l-(e.top+t),bottom:Math.max(l,a)-(e.
 top+t)}}function Qc(n){let t=n.getBoundingClientRect(),e=n.ownerDocument.defaultView||window;return t.left<e.innerWidth&&
 t.right>0&&t.top<e.innerHeight&&t.bottom>0}function Zc(n,t){let e=n.getBoundingClientRect();return{left:0,right:e.right-
-e.left,top:t,bottom:e.bottom-(e.top+t)}}var mi=class{constructor(t,e,i,s){this.from=t,this.to=e,this.size=i,this.displaySize=
+e.left,top:t,bottom:e.bottom-(e.top+t)}}var gi=class{constructor(t,e,i,s){this.from=t,this.to=e,this.size=i,this.displaySize=
 s}static same(t,e){if(t.length!=e.length)return!1;for(let i=0;i<t.length;i++){let s=t[i],r=e[i];if(s.from!=r.from||s.to!=
 r.to||s.size!=r.size)return!1}return!0}draw(t,e){return F.replace({widget:new Zs(this.displaySize*(e?t.scaleY:t.scaleX),
 e)}).range(this.from,this.to)}},Zs=class extends Ct{constructor(t,e){super(),this.size=t,this.vertical=e}eq(t){return t.
 size==this.size&&t.vertical==this.vertical}toDOM(){let t=document.createElement("div");return this.vertical?t.style.height=
 this.size+"px":(t.style.width=this.size+"px",t.style.height="2px",t.style.display="inline-block"),t}get estimatedHeight(){
-return this.vertical?this.size:-1}},Tn=class{constructor(t){this.state=t,this.pixelViewport={left:0,right:window.innerWidth,
+return this.vertical?this.size:-1}},Ln=class{constructor(t){this.state=t,this.pixelViewport={left:0,right:window.innerWidth,
 top:0,bottom:0},this.inView=!0,this.paddingTop=0,this.paddingBottom=0,this.contentDOMWidth=0,this.contentDOMHeight=0,this.
 editorHeight=0,this.editorWidth=0,this.scrollTop=0,this.scrolledToBottom=!1,this.scaleX=1,this.scaleY=1,this.scrollAnchorPos=
 0,this.scrollAnchorHeight=-1,this.scaler=Sl,this.scrollTarget=null,this.printing=!1,this.mustMeasureContent=!0,this.defaultTextDirection=
 Y.LTR,this.visibleRanges=[],this.mustEnforceCursorAssoc=!1;let e=t.facet(dr).some(i=>typeof i!="function"&&i.class=="cm-\
-lineWrapping");this.heightOracle=new Gs(e),this.stateDeco=t.facet(xi).filter(i=>typeof i!="function"),this.heightMap=gt.
+lineWrapping");this.heightOracle=new Gs(e),this.stateDeco=t.facet(Si).filter(i=>typeof i!="function"),this.heightMap=gt.
 empty().applyChanges(this.stateDeco,V.empty,this.heightOracle.setDoc(t.doc),[new Wt(0,0,0,t.doc.length)]);for(let i=0;i<
 2&&(this.viewport=this.getViewport(0,null),!!this.updateForViewport());i++);this.updateViewportLines(),this.lineGaps=this.
 ensureLineGaps([]),this.lineGapDeco=F.set(this.lineGaps.map(i=>i.draw(this,!1))),this.computeVisibleRanges()}updateForViewport(){
@@ -1214,8 +1214,8 @@ let t=[this.viewport],{main:e}=this.state.selection;for(let i=0;i<=1;i++){let s=
 r&&s<=o)){let{from:r,to:o}=this.lineBlockAt(s);t.push(new We(r,o))}}return this.viewports=t.sort((i,s)=>i.from-s.from),this.
 updateScaler()}updateScaler(){let t=this.scaler;return this.scaler=this.heightMap.height<=7e6?Sl:new tr(this.heightOracle,
 this.heightMap,this.viewports),t.eq(this.scaler)?0:2}updateViewportLines(){this.viewportLines=[],this.heightMap.forEachLine(
-this.viewport.from,this.viewport.to,this.heightOracle.setDoc(this.state.doc),0,0,t=>{this.viewportLines.push(hi(t,this.scaler))})}update(t,e=null){
-this.state=t.state;let i=this.stateDeco;this.stateDeco=this.state.facet(xi).filter(f=>typeof f!="function");let s=t.changedRanges,
+this.viewport.from,this.viewport.to,this.heightOracle.setDoc(this.state.doc),0,0,t=>{this.viewportLines.push(fi(t,this.scaler))})}update(t,e=null){
+this.state=t.state;let i=this.stateDeco;this.stateDeco=this.state.facet(Si).filter(f=>typeof f!="function");let s=t.changedRanges,
 r=Wt.extendWithRanges(s,Yc(i,this.stateDeco,t?t.changes:at.empty(this.state.doc.length))),o=this.heightMap.height,l=this.
 scrolledToBottom?null:this.scrollAnchorAt(this.scrollTop);wl(),this.heightMap=this.heightMap.applyChanges(this.stateDeco,
 t.startState.doc,this.heightOracle.setDoc(this.state.doc),r),(this.heightMap.height!=o||Ke)&&(t.flags|=2),l?(this.scrollAnchorPos=
@@ -1258,37 +1258,37 @@ heightMap.lineAt(i,_.ByPos,this.heightOracle,0,0).from,this.heightMap.lineAt(s,_
 from:t,to:e},i=0){if(!this.inView)return!0;let{top:s}=this.heightMap.lineAt(t,_.ByPos,this.heightOracle,0,0),{bottom:r}=this.
 heightMap.lineAt(e,_.ByPos,this.heightOracle,0,0),{visibleTop:o,visibleBottom:l}=this;return(t==0||s<=o-Math.max(10,Math.
 min(-i,250)))&&(e==this.state.doc.length||r>=l+Math.max(10,Math.min(i,250)))&&s>o-2*1e3&&r<l+2*1e3}mapLineGaps(t,e){if(!t.
-length||e.empty)return t;let i=[];for(let s of t)e.touchesRange(s.from,s.to)||i.push(new mi(e.mapPos(s.from),e.mapPos(s.
+length||e.empty)return t;let i=[];for(let s of t)e.touchesRange(s.from,s.to)||i.push(new gi(e.mapPos(s.from),e.mapPos(s.
 to),s.size,s.displaySize));return i}ensureLineGaps(t,e){let i=this.heightOracle.lineWrapping,s=i?1e4:2e3,r=s>>1,o=s<<1;if(this.
 defaultTextDirection!=Y.LTR&&!i)return[];let l=[],a=(f,c,u,d)=>{if(c-f<r)return;let m=this.state.selection.main,b=[m.from];
 m.empty||b.push(m.to);for(let w of b)if(w>f&&w<c){a(f,w-10,u,d),a(w+10,c,u,d);return}let k=eu(t,w=>w.from>=u.from&&w.to<=
 u.to&&Math.abs(w.from-f)<r&&Math.abs(w.to-c)<r&&!b.some(A=>w.from<A&&w.to>A));if(!k){if(c<u.to&&e&&i&&e.visibleRanges.some(
 D=>D.from<=c&&D.to>=c)){let D=e.moveToLineBoundary(S.cursor(c),!1,!0).head;D>f&&(c=D)}let w=this.gapSize(u,f,c,d),A=i||w<
-2e6?w:2e6;k=new mi(f,c,w,A)}l.push(k)},h=f=>{if(f.length<o||f.type!=mt.Text)return;let c=tu(f.from,f.to,this.stateDeco);
+2e6?w:2e6;k=new gi(f,c,w,A)}l.push(k)},h=f=>{if(f.length<o||f.type!=mt.Text)return;let c=tu(f.from,f.to,this.stateDeco);
 if(c.total<o)return;let u=this.scrollTarget?this.scrollTarget.range.head:null,d,m;if(i){let b=s/this.heightOracle.lineLength*
-this.heightOracle.lineHeight,k,w;if(u!=null){let A=un(c,u),D=((this.visibleBottom-this.visibleTop)/2+b)/f.height;k=A-D,w=
-A+D}else k=(this.visibleTop-f.top-b)/f.height,w=(this.visibleBottom-f.top+b)/f.height;d=cn(c,k),m=cn(c,w)}else{let b=c.total*
+this.heightOracle.lineHeight,k,w;if(u!=null){let A=dn(c,u),D=((this.visibleBottom-this.visibleTop)/2+b)/f.height;k=A-D,w=
+A+D}else k=(this.visibleTop-f.top-b)/f.height,w=(this.visibleBottom-f.top+b)/f.height;d=un(c,k),m=un(c,w)}else{let b=c.total*
 this.heightOracle.charWidth,k=s*this.heightOracle.charWidth,w=0;if(b>2e6)for(let g of t)g.from>=f.from&&g.from<f.to&&g.size!=
 g.displaySize&&g.from*this.heightOracle.charWidth+w<this.pixelViewport.left&&(w=g.size-g.displaySize);let A=this.pixelViewport.
-left+w,D=this.pixelViewport.right+w,E,p;if(u!=null){let g=un(c,u),y=((D-A)/2+k)/b;E=g-y,p=g+y}else E=(A-k)/b,p=(D+k)/b;d=
-cn(c,E),m=cn(c,p)}d>f.from&&a(f.from,d,f,c),m<f.to&&a(m,f.to,f,c)};for(let f of this.viewportLines)Array.isArray(f.type)?
-f.type.forEach(h):h(f);return l}gapSize(t,e,i,s){let r=un(s,i)-un(s,e);return this.heightOracle.lineWrapping?t.height*r:
-s.total*this.heightOracle.charWidth*r}updateLineGaps(t){mi.same(t,this.lineGaps)||(this.lineGaps=t,this.lineGapDeco=F.set(
+left+w,D=this.pixelViewport.right+w,E,p;if(u!=null){let g=dn(c,u),y=((D-A)/2+k)/b;E=g-y,p=g+y}else E=(A-k)/b,p=(D+k)/b;d=
+un(c,E),m=un(c,p)}d>f.from&&a(f.from,d,f,c),m<f.to&&a(m,f.to,f,c)};for(let f of this.viewportLines)Array.isArray(f.type)?
+f.type.forEach(h):h(f);return l}gapSize(t,e,i,s){let r=dn(s,i)-dn(s,e);return this.heightOracle.lineWrapping?t.height*r:
+s.total*this.heightOracle.charWidth*r}updateLineGaps(t){gi.same(t,this.lineGaps)||(this.lineGaps=t,this.lineGapDeco=F.set(
 t.map(e=>e.draw(this,this.heightOracle.lineWrapping))))}computeVisibleRanges(t){let e=this.stateDeco;this.lineGaps.length&&
 (e=e.concat(this.lineGapDeco));let i=[];Q.spans(e,this.viewport.from,this.viewport.to,{span(r,o){i.push({from:r,to:o})},
 point(){}},20);let s=0;if(i.length!=this.visibleRanges.length)s=12;else for(let r=0;r<i.length&&!(s&8);r++){let o=this.visibleRanges[r],
 l=i[r];(o.from!=l.from||o.to!=l.to)&&(s|=4,t&&t.mapPos(o.from,-1)==l.from&&t.mapPos(o.to,1)==l.to||(s|=8))}return this.visibleRanges=
-i,s}lineBlockAt(t){return t>=this.viewport.from&&t<=this.viewport.to&&this.viewportLines.find(e=>e.from<=t&&e.to>=t)||hi(
+i,s}lineBlockAt(t){return t>=this.viewport.from&&t<=this.viewport.to&&this.viewportLines.find(e=>e.from<=t&&e.to>=t)||fi(
 this.heightMap.lineAt(t,_.ByPos,this.heightOracle,0,0),this.scaler)}lineBlockAtHeight(t){return t>=this.viewportLines[0].
-top&&t<=this.viewportLines[this.viewportLines.length-1].bottom&&this.viewportLines.find(e=>e.top<=t&&e.bottom>=t)||hi(this.
+top&&t<=this.viewportLines[this.viewportLines.length-1].bottom&&this.viewportLines.find(e=>e.top<=t&&e.bottom>=t)||fi(this.
 heightMap.lineAt(this.scaler.fromDOM(t),_.ByHeight,this.heightOracle,0,0),this.scaler)}scrollAnchorAt(t){let e=this.lineBlockAtHeight(
-t+8);return e.from>=this.viewport.from||this.viewportLines[0].top-t>200?e:this.viewportLines[0]}elementAtHeight(t){return hi(
+t+8);return e.from>=this.viewport.from||this.viewportLines[0].top-t>200?e:this.viewportLines[0]}elementAtHeight(t){return fi(
 this.heightMap.blockAt(this.scaler.fromDOM(t),this.heightOracle,0,0),this.scaler)}get docHeight(){return this.scaler.toDOM(
 this.heightMap.height)}get contentHeight(){return this.docHeight+this.paddingTop+this.paddingBottom}},We=class{constructor(t,e){
 this.from=t,this.to=e}};function tu(n,t,e){let i=[],s=n,r=0;return Q.spans(e,n,t,{span(){},point(o,l){o>s&&(i.push({from:s,
-to:o}),r+=o-s),s=l}},20),s<t&&(i.push({from:s,to:t}),r+=t-s),{total:r,ranges:i}}function cn({total:n,ranges:t},e){if(e<=
+to:o}),r+=o-s),s=l}},20),s<t&&(i.push({from:s,to:t}),r+=t-s),{total:r,ranges:i}}function un({total:n,ranges:t},e){if(e<=
 0)return t[0].from;if(e>=1)return t[t.length-1].to;let i=Math.floor(n*e);for(let s=0;;s++){let{from:r,to:o}=t[s],l=o-r;if(i<=
-l)return r+i;i-=l}}function un(n,t){let e=0;for(let{from:i,to:s}of n.ranges){if(t<=s){e+=t-i;break}e+=s-i}return e/n.total}
+l)return r+i;i-=l}}function dn(n,t){let e=0;for(let{from:i,to:s}of n.ranges){if(t<=s){e+=t-i;break}e+=s-i}return e/n.total}
 function eu(n,t){for(let e of n)if(t(e))return e}var Sl={toDOM(n){return n},fromDOM(n){return n},scale:1,eq(n){return n==
 this}},tr=class n{constructor(t,e,i){let s=0,r=0,o=0;this.viewports=i.map(({from:l,to:a})=>{let h=e.lineAt(l,_.ByPos,t,0,
 0).top,f=e.lineAt(a,_.ByPos,t,0,0).bottom;return s+=f-h,{from:l,to:a,top:h,bottom:f,domTop:0,domBottom:0}}),this.scale=(7e6-
@@ -1297,9 +1297,9 @@ bottom}toDOM(t){for(let e=0,i=0,s=0;;e++){let r=e<this.viewports.length?this.vie
 i)*this.scale;if(t<=r.bottom)return r.domTop+(t-r.top);i=r.bottom,s=r.domBottom}}fromDOM(t){for(let e=0,i=0,s=0;;e++){let r=e<
 this.viewports.length?this.viewports[e]:null;if(!r||t<r.domTop)return i+(t-s)/this.scale;if(t<=r.domBottom)return r.top+
 (t-r.domTop);i=r.bottom,s=r.domBottom}}eq(t){return t instanceof n?this.scale==t.scale&&this.viewports.length==t.viewports.
-length&&this.viewports.every((e,i)=>e.from==t.viewports[i].from&&e.to==t.viewports[i].to):!1}};function hi(n,t){if(t.scale==
+length&&this.viewports.every((e,i)=>e.from==t.viewports[i].from&&e.to==t.viewports[i].to):!1}};function fi(n,t){if(t.scale==
 1)return n;let e=t.toDOM(n.top),i=t.toDOM(n.bottom);return new Vt(n.from,n.length,e,i-e,Array.isArray(n._content)?n._content.
-map(s=>hi(s,t)):n._content)}var dn=R.define({combine:n=>n.join(" ")}),er=R.define({combine:n=>n.indexOf(!0)>-1}),ir=St.newName(),
+map(s=>fi(s,t)):n._content)}var pn=R.define({combine:n=>n.join(" ")}),er=R.define({combine:n=>n.indexOf(!0)>-1}),ir=St.newName(),
 va=St.newName(),Ca=St.newName(),Aa={"&light":"."+va,"&dark":"."+Ca};function nr(n,t,e){return new St(t,{finish(i){return/&/.
 test(i)?i.replace(/&\w*/,s=>{if(s=="&")return n;if(!e||!e[s])throw new RangeError(`Unsupported selector: ${s}`);return e[s]}):
 n+" "+i}})}var iu=nr("."+ir,{"&":{position:"relative !important",boxSizing:"border-box","&.cm-focused":{outline:"1px dot\
@@ -1368,12 +1368,12 @@ t)}onResize(){this.resizeTimeout<0&&(this.resizeTimeout=setTimeout(()=>{this.res
 ()=>{this.view.viewState.printing=!1,this.view.requestMeasure()},500))}updateGaps(t){if(this.gapIntersection&&(t.length!=
 this.gaps.length||this.gaps.some((e,i)=>e!=t[i]))){this.gapIntersection.disconnect();for(let e of t)this.gapIntersection.
 observe(e);this.gaps=t}}onSelectionChange(t){let e=this.selectionChanged;if(!this.readSelectionRange()||this.delayedAndroidKey)
-return;let{view:i}=this,s=this.selectionRange;if(i.state.facet(Zt)?i.root.activeElement!=this.dom:!mn(this.dom,s))return;
+return;let{view:i}=this,s=this.selectionRange;if(i.state.facet(Zt)?i.root.activeElement!=this.dom:!gn(this.dom,s))return;
 let r=s.anchorNode&&i.docView.nearest(s.anchorNode);if(r&&r.ignoreEvent(t)){e||(this.selectionChanged=!1);return}(L.ie&&
-L.ie_version<=11||L.android&&L.chrome)&&!i.state.selection.main.empty&&s.focusNode&&fi(s.focusNode,s.focusOffset,s.anchorNode,
-s.anchorOffset)?this.flushSoon():this.flush(!1)}readSelectionRange(){let{view:t}=this,e=gi(t.root);if(!e)return!1;let i=L.
+L.ie_version<=11||L.android&&L.chrome)&&!i.state.selection.main.empty&&s.focusNode&&ci(s.focusNode,s.focusOffset,s.anchorNode,
+s.anchorOffset)?this.flushSoon():this.flush(!1)}readSelectionRange(){let{view:t}=this,e=bi(t.root);if(!e)return!1;let i=L.
 safari&&t.root.nodeType==11&&t.root.activeElement==this.dom&&su(this.view,e)||e;if(!i||this.selectionRange.eq(i))return!1;
-let s=mn(this.dom,i);return s&&!this.selectionChanged&&t.inputState.lastFocusTime>Date.now()-200&&t.inputState.lastTouchTime<
+let s=gn(this.dom,i);return s&&!this.selectionChanged&&t.inputState.lastFocusTime>Date.now()-200&&t.inputState.lastTouchTime<
 Date.now()-300&&Jf(this.dom,i)?(this.view.inputState.lastFocusTime=0,t.docView.updateSelection(),!1):(this.selectionRange.
 setRange(i),s&&(this.selectionChanged=!0),!0)}setSelectionRange(t,e){this.selectionRange.set(t.node,t.offset,e.node,e.offset),
 this.selectionChanged=!1}clearSelectionRange(){this.selectionRange.set(null,0,null,0)}listenForScroll(){this.parentCheck=
@@ -1395,7 +1395,7 @@ this.delayedFlush>=0&&(this.view.win.cancelAnimationFrame(this.delayedFlush),thi
 for(let t of this.observer.takeRecords())this.queue.push(t);return this.queue}processRecords(){let t=this.pendingRecords();
 t.length&&(this.queue=[]);let e=-1,i=-1,s=!1;for(let r of t){let o=this.readMutation(r);o&&(o.typeOver&&(s=!0),e==-1?{from:e,
 to:i}=o:(e=Math.min(o.from,e),i=Math.max(o.to,i)))}return{from:e,to:i,typeOver:s}}readChange(){let{from:t,to:e,typeOver:i}=this.
-processRecords(),s=this.selectionChanged&&mn(this.dom,this.selectionRange);if(t<0&&!s)return null;t>-1&&(this.lastChange=
+processRecords(),s=this.selectionChanged&&gn(this.dom,this.selectionRange);if(t<0&&!s)return null;t>-1&&(this.lastChange=
 Date.now()),this.view.inputState.lastFocusTime=0,this.selectionChanged=!1;let r=new Ks(this.view,t,e,i);return this.view.
 docView.domChanged={newSel:r.newSel?r.newSel.main:null},r}flush(t=!0){if(this.delayedFlush>=0||this.delayedAndroidKey)return!1;
 t&&this.readSelectionRange();let e=this.readChange();if(!e)return this.view.requestMeasure(),!1;let i=this.view.state,s=da(
@@ -1419,7 +1419,7 @@ this.win),clearTimeout(this.parentCheck),clearTimeout(this.resizeTimeout),this.w
 this.win.cancelAnimationFrame(this.flushingAndroidKey),this.editContext&&(this.view.contentDOM.editContext=null,this.editContext.
 destroy())}};function vl(n,t,e){for(;t;){let i=K.get(t);if(i&&i.parent==n)return i;let s=t.parentNode;t=s!=n.dom?s:e>0?t.
 nextSibling:t.previousSibling}return null}function Cl(n,t){let e=t.startContainer,i=t.startOffset,s=t.endContainer,r=t.endOffset,
-o=n.docView.domAtPos(n.state.selection.main.anchor);return fi(o.node,o.offset,s,r)&&([e,i,s,r]=[s,r,e,i]),{anchorNode:e,
+o=n.docView.domAtPos(n.state.selection.main.anchor);return ci(o.node,o.offset,s,r)&&([e,i,s,r]=[s,r,e,i]),{anchorNode:e,
 anchorOffset:i,focusNode:s,focusOffset:r}}function su(n,t){if(t.getComposedRanges){let s=t.getComposedRanges(n.root)[0];
 if(s)return Cl(n,s)}let e=null;function i(s){s.preventDefault(),s.stopImmediatePropagation(),e=s.getTargetRanges()[0]}return n.
 contentDOM.addEventListener("beforeinput",i,!0),n.dom.ownerDocument.execCommand("indent"),n.contentDOM.removeEventListener(
@@ -1448,7 +1448,7 @@ range(a,h))}}}t.dispatch({effects:na.of(F.set(s))})},this.handlers.compositionst
 composing=0,t.inputState.compositionFirstChange=!0)},this.handlers.compositionend=()=>{if(t.inputState.composing=-1,t.inputState.
 compositionFirstChange=null,this.composing){let{drifted:i}=this.composing;this.composing=null,i&&this.reset(t.state)}};for(let i in this.
 handlers)e.addEventListener(i,this.handlers[i]);this.measureReq={read:i=>{this.editContext.updateControlBounds(i.contentDOM.
-getBoundingClientRect());let s=gi(i.root);s&&s.rangeCount&&this.editContext.updateSelectionBounds(s.getRangeAt(0).getBoundingClientRect())}}}applyEdits(t){
+getBoundingClientRect());let s=bi(i.root);s&&s.rangeCount&&this.editContext.updateSelectionBounds(s.getRangeAt(0).getBoundingClientRect())}}}applyEdits(t){
 let e=0,i=!1,s=this.pendingContextChange;return t.changes.iterChanges((r,o,l,a,h)=>{if(i)return;let f=h.length-(o-r);if(s&&
 o>=s.to)if(s.from==r&&s.to==o&&s.insert.eq(h)){s=this.pendingContextChange=null,e+=f,this.to+=f;return}else s=null,this.
 revertPending(t.state);if(r+=e,o+=e,o<=this.from)this.from+=f,this.to+=f;else if(r<this.to){if(r<this.from||o>this.to||this.
@@ -1478,10 +1478,10 @@ document.createElement("div"),this.scrollDOM=document.createElement("div"),this.
 className="cm-announced",this.announceDOM.setAttribute("aria-live","polite"),this.dom=document.createElement("div"),this.
 dom.appendChild(this.announceDOM),this.dom.appendChild(this.scrollDOM),t.parent&&t.parent.appendChild(this.dom);let{dispatch:i}=t;
 this.dispatchTransactions=t.dispatchTransactions||i&&(s=>s.forEach(r=>i(r,this)))||(s=>this.update(s)),this.dispatch=this.
-dispatch.bind(this),this._root=t.root||Yf(t.parent)||document,this.viewState=new Tn(t.state||U.create(t)),t.scrollTo&&t.
-scrollTo.is(an)&&(this.viewState.scrollTarget=t.scrollTo.value.clip(this.viewState.state)),this.plugins=this.state.facet(
-ze).map(s=>new di(s));for(let s of this.plugins)s.update(this);this.observer=new sr(this),this.inputState=new $s(this),this.
-inputState.ensureHandlers(this.plugins),this.docView=new Cn(this),this.mountStyles(),this.updateAttrs(),this.updateState=
+dispatch.bind(this),this._root=t.root||Yf(t.parent)||document,this.viewState=new Ln(t.state||U.create(t)),t.scrollTo&&t.
+scrollTo.is(hn)&&(this.viewState.scrollTarget=t.scrollTo.value.clip(this.viewState.state)),this.plugins=this.state.facet(
+ze).map(s=>new pi(s));for(let s of this.plugins)s.update(this);this.observer=new sr(this),this.inputState=new $s(this),this.
+inputState.ensureHandlers(this.plugins),this.docView=new An(this),this.mountStyles(),this.updateAttrs(),this.updateState=
 0,this.requestMeasure(),!((e=document.fonts)===null||e===void 0)&&e.ready&&document.fonts.ready.then(()=>this.requestMeasure())}dispatch(...t){
 let e=t.length==1&&t[0]instanceof X?t:t.length==1&&Array.isArray(t[0])?t[0]:[this.state.update(...t)];this.dispatchTransactions(
 e,this)}update(t){if(this.updateState!=0)throw new Error("Calls to EditorView.update are not allowed while an update is \
@@ -1491,21 +1491,21 @@ return}let o=this.hasFocus,l=0,a=null;t.some(u=>u.annotation(wa))?(this.inputSta
 notifiedFocused&&(this.inputState.notifiedFocused=o,a=xa(r,o),a||(l=1));let h=this.observer.delayedAndroidKey,f=null;if(h?
 (this.observer.clearDelayedAndroidKey(),f=this.observer.readChange(),(f&&!this.state.doc.eq(r.doc)||!this.state.selection.
 eq(r.selection))&&(f=null)):this.observer.clear(),r.facet(U.phrases)!=this.state.facet(U.phrases))return this.setState(r);
-s=vn.create(this,r,t),s.flags|=l;let c=this.viewState.scrollTarget;try{this.updateState=2;for(let u of t){if(c&&(c=c.map(
-u.changes)),u.scrollIntoView){let{main:d}=u.state.selection;c=new ui(d.empty?d:S.cursor(d.head,d.head>d.anchor?-1:1))}for(let d of u.
-effects)d.is(an)&&(c=d.value.clip(this.state))}this.viewState.update(s,c),this.bidiCache=Ln.update(this.bidiCache,s.changes),
-s.empty||(this.updatePlugins(s),this.inputState.update(s)),e=this.docView.update(s),this.state.facet(li)!=this.styleModules&&
+s=Cn.create(this,r,t),s.flags|=l;let c=this.viewState.scrollTarget;try{this.updateState=2;for(let u of t){if(c&&(c=c.map(
+u.changes)),u.scrollIntoView){let{main:d}=u.state.selection;c=new di(d.empty?d:S.cursor(d.head,d.head>d.anchor?-1:1))}for(let d of u.
+effects)d.is(hn)&&(c=d.value.clip(this.state))}this.viewState.update(s,c),this.bidiCache=En.update(this.bidiCache,s.changes),
+s.empty||(this.updatePlugins(s),this.inputState.update(s)),e=this.docView.update(s),this.state.facet(ai)!=this.styleModules&&
 this.mountStyles(),i=this.updateAttrs(),this.showAnnouncements(t),this.docView.updateSelection(e,t.some(u=>u.isUserEvent(
-"select.pointer")))}finally{this.updateState=0}if(s.startState.facet(dn)!=s.state.facet(dn)&&(this.viewState.mustMeasureContent=
+"select.pointer")))}finally{this.updateState=0}if(s.startState.facet(pn)!=s.state.facet(pn)&&(this.viewState.mustMeasureContent=
 !0),(e||i||c||this.viewState.mustEnforceCursorAssoc||this.viewState.mustMeasureContent)&&this.requestMeasure(),e&&this.docViewUpdate(),
 !s.empty)for(let u of this.state.facet(zs))try{u(s)}catch(d){Ot(this.state,d,"update listener")}(a||f)&&Promise.resolve().
 then(()=>{a&&this.state==a.startState&&this.dispatch(a),f&&!da(this,f)&&h.force&&qe(this.contentDOM,h.key,h.keyCode)})}setState(t){
 if(this.updateState!=0)throw new Error("Calls to EditorView.setState are not allowed while an update is in progress");if(this.
 destroyed){this.viewState.state=t;return}this.updateState=2;let e=this.hasFocus;try{for(let i of this.plugins)i.destroy(
-this);this.viewState=new Tn(t),this.plugins=t.facet(ze).map(i=>new di(i)),this.pluginMap.clear();for(let i of this.plugins)
-i.update(this);this.docView.destroy(),this.docView=new Cn(this),this.inputState.ensureHandlers(this.plugins),this.mountStyles(),
+this);this.viewState=new Ln(t),this.plugins=t.facet(ze).map(i=>new pi(i)),this.pluginMap.clear();for(let i of this.plugins)
+i.update(this);this.docView.destroy(),this.docView=new An(this),this.inputState.ensureHandlers(this.plugins),this.mountStyles(),
 this.updateAttrs(),this.bidiCache=[]}finally{this.updateState=0}e&&this.focus(),this.requestMeasure()}updatePlugins(t){let e=t.
-startState.facet(ze),i=t.state.facet(ze);if(e!=i){let s=[];for(let r of i){let o=e.indexOf(r);if(o<0)s.push(new di(r));else{
+startState.facet(ze),i=t.state.facet(ze);if(e!=i){let s=[];for(let r of i){let o=e.indexOf(r);if(o<0)s.push(new pi(r));else{
 let l=this.plugins[o];l.mustUpdate=t,s.push(l)}}for(let r of this.plugins)r.mustUpdate!=t&&r.destroy(this);this.plugins=
 s,this.pluginMap.clear()}else for(let s of this.plugins)s.mustUpdate=t;for(let s=0;s<this.plugins.length;s++)this.plugins[s].
 update(this);e!=i&&this.inputState.ensureHandlers(this.plugins)}docViewUpdate(){for(let t of this.plugins){let e=t.value;
@@ -1517,7 +1517,7 @@ scrollDOM,s=i.scrollTop*this.scaleY,{scrollAnchorPos:r,scrollAnchorHeight:o}=thi
 let d=this.viewState.scrollAnchorAt(s);r=d.from,o=d.top}this.updateState=1;let a=this.viewState.measure(this);if(!a&&!this.
 measureRequests.length&&this.viewState.scrollTarget==null)break;if(l>5){console.warn(this.measureRequests.length?"Measur\
 e loop restarted more than 5 times":"Viewport failed to stabilize");break}let h=[];a&4||([this.measureRequests,h]=[h,this.
-measureRequests]);let f=h.map(d=>{try{return d.read(this)}catch(m){return Ot(this.state,m),Al}}),c=vn.create(this,this.state,
+measureRequests]);let f=h.map(d=>{try{return d.read(this)}catch(m){return Ot(this.state,m),Al}}),c=Cn.create(this,this.state,
 []),u=!1;c.flags|=a,e?e.flags|=a:e=c,this.updateState=2,c.empty||(this.updatePlugins(c),this.inputState.update(c),this.updateAttrs(),
 u=this.docView.update(c),u&&this.docViewUpdate());for(let d=0;d<h.length;d++)if(f[d]!=Al)try{let m=h[d];m.write&&m.write(
 f[d],this)}catch(m){Ot(this.state,m)}if(u&&this.docView.updateSelection(!0),!c.viewportChanged&&this.measureRequests.length==
@@ -1525,14 +1525,14 @@ f[d],this)}catch(m){Ot(this.state,m)}if(u&&this.docView.updateSelection(!0),!c.v
 this.viewState.scrollTarget=null,o=-1;continue}else{let m=(r<0?this.viewState.heightMap.height:this.viewState.lineBlockAt(
 r).top)-o;if(m>1||m<-1){s=s+m,i.scrollTop=s/this.scaleY,o=-1;continue}}break}}}finally{this.updateState=0,this.measureScheduled=
 -1}if(e&&!e.empty)for(let l of this.state.facet(zs))l(e)}get themeClasses(){return ir+" "+(this.state.facet(er)?Ca:va)+"\
- "+this.state.facet(dn)}updateAttrs(){let t=Ml(this,sa,{class:"cm-editor"+(this.hasFocus?" cm-focused ":" ")+this.themeClasses}),
+ "+this.state.facet(pn)}updateAttrs(){let t=Ml(this,sa,{class:"cm-editor"+(this.hasFocus?" cm-focused ":" ")+this.themeClasses}),
 e={spellcheck:"false",autocorrect:"off",autocapitalize:"off",writingsuggestions:"false",translate:"no",contenteditable:this.
 state.facet(Zt)?"true":"false",class:"cm-content",style:`${L.tabSize}: ${this.state.tabSize}`,role:"textbox","aria-multi\
 line":"true"};this.state.readOnly&&(e["aria-readonly"]="true"),Ml(this,dr,e);let i=this.observer.ignore(()=>{let s=Ns(this.
 contentDOM,this.contentAttrs,e),r=Ns(this.dom,this.editorAttrs,t);return s||r});return this.editorAttrs=t,this.contentAttrs=
 e,i}showAnnouncements(t){let e=!0;for(let i of t)for(let s of i.effects)if(s.is(n.announce)){e&&(this.announceDOM.textContent=
 ""),e=!1;let r=this.announceDOM.appendChild(document.createElement("div"));r.textContent=s.value}}mountStyles(){this.styleModules=
-this.state.facet(li);let t=this.state.facet(n.cspNonce);St.mount(this.root,this.styleModules.concat(iu).reverse(),t?{nonce:t}:
+this.state.facet(ai);let t=this.state.facet(n.cspNonce);St.mount(this.root,this.styleModules.concat(iu).reverse(),t?{nonce:t}:
 void 0)}readMeasured(){if(this.updateState==2)throw new Error("Reading the editor layout isn't allowed during an update");
 this.updateState==0&&this.measureScheduled>-1&&this.measure(!1)}requestMeasure(t){if(this.measureScheduled<0&&(this.measureScheduled=
 this.win.requestAnimationFrame(()=>this.measure())),t){if(this.measureRequests.indexOf(t)>-1)return;if(t.key!=null){for(let e=0;e<
@@ -1549,32 +1549,32 @@ cursor(r.side(e,s)+t.from,r.forward(!e,s)?1:-1)}moveToLineBoundary(t,e,i=!0){ret
 return Ds(this,t,Tc(this,t,e,i))}domAtPos(t){return this.docView.domAtPos(t)}posAtDOM(t,e=0){return this.docView.posFromDOM(
 t,e)}posAtCoords(t,e=!0){return this.readMeasured(),fa(this,t,e)}coordsAtPos(t,e=1){this.readMeasured();let i=this.docView.
 coordsAt(t,e);if(!i||i.left==i.right)return i;let s=this.state.doc.lineAt(t),r=this.bidiSpans(s),o=r[zt.find(r,t-s.from,
--1,e)];return Ci(i,o.dir==Y.LTR==e>0)}coordsForChar(t){return this.readMeasured(),this.docView.coordsForChar(t)}get defaultCharacterWidth(){
+-1,e)];return Ai(i,o.dir==Y.LTR==e>0)}coordsForChar(t){return this.readMeasured(),this.docView.coordsForChar(t)}get defaultCharacterWidth(){
 return this.viewState.heightOracle.charWidth}get defaultLineHeight(){return this.viewState.heightOracle.lineHeight}get textDirection(){
 return this.viewState.defaultTextDirection}textDirectionAt(t){return!this.state.facet(ta)||t<this.viewport.from||t>this.
 viewport.to?this.textDirection:(this.readMeasured(),this.docView.textDirectionAt(t))}get lineWrapping(){return this.viewState.
 heightOracle.lineWrapping}bidiSpans(t){if(t.length>ru)return Ul(t.length);let e=this.textDirectionAt(t.from),i;for(let r of this.
 bidiCache)if(r.from==t.from&&r.dir==e&&(r.fresh||$l(r.isolates,i=sl(this,t))))return r.order;i||(i=sl(this,t));let s=fc(
-t.text,e,i);return this.bidiCache.push(new Ln(t.from,t.to,e,i,!0,s)),s}get hasFocus(){var t;return(this.dom.ownerDocument.
+t.text,e,i);return this.bidiCache.push(new En(t.from,t.to,e,i,!0,s)),s}get hasFocus(){var t;return(this.dom.ownerDocument.
 hasFocus()||L.safari&&((t=this.inputState)===null||t===void 0?void 0:t.lastContextMenu)>Date.now()-3e4)&&this.root.activeElement==
 this.contentDOM}focus(){this.observer.ignore(()=>{Bl(this.contentDOM),this.docView.updateSelection()})}setRoot(t){this._root!=
 t&&(this._root=t,this.observer.setWindow((t.nodeType==9?t:t.ownerDocument).defaultView||window),this.mountStyles())}destroy(){
 this.root.activeElement==this.contentDOM&&this.contentDOM.blur();for(let t of this.plugins)t.destroy(this);this.plugins=
 [],this.inputState.destroy(),this.docView.destroy(),this.dom.remove(),this.observer.destroy(),this.measureScheduled>-1&&
-this.win.cancelAnimationFrame(this.measureScheduled),this.destroyed=!0}static scrollIntoView(t,e={}){return an.of(new ui(
+this.win.cancelAnimationFrame(this.measureScheduled),this.destroyed=!0}static scrollIntoView(t,e={}){return hn.of(new di(
 typeof t=="number"?S.cursor(t):t,e.y,e.x,e.yMargin,e.xMargin))}scrollSnapshot(){let{scrollTop:t,scrollLeft:e}=this.scrollDOM,
-i=this.viewState.scrollAnchorAt(t);return an.of(new ui(S.cursor(i.from),"start","start",i.top-t,e,!0))}setTabFocusMode(t){
+i=this.viewState.scrollAnchorAt(t);return hn.of(new di(S.cursor(i.from),"start","start",i.top-t,e,!0))}setTabFocusMode(t){
 t==null?this.inputState.tabFocusMode=this.inputState.tabFocusMode<0?0:-1:typeof t=="boolean"?this.inputState.tabFocusMode=
 t?0:-1:this.inputState.tabFocusMode!=0&&(this.inputState.tabFocusMode=Date.now()+t)}static domEventHandlers(t){return Kt.
 define(()=>({}),{eventHandlers:t})}static domEventObservers(t){return Kt.define(()=>({}),{eventObservers:t})}static theme(t,e){
-let i=St.newName(),s=[dn.of(i),li.of(nr(`.${i}`,t))];return e&&e.dark&&s.push(er.of(!0)),s}static baseTheme(t){return ri.
-lowest(li.of(nr("."+ir,t,Aa)))}static findFromDOM(t){var e;let i=t.querySelector(".cm-content"),s=i&&K.get(i)||K.get(t);
-return((e=s?.rootView)===null||e===void 0?void 0:e.view)||null}};P.styleModule=li;P.inputHandler=Ql;P.clipboardInputFilter=
+let i=St.newName(),s=[pn.of(i),ai.of(nr(`.${i}`,t))];return e&&e.dark&&s.push(er.of(!0)),s}static baseTheme(t){return oi.
+lowest(ai.of(nr("."+ir,t,Aa)))}static findFromDOM(t){var e;let i=t.querySelector(".cm-content"),s=i&&K.get(i)||K.get(t);
+return((e=s?.rootView)===null||e===void 0?void 0:e.view)||null}};P.styleModule=ai;P.inputHandler=Ql;P.clipboardInputFilter=
 cr;P.clipboardOutputFilter=ur;P.scrollHandler=ia;P.focusChangeEffect=Zl;P.perLineTextDirection=ta;P.exceptionSink=Jl;P.updateListener=
-zs;P.editable=Zt;P.mouseSelectionStyle=Yl;P.dragMovesSelection=Xl;P.clickAddsSelectionRange=Gl;P.decorations=xi;P.outerDecorations=
-ra;P.atomicRanges=Ai;P.bidiIsolatedRanges=oa;P.scrollMargins=la;P.darkTheme=er;P.cspNonce=R.define({combine:n=>n.length?
+zs;P.editable=Zt;P.mouseSelectionStyle=Yl;P.dragMovesSelection=Xl;P.clickAddsSelectionRange=Gl;P.decorations=Si;P.outerDecorations=
+ra;P.atomicRanges=Mi;P.bidiIsolatedRanges=oa;P.scrollMargins=la;P.darkTheme=er;P.cspNonce=R.define({combine:n=>n.length?
 n[0]:""});P.contentAttributes=dr;P.editorAttributes=sa;P.lineWrapping=P.contentAttributes.of({class:"cm-lineWrapping"});
-P.announce=q.define();var ru=4096,Al={},Ln=class n{constructor(t,e,i,s,r,o){this.from=t,this.to=e,this.dir=i,this.isolates=
+P.announce=q.define();var ru=4096,Al={},En=class n{constructor(t,e,i,s,r,o){this.from=t,this.to=e,this.dir=i,this.isolates=
 s,this.fresh=r,this.order=o}static update(t,e){if(e.empty&&!t.some(r=>r.fresh))return t;let i=[],s=t.length?t[t.length-1].
 dir:Y.LTR;for(let r=Math.max(0,t.length-10);r<t.length;r++){let o=t[r];o.dir==s&&!e.touchesRange(o.from,o.to)&&i.push(new n(
 e.mapPos(o.from,1),e.mapPos(o.to,-1),o.dir,o.isolates,!1,o.order))}return i}};function Ml(n,t,e){for(let i=n.state.facet(
@@ -1582,8 +1582,8 @@ t),s=i.length-1;s>=0;s--){let r=i[s],o=typeof r=="function"?r(n):r;o&&Is(o,e)}re
 L.linux?"linux":"key";function lu(n,t){let e=n.split(/-(?!$)/),i=e[e.length-1];i=="Space"&&(i=" ");let s,r,o,l;for(let a=0;a<
 e.length-1;++a){let h=e[a];if(/^(cmd|meta|m)$/i.test(h))l=!0;else if(/^a(lt)?$/i.test(h))s=!0;else if(/^(c|ctrl|control)$/i.
 test(h))r=!0;else if(/^s(hift)?$/i.test(h))o=!0;else if(/^mod$/i.test(h))t=="mac"?l=!0:r=!0;else throw new Error("Unreco\
-gnized modifier name: "+h)}return s&&(i="Alt-"+i),r&&(i="Ctrl-"+i),l&&(i="Meta-"+i),o&&(i="Shift-"+i),i}function pn(n,t,e){
-return t.altKey&&(n="Alt-"+n),t.ctrlKey&&(n="Ctrl-"+n),t.metaKey&&(n="Meta-"+n),e!==!1&&t.shiftKey&&(n="Shift-"+n),n}var au=ri.
+gnized modifier name: "+h)}return s&&(i="Alt-"+i),r&&(i="Ctrl-"+i),l&&(i="Meta-"+i),o&&(i="Shift-"+i),i}function mn(n,t,e){
+return t.altKey&&(n="Alt-"+n),t.ctrlKey&&(n="Ctrl-"+n),t.metaKey&&(n="Meta-"+n),e!==!1&&t.shiftKey&&(n="Shift-"+n),n}var au=oi.
 default(P.domEventHandlers({keydown(n,t){return uu(hu(t.state),n,t,"editor")}})),mr=R.define({enables:au}),Dl=new WeakMap;
 function hu(n){let t=n.facet(mr),e=Dl.get(t);return e||Dl.set(t,e=cu(t.reduce((i,s)=>i.concat(s),[]))),e}var ne=null,fu=4e3;function cu(n,t=ou){let e=Object.create(null),i=Object.create(null),s=(o,l)=>{let a=i[o];if(a==null)i[o]=
 l;else if(a!=l)throw new Error("Key binding "+o+" is used both as a regular binding and as a multi-stroke prefix")},r=(o,l,a,h,f)=>{
@@ -1597,10 +1597,10 @@ run.push(d=>c(d,or))}let a=o[t]||o.key;if(a)for(let h of l)r(h,a,o.run,o.prevent
 "Shift-"+a,o.shift,o.preventDefault,o.stopPropagation)}return e}var or=null;function uu(n,t,e,i){or=t;let s=Yo(t),r=Ro(s,
 0),o=Io(r)==s.length&&s!=" ",l="",a=!1,h=!1,f=!1;ne&&ne.view==e&&ne.scope==i&&(l=ne.prefix+" ",ga.indexOf(t.keyCode)<0&&
 (h=!0,ne=null));let c=new Set,u=k=>{if(k){for(let w of k.run)if(!c.has(w)&&(c.add(w),w(e)))return k.stopPropagation&&(f=
-!0),!0;k.preventDefault&&(k.stopPropagation&&(f=!0),h=!0)}return!1},d=n[i],m,b;return d&&(u(d[l+pn(s,t,!o)])?a=!0:o&&(t.
+!0),!0;k.preventDefault&&(k.stopPropagation&&(f=!0),h=!0)}return!1},d=n[i],m,b;return d&&(u(d[l+mn(s,t,!o)])?a=!0:o&&(t.
 altKey||t.metaKey||t.ctrlKey)&&!(L.windows&&t.ctrlKey&&t.altKey)&&!(L.mac&&t.altKey&&!(t.ctrlKey||t.metaKey))&&(m=Qt[t.keyCode])&&
-m!=s?(u(d[l+pn(m,t,!0)])||t.shiftKey&&(b=Ve[t.keyCode])!=s&&b!=m&&u(d[l+pn(b,t,!1)]))&&(a=!0):o&&t.shiftKey&&u(d[l+pn(s,
-t,!0)])&&(a=!0),!a&&u(d._any)&&(a=!0)),h&&(a=!0),a&&f&&t.stopPropagation(),or=null,a}var Si=class n{constructor(t,e,i,s,r){
+m!=s?(u(d[l+mn(m,t,!0)])||t.shiftKey&&(b=Ve[t.keyCode])!=s&&b!=m&&u(d[l+mn(b,t,!1)]))&&(a=!0):o&&t.shiftKey&&u(d[l+mn(s,
+t,!0)])&&(a=!0),!a&&u(d._any)&&(a=!0)),h&&(a=!0),a&&f&&t.stopPropagation(),or=null,a}var vi=class n{constructor(t,e,i,s,r){
 this.className=t,this.left=e,this.top=i,this.width=s,this.height=r}draw(){let t=document.createElement("div");return t.className=
 this.className,this.adjust(t),t}update(t,e){return e.className!=this.className?!1:(this.adjust(t),!0)}adjust(t){t.style.
 left=this.left+"px",t.style.top=this.top+"px",this.width!=null&&(t.style.width=this.width+"px"),t.style.height=this.height+
@@ -1618,7 +1618,7 @@ Text?m:null;if(b&&(n.lineWrapping||d.widgetLineBreaks)&&(b=Tl(n,i,1,b)),k&&(n.li
 s,-1,k)),b&&k&&b.from==k.from&&b.to==k.to)return A(D(e.from,e.to,b));{let p=b?D(e.from,null,b):E(d,!1),g=k?D(null,e.to,k):
 E(m,!0),y=[];return(b||d).to<(k||m).from-(b&&k?1:0)||d.widgetLineBreaks>1&&p.bottom+n.defaultLineHeight/2<g.top?y.push(w(
 c,p.bottom,u,g.top)):p.bottom<g.top&&n.elementAtHeight((p.bottom+g.top)/2).type==mt.Text&&(p.bottom=g.top=(p.bottom+g.top)/
-2),A(p).concat(y).concat(A(g))}function w(p,g,y,v){return new Si(t,p-a.left,g-a.top,y-p,v-g)}function A({top:p,bottom:g,
+2),A(p).concat(y).concat(A(g))}function w(p,g,y,v){return new vi(t,p-a.left,g-a.top,y-p,v-g)}function A({top:p,bottom:g,
 horizontal:y}){let v=[];for(let T=0;T<y.length;T+=2)v.push(w(y[T],p,y[T+1],g));return v}function D(p,g,y){let v=1e9,T=-1e9,
 I=[];function O(W,$,lt,dt,Nt){let et=n.coordsAtPos(W,W==y.to?-2:2),kt=n.coordsAtPos(lt,lt==y.from?2:-2);!et||!kt||(v=Math.
 min(et.top,kt.top,v),T=Math.max(et.bottom,kt.bottom,T),Nt==Y.LTR?I.push(r&&$?c:et.left,r&&dt?u:kt.right):I.push(!r&&dt?c:
@@ -1631,37 +1631,37 @@ t)}var lr=class{constructor(t,e){this.view=t,this.layer=e,this.drawn=[],this.sca
 measure.bind(this),write:this.draw.bind(this)},this.dom=t.scrollDOM.appendChild(document.createElement("div")),this.dom.
 classList.add("cm-layer"),e.above&&this.dom.classList.add("cm-layer-above"),e.class&&this.dom.classList.add(e.class),this.
 scale(),this.dom.setAttribute("aria-hidden","true"),this.setOrder(t.state),t.requestMeasure(this.measureReq),e.mount&&e.
-mount(this.dom,t)}update(t){t.startState.facet(yn)!=t.state.facet(yn)&&this.setOrder(t.state),(this.layer.update(t,this.
+mount(this.dom,t)}update(t){t.startState.facet(kn)!=t.state.facet(kn)&&this.setOrder(t.state),(this.layer.update(t,this.
 dom)||t.geometryChanged)&&(this.scale(),t.view.requestMeasure(this.measureReq))}docViewUpdate(t){this.layer.updateOnDocViewUpdate!==
-!1&&t.requestMeasure(this.measureReq)}setOrder(t){let e=0,i=t.facet(yn);for(;e<i.length&&i[e]!=this.layer;)e++;this.dom.
+!1&&t.requestMeasure(this.measureReq)}setOrder(t){let e=0,i=t.facet(kn);for(;e<i.length&&i[e]!=this.layer;)e++;this.dom.
 style.zIndex=String((this.layer.above?150:-1)-e)}measure(){return this.layer.markers(this.view)}scale(){let{scaleX:t,scaleY:e}=this.
 view;(t!=this.scaleX||e!=this.scaleY)&&(this.scaleX=t,this.scaleY=e,this.dom.style.transform=`scale(${1/t}, ${1/e})`)}draw(t){
 if(t.length!=this.drawn.length||t.some((e,i)=>!pu(e,this.drawn[i]))){let e=this.dom.firstChild,i=0;for(let s of t)s.update&&
 e&&s.constructor&&this.drawn[i].constructor&&s.update(e,this.drawn[i])?(e=e.nextSibling,i++):this.dom.insertBefore(s.draw(),
 e);for(;e;){let s=e.nextSibling;e.remove(),e=s}this.drawn=t,L.safari&&L.safari_version>=26&&(this.dom.style.display=this.
-dom.firstChild?"":"none")}}destroy(){this.layer.destroy&&this.layer.destroy(this.dom,this.view),this.dom.remove()}},yn=R.
-define();function Da(n){return[Kt.define(t=>new lr(t,n)),yn.of(n)]}var vi=R.define({combine(n){return oi(n,{cursorBlinkRate:1200,
-drawRangeCursor:!0},{cursorBlinkRate:(t,e)=>Math.min(t,e),drawRangeCursor:(t,e)=>t||e})}});function Ta(n={}){return[vi.of(
-n),mu,gu,bu,ea.of(!0)]}function La(n){return n.startState.facet(vi)!=n.state.facet(vi)}var mu=Da({above:!0,markers(n){let{state:t}=n,e=t.facet(
-vi),i=[];for(let s of t.selection.ranges){let r=s==t.selection.main;if(s.empty||e.drawRangeCursor){let o=r?"cm-cursor cm\
--cursor-primary":"cm-cursor cm-cursor-secondary",l=s.empty?s:S.cursor(s.head,s.head>s.anchor?-1:1);for(let a of Si.forRange(
+dom.firstChild?"":"none")}}destroy(){this.layer.destroy&&this.layer.destroy(this.dom,this.view),this.dom.remove()}},kn=R.
+define();function Da(n){return[Kt.define(t=>new lr(t,n)),kn.of(n)]}var Ci=R.define({combine(n){return li(n,{cursorBlinkRate:1200,
+drawRangeCursor:!0},{cursorBlinkRate:(t,e)=>Math.min(t,e),drawRangeCursor:(t,e)=>t||e})}});function Ta(n={}){return[Ci.of(
+n),mu,gu,bu,ea.of(!0)]}function La(n){return n.startState.facet(Ci)!=n.state.facet(Ci)}var mu=Da({above:!0,markers(n){let{state:t}=n,e=t.facet(
+Ci),i=[];for(let s of t.selection.ranges){let r=s==t.selection.main;if(s.empty||e.drawRangeCursor){let o=r?"cm-cursor cm\
+-cursor-primary":"cm-cursor cm-cursor-secondary",l=s.empty?s:S.cursor(s.head,s.head>s.anchor?-1:1);for(let a of vi.forRange(
 n,o,l))i.push(a)}}return i},update(n,t){n.transactions.some(i=>i.selection)&&(t.style.animationName=t.style.animationName==
 "cm-blink"?"cm-blink2":"cm-blink");let e=La(n);return e&&Ll(n.state,t),n.docChanged||n.selectionSet||e},mount(n,t){Ll(t.
-state,n)},class:"cm-cursorLayer"});function Ll(n,t){t.style.animationDuration=n.facet(vi).cursorBlinkRate+"ms"}var gu=Da(
-{above:!1,markers(n){return n.state.selection.ranges.map(t=>t.empty?[]:Si.forRange(n,"cm-selectionBackground",t)).reduce(
+state,n)},class:"cm-cursorLayer"});function Ll(n,t){t.style.animationDuration=n.facet(Ci).cursorBlinkRate+"ms"}var gu=Da(
+{above:!1,markers(n){return n.state.selection.ranges.map(t=>t.empty?[]:vi.forRange(n,"cm-selectionBackground",t)).reduce(
 (t,e)=>t.concat(e))},update(n,t){return n.docChanged||n.selectionSet||n.viewportChanged||La(n)},class:"cm-selectionLayer"}),
-bu=ri.highest(P.theme({".cm-line":{"& ::selection, &::selection":{backgroundColor:"transparent !important"},caretColor:"\
+bu=oi.highest(P.theme({".cm-line":{"& ::selection, &::selection":{backgroundColor:"transparent !important"},caretColor:"\
 transparent !important"},".cm-content":{caretColor:"transparent !important","& :focus":{caretColor:"initial !important",
 "&::selection, & ::selection":{backgroundColor:"Highlight !important"}}}}));var Xp=/x/.unicode!=null?"gu":"g";var ar=class extends Ct{constructor(t){super(),this.content=t}toDOM(t){let e=document.createElement("span");return e.className=
 "cm-placeholder",e.style.pointerEvents="none",e.appendChild(typeof this.content=="string"?document.createTextNode(this.content):
 typeof this.content=="function"?this.content(t):this.content.cloneNode(!0)),e.setAttribute("aria-hidden","true"),e}coordsAt(t){
-let e=t.firstChild?je(t.firstChild):[];if(!e.length)return null;let i=window.getComputedStyle(t.parentNode),s=Ci(e[0],i.
+let e=t.firstChild?je(t.firstChild):[];if(!e.length)return null;let i=window.getComputedStyle(t.parentNode),s=Ai(e[0],i.
 direction!="rtl"),r=parseInt(i.lineHeight);return s.bottom-s.top>r*1.5?{left:s.left,right:s.right,top:s.top,bottom:s.top+
 r}:s}ignoreEvent(){return!1}};function Ea(n){let t=Kt.fromClass(class{constructor(e){this.view=e,this.placeholder=n?F.set(
 [F.widget({widget:new ar(n),side:1}).range(0)]):F.none}get decorations(){return this.view.state.doc.length?F.none:this.placeholder}},
 {decorations:e=>e.decorations});return typeof n=="string"?[t,P.contentAttributes.of({"aria-placeholder":n})]:t}var te=class extends Jt{compare(t){return this==t||this.constructor==t.constructor&&this.eq(t)}eq(t){return!1}destroy(t){}};
 te.prototype.elementClass="";te.prototype.toDOM=void 0;te.prototype.mapMode=ct.TrackBefore;te.prototype.startSide=te.prototype.
-endSide=-1;te.prototype.point=!0;var yu=0,Mi=class{constructor(t,e){this.from=t,this.to=e}},N=class{constructor(t={}){this.id=yu++,this.perNode=!!t.perNode,
+endSide=-1;te.prototype.point=!0;var yu=0,Di=class{constructor(t,e){this.from=t,this.to=e}},N=class{constructor(t={}){this.id=yu++,this.perNode=!!t.perNode,
 this.deserialize=t.deserialize||(()=>{throw new Error("This node type doesn't define a deserialize function")}),this.combine=
 t.combine||null}add(t){if(this.perNode)throw new RangeError("Can't add per-node props to node types");return typeof t!="\
 function"&&(t=tt.match(t)),e=>{let i=t(e);return i===void 0?null:[this,i]}}};N.closedBy=new N({deserialize:n=>n.split(" ")});
@@ -1680,16 +1680,16 @@ prop(N.group),r=-1;r<(s?s.length:0);r++){let o=e[r<0?i.name:s[r]];if(o)return o}
 0,8);var $e=class n{constructor(t){this.types=t;for(let e=0;e<t.length;e++)if(t[e].id!=e)throw new RangeError("Node type\
  ids should correspond to array positions when creating a node set")}extend(...t){let e=[];for(let i of this.types){let s=null;
 for(let r of t){let o=r(i);if(o){s||(s=Object.assign({},i.props));let l=o[1],a=o[0];a.combine&&a.id in s&&(l=a.combine(s[a.
-id],l)),s[a.id]=l}}e.push(s?new tt(i.name,s,i.id,i.flags):i)}return new n(e)}},Bn=new WeakMap,Oa=new WeakMap,J;(function(n){
+id],l)),s[a.id]=l}}e.push(s?new tt(i.name,s,i.id,i.flags):i)}return new n(e)}},Pn=new WeakMap,Oa=new WeakMap,J;(function(n){
 n[n.ExcludeBuffers=1]="ExcludeBuffers",n[n.IncludeAnonymous=2]="IncludeAnonymous",n[n.IgnoreMounts=4]="IgnoreMounts",n[n.
 IgnoreOverlays=8]="IgnoreOverlays",n[n.EnterBracketed=16]="EnterBracketed"})(J||(J={}));var G=class n{constructor(t,e,i,s,r){
 if(this.type=t,this.children=e,this.positions=i,this.length=s,this.props=null,r&&r.length){this.props=Object.create(null);
 for(let[o,l]of r)this.props[typeof o=="number"?o:o.id]=l}}toString(){let t=Ce.get(this);if(t&&!t.overlay)return t.tree.toString();
 let e="";for(let i of this.children){let s=i.toString();s&&(e&&(e+=","),e+=s)}return this.type.name?(/\W/.test(this.type.
-name)&&!this.type.isError?JSON.stringify(this.type.name):this.type.name)+(e.length?"("+e+")":""):e}cursor(t=0){return new Li(
-this.topNode,t)}cursorAt(t,e=0,i=0){let s=Bn.get(this)||this.topNode,r=new Li(s);return r.moveTo(t,e),Bn.set(this,r._tree),
-r}get topNode(){return new $t(this,0,0,null)}resolve(t,e=0){let i=Di(Bn.get(this)||this.topNode,t,e,!1);return Bn.set(this,
-i),i}resolveInner(t,e=0){let i=Di(Oa.get(this)||this.topNode,t,e,!0);return Oa.set(this,i),i}resolveStack(t,e=0){return wu(
+name)&&!this.type.isError?JSON.stringify(this.type.name):this.type.name)+(e.length?"("+e+")":""):e}cursor(t=0){return new Ei(
+this.topNode,t)}cursorAt(t,e=0,i=0){let s=Pn.get(this)||this.topNode,r=new Ei(s);return r.moveTo(t,e),Pn.set(this,r._tree),
+r}get topNode(){return new $t(this,0,0,null)}resolve(t,e=0){let i=Ti(Pn.get(this)||this.topNode,t,e,!1);return Pn.set(this,
+i),i}resolveInner(t,e=0){let i=Ti(Oa.get(this)||this.topNode,t,e,!0);return Oa.set(this,i),i}resolveStack(t,e=0){return wu(
 this,t,e)}iterate(t){let{enter:e,leave:i,from:s=0,to:r=this.length}=t,o=t.mode||0,l=(o&J.IncludeAnonymous)>0;for(let a=this.
 cursor(o|J.IncludeAnonymous);;){let h=!1;if(a.from<=r&&a.to>=s&&(!l&&a.type.isAnonymous||e(a)!==!1)){if(a.firstChild())continue;
 h=!0}for(;h&&i&&(l||!a.type.isAnonymous)&&i(a),!a.nextSibling();){if(!a.parent())return;h=!0}}}prop(t){return t.perNode?
@@ -1706,19 +1706,19 @@ t+=4,i==t)return r;let o=[];for(;t<i;)o.push(this.childString(t)),t=this.buffer[
 let{buffer:o}=this,l=-1;for(let a=t;a!=e&&!(Ra(r,s,o[a+1],o[a+2])&&(l=a,i>0));a=o[a+3]);return l}slice(t,e,i){let s=this.
 buffer,r=new Uint16Array(e-t),o=0;for(let l=t,a=0;l<e;){r[a++]=s[l++],r[a++]=s[l++]-i;let h=r[a++]=s[l++]-i;r[a++]=s[l++]-
 t,o=Math.max(o,h)}return new n(r,o,this.set)}};function Ra(n,t,e,i){switch(n){case-2:return e<t;case-1:return i>=t&&e<t;case 0:
-return e<t&&i>t;case 1:return e<=t&&i>t;case 2:return i>t;case 4:return!0}}function Di(n,t,e,i){for(var s;n.from==n.to||
+return e<t&&i>t;case 1:return e<=t&&i>t;case 2:return i>t;case 4:return!0}}function Ti(n,t,e,i){for(var s;n.from==n.to||
 (e<1?n.from>=t:n.from>t)||(e>-1?n.to<=t:n.to<t);){let o=!i&&n instanceof $t&&n.index<0?null:n.parent;if(!o)return n;n=o}
 let r=i?0:J.IgnoreOverlays;if(i)for(let o=n,l=o.parent;l;o=l,l=o.parent)o instanceof $t&&o.index<0&&((s=l.enter(t,e,r))===
-null||s===void 0?void 0:s.from)!=o.from&&(n=l);for(;;){let o=n.enter(t,e,r);if(!o)return n;n=o}}var Rn=class{cursor(t=0){
-return new Li(this,t)}getChild(t,e=null,i=null){let s=Ba(this,t,e,i);return s.length?s[0]:null}getChildren(t,e=null,i=null){
-return Ba(this,t,e,i)}resolve(t,e=0){return Di(this,t,e,!1)}resolveInner(t,e=0){return Di(this,t,e,!0)}matchContext(t){return br(
+null||s===void 0?void 0:s.from)!=o.from&&(n=l);for(;;){let o=n.enter(t,e,r);if(!o)return n;n=o}}var In=class{cursor(t=0){
+return new Ei(this,t)}getChild(t,e=null,i=null){let s=Ba(this,t,e,i);return s.length?s[0]:null}getChildren(t,e=null,i=null){
+return Ba(this,t,e,i)}resolve(t,e=0){return Ti(this,t,e,!1)}resolveInner(t,e=0){return Ti(this,t,e,!0)}matchContext(t){return br(
 this.parent,t)}enterUnfinishedNodesBefore(t){let e=this.childBefore(t),i=this;for(;e;){let s=e.lastChild;if(!s||s.to!=e.
 to)break;s.type.isError&&s.from==s.to?(i=e,e=s.prevSibling):e=s}return i}get node(){return this}get next(){return this.parent}},
-$t=class n extends Rn{constructor(t,e,i,s){super(),this._tree=t,this.from=e,this.index=i,this._parent=s}get type(){return this.
+$t=class n extends In{constructor(t,e,i,s){super(),this._tree=t,this.from=e,this.index=i,this._parent=s}get type(){return this.
 _tree.type}get name(){return this._tree.type.name}get to(){return this.from+this._tree.length}nextChild(t,e,i,s,r=0){for(let o=this;;){
 for(let{children:l,positions:a}=o._tree,h=e>0?l.length:-1;t!=h;t+=e){let f=l[t],c=a[t]+o.from,u;if(!(!(r&J.EnterBracketed&&
 f instanceof G&&(u=Ce.get(f))&&!u.overlay&&u.bracketed&&i>=c&&i<=c+f.length)&&!Ra(s,i,c,c+f.length))){if(f instanceof ae){
-if(r&J.ExcludeBuffers)continue;let d=f.findChild(0,f.buffer.length,e,i-c,s);if(d>-1)return new Ti(new yr(o,f,t,c),null,d)}else if(r&
+if(r&J.ExcludeBuffers)continue;let d=f.findChild(0,f.buffer.length,e,i-c,s);if(d>-1)return new Li(new yr(o,f,t,c),null,d)}else if(r&
 J.IncludeAnonymous||!f.type.isAnonymous||xr(f)){let d;if(!(r&J.IgnoreMounts)&&(d=Ce.get(f))&&!d.overlay)return new n(d.tree,
 c,t,o);let m=new n(f,c,t,o);return r&J.IncludeAnonymous||!m.type.isAnonymous?m:m.nextChild(e<0?f.children.length-1:0,e,i,
 s,r)}}}if(r&J.IncludeAnonymous||!o.type.isAnonymous||(o.index>=0?t=o.index+e:t=e<0?-1:o._parent._tree.children.length,o=
@@ -1734,7 +1734,7 @@ return this._tree}toString(){return this._tree.toString()}};function Ba(n,t,e,i)
 return r;if(e!=null){for(let o=!1;!o;)if(o=s.type.is(e),!s.nextSibling())return r}for(;;){if(i!=null&&s.type.is(i))return r;
 if(s.type.is(t)&&r.push(s.node),!s.nextSibling())return i==null?r:[]}}function br(n,t,e=t.length-1){for(let i=n;e>=0;i=i.
 parent){if(!i)return!1;if(!i.type.isAnonymous){if(t[e]&&t[e]!=i.name)return!1;e--}}return!0}var yr=class{constructor(t,e,i,s){
-this.parent=t,this.buffer=e,this.index=i,this.start=s}},Ti=class n extends Rn{get name(){return this.type.name}get from(){
+this.parent=t,this.buffer=e,this.index=i,this.start=s}},Li=class n extends In{get name(){return this.type.name}get from(){
 return this.context.start+this.context.buffer.buffer[this.index+1]}get to(){return this.context.start+this.context.buffer.
 buffer[this.index+2]}constructor(t,e,i){super(),this.context=t,this._parent=e,this.index=i,this.type=t.buffer.set.types[t.
 buffer.buffer[i]]}child(t,e,i){let{buffer:s}=this.context,r=s.findChild(this.index+4,s.buffer[this.index+3],t,e-this.context.
@@ -1754,7 +1754,7 @@ e.parent,s=n.slice();return i?s[t]=i:s.splice(t,1),new kr(s,e)}var kr=class{cons
 return Ia(this.heads)}};function wu(n,t,e){let i=n.resolveInner(t,e),s=null;for(let r=i instanceof $t?i:i.context.parent;r;r=
 r.parent)if(r.index<0){let o=r.parent;(s||(s=[i])).push(o.resolve(t,e)),r=o}else{let o=Ce.get(r.tree);if(o&&o.overlay&&o.
 overlay[0].from<=t&&o.overlay[o.overlay.length-1].to>=t){let l=new $t(o.tree,o.overlay[0].from+r.from,-1,r);(s||(s=[i])).
-push(Di(l,t,e,!1))}}return s?Ia(s):i}var Li=class{get name(){return this.type.name}constructor(t,e=0){if(this.buffer=null,
+push(Ti(l,t,e,!1))}}return s?Ia(s):i}var Ei=class{get name(){return this.type.name}constructor(t,e=0){if(this.buffer=null,
 this.stack=[],this.index=0,this.bufferNode=null,this.mode=e&~J.EnterBracketed,t instanceof $t)this.yieldNode(t);else{this.
 _tree=t.context.parent,this.buffer=t.context;for(let i=t._parent;i;i=i._parent)this.stack.unshift(i.index);this.bufferNode=
 t,this.yieldBuf(t.index)}}yieldNode(t){return t?(this._tree=t,this.type=t.type,this.from=t.from,this.to=t.to,!0):!1}yieldBuf(t,e){
@@ -1781,8 +1781,8 @@ sibling(t))return!0;if(this.atLastNode(t)||!this.parent())return!1}}next(t=!0){r
 move(-1,t)}moveTo(t,e=0){for(;(this.from==this.to||(e<1?this.from>=t:this.from>t)||(e>-1?this.to<=t:this.to<t))&&this.parent();)
 ;for(;this.enterChild(1,t,e););return this}get node(){if(!this.buffer)return this._tree;let t=this.bufferNode,e=null,i=0;
 if(t&&t.context==this.buffer)t:for(let s=this.index,r=this.stack.length;r>=0;){for(let o=t;o;o=o._parent)if(o.index==s){
-if(s==this.index)return o;e=o,i=r+1;break t}s=this.stack[--r]}for(let s=i;s<this.stack.length;s++)e=new Ti(this.buffer,e,
-this.stack[s]);return this.bufferNode=new Ti(this.buffer,e,this.index)}get tree(){return this.buffer?null:this._tree._tree}iterate(t,e){
+if(s==this.index)return o;e=o,i=r+1;break t}s=this.stack[--r]}for(let s=i;s<this.stack.length;s++)e=new Li(this.buffer,e,
+this.stack[s]);return this.bufferNode=new Li(this.buffer,e,this.index)}get tree(){return this.buffer?null:this._tree._tree}iterate(t,e){
 for(let i=0;;){let s=!1;if(this.type.isAnonymous||t(this)!==!1){if(this.firstChild()){i++;continue}this.type.isAnonymous||
 (s=!0)}for(;;){if(s&&e&&e(this),s=this.type.isAnonymous,!i)return;if(this.nextSibling())break;this.parent(),i--,s=!0}}}matchContext(t){
 if(!this.buffer)return br(this.node.parent,t);let{buffer:e}=this.buffer,{types:i}=e.set;for(let s=t.length-1,r=this.stack.
@@ -1793,9 +1793,9 @@ e,e.length):e,a=i.types,h=0,f=0;function c(p,g,y,v,T,I){let{id:O,start:B,end:H,s
 -1){let Xt=r[O];y.push(Xt),v.push(B-p);return}else if(W==-3){h=O;return}else if(W==-4){f=O;return}else throw new RangeError(
 `Unrecognized record size: ${W}`);let dt=a[O],Nt,et,kt=B-p;if(H-B<=s&&(et=k(l.pos-g,T))){let Xt=new Uint16Array(et.size-
 et.skip),wt=l.pos-et.size,Ht=Xt.length;for(;l.pos>wt;)Ht=w(et.start,Xt,Ht);Nt=new ae(Xt,H-et.start,i),kt=et.start-p}else{
-let Xt=l.pos-W;l.next();let wt=[],Ht=[],de=O>=o?O:-1,Be=0,_i=H,ns=$;for(;l.pos>Xt;)de>=0&&l.id==de&&l.size>=0?(l.end<=_i-
-s&&(m(wt,Ht,B,Be,l.end,_i,de,ns,lt),Be=wt.length,_i=l.end,ns=f),l.next()):I>2500?u(B,Xt,wt,Ht):c(B,Xt,wt,Ht,de,I+1);if(de>=
-0&&Be>0&&Be<wt.length&&m(wt,Ht,B,Be,B,_i,de,ns,lt),wt.reverse(),Ht.reverse(),de>-1&&Be>0){let wo=d(dt,lt);Nt=Sr(dt,wt,Ht,
+let Xt=l.pos-W;l.next();let wt=[],Ht=[],de=O>=o?O:-1,Be=0,Gi=H,ns=$;for(;l.pos>Xt;)de>=0&&l.id==de&&l.size>=0?(l.end<=Gi-
+s&&(m(wt,Ht,B,Be,l.end,Gi,de,ns,lt),Be=wt.length,Gi=l.end,ns=f),l.next()):I>2500?u(B,Xt,wt,Ht):c(B,Xt,wt,Ht,de,I+1);if(de>=
+0&&Be>0&&Be<wt.length&&m(wt,Ht,B,Be,B,Gi,de,ns,lt),wt.reverse(),Ht.reverse(),de>-1&&Be>0){let wo=d(dt,lt);Nt=Sr(dt,wt,Ht,
 0,wt.length,0,H-B,wo,wo)}else Nt=b(dt,wt,Ht,H-B,$-H,lt)}y.push(Nt),v.push(kt)}function u(p,g,y,v){let T=[],I=0,O=-1;for(;l.
 pos>g;){let{id:B,start:H,end:W,size:$}=l;if($>4)l.next();else{if(O>-1&&H<O)break;O<0&&(O=W-s),T.push(B,H,W),I++,l.next()}}
 if(I){let B=new Uint16Array(I*4),H=T[T.length-2];for(let W=T.length-3,$=0;W>=0;W-=3)B[$++]=T[W],B[$++]=T[W+1]-H,B[$++]=T[W+
@@ -1810,10 +1810,10 @@ size==-3||y.size==-4)lt+=4;else break t;else y.id>=o&&(lt+=4);y.next()}T=dt,v+=W
 T,B.skip=I),B.size>4?B:void 0}function w(p,g,y){let{id:v,start:T,end:I,size:O}=l;if(l.next(),O>=0&&v<o){let B=y;if(O>4){
 let H=l.pos-(O-4);for(;l.pos>H;)y=w(p,g,y)}g[--y]=B,g[--y]=I-p,g[--y]=T-p,g[--y]=v}else O==-3?h=v:O==-4&&(f=v);return y}
 let A=[],D=[];for(;l.pos>0;)c(n.start||0,n.bufferStart||0,A,D,-1,0);let E=(t=n.length)!==null&&t!==void 0?t:A.length?D[0]+
-A[0].length:0;return new G(a[n.topID],A.reverse(),D.reverse(),E)}var Pa=new WeakMap;function Pn(n,t){if(!n.isAnonymous||
+A[0].length:0;return new G(a[n.topID],A.reverse(),D.reverse(),E)}var Pa=new WeakMap;function Rn(n,t){if(!n.isAnonymous||
 t instanceof ae||t.type!=n)return 1;let e=Pa.get(t);if(e==null){e=1;for(let i of t.children){if(i.type!=n||!(i instanceof
-G)){e=1;break}e+=Pn(n,i)}Pa.set(t,e)}return e}function Sr(n,t,e,i,s,r,o,l,a){let h=0;for(let m=i;m<s;m++)h+=Pn(n,t[m]);let f=Math.
-ceil(h*1.5/8),c=[],u=[];function d(m,b,k,w,A){for(let D=k;D<w;){let E=D,p=b[D],g=Pn(n,m[D]);for(D++;D<w;D++){let y=Pn(n,
+G)){e=1;break}e+=Rn(n,i)}Pa.set(t,e)}return e}function Sr(n,t,e,i,s,r,o,l,a){let h=0;for(let m=i;m<s;m++)h+=Rn(n,t[m]);let f=Math.
+ceil(h*1.5/8),c=[],u=[];function d(m,b,k,w,A){for(let D=k;D<w;){let E=D,p=b[D],g=Rn(n,m[D]);for(D++;D<w;D++){let y=Rn(n,
 m[D]);if(g+y>=f)break;g+=y}if(D==E+1){if(g>f){let y=m[E];d(y.children,y.positions,0,y.children.length,b[E]+A);continue}c.
 push(m[E])}else{let y=b[D-1]+m[D-1].length-p;c.push(Sr(n,m,b,E,D,p,y,null,a))}u.push(p+A-r)}}return d(t,e,i,s,0),(l||a)(
 c,u,o)}var Ae=class n{constructor(t,e,i,s,r=!1,o=!1){this.from=t,this.to=e,this.tree=i,this.offset=s,this.open=(r?1:0)|(o?2:0)}get openStart(){
@@ -1822,19 +1822,19 @@ for(let r of e)r.to>t.length&&s.push(r);return s}static applyChanges(t,e,i=128){
 t[0]:null;for(let l=0,a=0,h=0;;l++){let f=l<e.length?e[l]:null,c=f?f.fromA:1e9;if(c-a>=i)for(;o&&o.from<c;){let u=o;if(a>=
 u.from||c<=u.to||h){let d=Math.max(u.from,a)-h,m=Math.min(u.to,c)-h;u=d>=m?null:new n(d,m,u.tree,u.offset+h,l>0,!!f)}if(u&&
 s.push(u),o.to>c)break;o=r<t.length?t[r++]:null}if(!f)break;a=f.toA,h=f.toA-f.toB}return s}},Ue=class{startParse(t,e,i){
-return typeof t=="string"&&(t=new wr(t)),i=i?i.length?i.map(s=>new Mi(s.from,s.to)):[new Mi(0,0)]:[new Mi(0,t.length)],this.
+return typeof t=="string"&&(t=new wr(t)),i=i?i.length?i.map(s=>new Di(s.from,s.to)):[new Di(0,0)]:[new Di(0,t.length)],this.
 createParse(t,e||[],i)}parse(t,e,i){let s=this.startParse(t,e,i);for(;;){let r=s.advance();if(r)return r}}},wr=class{constructor(t){
 this.string=t}get length(){return this.string.length}chunk(t){return this.string.slice(t)}get lineChunks(){return!1}read(t,e){
 return this.string.slice(t,e)}};var Qp=new N({perNode:!0});var Su=0,bt=class n{constructor(t,e,i,s){this.name=t,this.set=e,this.base=i,this.modified=s,this.id=Su++}toString(){let{
 name:t}=this;for(let e of this.modified)e.name&&(t=`${e.name}(${t})`);return t}static define(t,e){let i=typeof t=="strin\
 g"?t:"?";if(t instanceof n&&(e=t),e?.base)throw new Error("Can not derive from a modified tag");let s=new n(i,[],null,[]);
-if(s.set.push(s),e)for(let r of e.set)s.set.push(r);return s}static defineModifier(t){let e=new Fn(t);return i=>i.modified.
-indexOf(e)>-1?i:Fn.get(i.base||i,i.modified.concat(e).sort((s,r)=>s.id-r.id))}},vu=0,Fn=class n{constructor(t){this.name=
+if(s.set.push(s),e)for(let r of e.set)s.set.push(r);return s}static defineModifier(t){let e=new Vn(t);return i=>i.modified.
+indexOf(e)>-1?i:Vn.get(i.base||i,i.modified.concat(e).sort((s,r)=>s.id-r.id))}},vu=0,Vn=class n{constructor(t){this.name=
 t,this.instances=[],this.id=vu++}static get(t,e){if(!e.length)return t;let i=e[0].instances.find(l=>l.base==t&&Cu(e,l.modified));
 if(i)return i;let s=[],r=new bt(t.name,s,t,e);for(let l of e)l.instances.push(r);let o=Au(e);for(let l of t.set)if(!l.modified.
 length)for(let a of o)s.push(n.get(l,a));return r}};function Cu(n,t){return n.length==t.length&&n.every((e,i)=>e==t[i])}
 function Au(n){let t=[[]];for(let e=0;e<n.length;e++)for(let i=0,s=t.length;i<s;i++)t.push(t[i].concat(n[e]));return t.sort(
-(e,i)=>i.length-e.length)}function Oi(n){let t=Object.create(null);for(let e in n){let i=n[e];Array.isArray(i)||(i=[i]);
+(e,i)=>i.length-e.length)}function Bi(n){let t=Object.create(null);for(let e in n){let i=n[e];Array.isArray(i)||(i=[i]);
 for(let s of e.split(" "))if(s){let r=[],o=2,l=s;for(let c=0;;){if(l=="..."&&c>0&&c+3==s.length){o=1;break}let u=/^"(?:[^"\\]|\\.)*?"|[^\/!]+/.
 exec(l);if(!u)throw new RangeError("Invalid path: "+s);if(r.push(u[0]=="*"?"":u[0][0]=='"'?JSON.parse(u[0]):u[0]),c+=u[0].
 length,c==s.length)break;let d=s[c++];if(c==s.length&&d=="!"){o=0;break}if(d!="/")throw new RangeError("Invalid path: "+
@@ -1846,17 +1846,17 @@ return this.mode==0}get inherit(){return this.mode==1}sort(t){return!t||t.depth<
 sort(t.next),t)}get depth(){return this.context?this.context.length:0}};_e.empty=new _e([],2,null);function Ar(n,t){let e=Object.
 create(null);for(let r of n)if(!Array.isArray(r.tag))e[r.tag.id]=r.class;else for(let o of r.tag)e[o.id]=r.class;let{scope:i,
 all:s=null}=t||{};return{style:r=>{let o=s;for(let l of r)for(let a of l.set){let h=e[a.id];if(h){o=o?o+" "+h:h;break}}return o},
-scope:i}}var M=bt.define,In=M(),he=M(),Na=M(he),Ha=M(he),fe=M(),Nn=M(fe),vr=M(fe),Gt=M(),Me=M(Gt),Ut=M(),_t=M(),Cr=M(),Ei=M(Cr),Hn=M(),
-x={comment:In,lineComment:M(In),blockComment:M(In),docComment:M(In),name:he,variableName:M(he),typeName:Na,tagName:M(Na),
-propertyName:Ha,attributeName:M(Ha),className:M(he),labelName:M(he),namespace:M(he),macroName:M(he),literal:fe,string:Nn,
-docString:M(Nn),character:M(Nn),attributeValue:M(Nn),number:vr,integer:M(vr),float:M(vr),bool:M(fe),regexp:M(fe),escape:M(
+scope:i}}var M=bt.define,Nn=M(),he=M(),Na=M(he),Ha=M(he),fe=M(),Hn=M(fe),vr=M(fe),Gt=M(),Me=M(Gt),Ut=M(),_t=M(),Cr=M(),Oi=M(Cr),Fn=M(),
+x={comment:Nn,lineComment:M(Nn),blockComment:M(Nn),docComment:M(Nn),name:he,variableName:M(he),typeName:Na,tagName:M(Na),
+propertyName:Ha,attributeName:M(Ha),className:M(he),labelName:M(he),namespace:M(he),macroName:M(he),literal:fe,string:Hn,
+docString:M(Hn),character:M(Hn),attributeValue:M(Hn),number:vr,integer:M(vr),float:M(vr),bool:M(fe),regexp:M(fe),escape:M(
 fe),color:M(fe),url:M(fe),keyword:Ut,self:M(Ut),null:M(Ut),atom:M(Ut),unit:M(Ut),modifier:M(Ut),operatorKeyword:M(Ut),controlKeyword:M(
 Ut),definitionKeyword:M(Ut),moduleKeyword:M(Ut),operator:_t,derefOperator:M(_t),arithmeticOperator:M(_t),logicOperator:M(
 _t),bitwiseOperator:M(_t),compareOperator:M(_t),updateOperator:M(_t),definitionOperator:M(_t),typeOperator:M(_t),controlOperator:M(
-_t),punctuation:Cr,separator:M(Cr),bracket:Ei,angleBracket:M(Ei),squareBracket:M(Ei),paren:M(Ei),brace:M(Ei),content:Gt,
+_t),punctuation:Cr,separator:M(Cr),bracket:Oi,angleBracket:M(Oi),squareBracket:M(Oi),paren:M(Oi),brace:M(Oi),content:Gt,
 heading:Me,heading1:M(Me),heading2:M(Me),heading3:M(Me),heading4:M(Me),heading5:M(Me),heading6:M(Me),contentSeparator:M(
 Gt),list:M(Gt),quote:M(Gt),emphasis:M(Gt),strong:M(Gt),link:M(Gt),monospace:M(Gt),strikethrough:M(Gt),inserted:M(),deleted:M(),
-changed:M(),invalid:M(),meta:Hn,documentMeta:M(Hn),annotation:M(Hn),processingInstruction:M(Hn),definition:bt.defineModifier(
+changed:M(),invalid:M(),meta:Fn,documentMeta:M(Fn),annotation:M(Fn),processingInstruction:M(Fn),definition:bt.defineModifier(
 "definition"),constant:bt.defineModifier("constant"),function:bt.defineModifier("function"),standard:bt.defineModifier("\
 standard"),local:bt.defineModifier("local"),special:bt.defineModifier("special")};for(let n in x){let t=x[n];t instanceof
 bt&&(t.name=n)}var em=Ar([{tag:x.link,class:"tok-link"},{tag:x.heading,class:"tok-heading"},{tag:x.emphasis,class:"tok-e\
@@ -1869,20 +1869,20 @@ k-variableName tok-definition"},{tag:x.special(x.variableName),class:"tok-variab
 class:"tok-propertyName tok-definition"},{tag:x.typeName,class:"tok-typeName"},{tag:x.namespace,class:"tok-namespace"},{
 tag:x.className,class:"tok-className"},{tag:x.macroName,class:"tok-macroName"},{tag:x.propertyName,class:"tok-propertyNa\
 me"},{tag:x.operator,class:"tok-operator"},{tag:x.comment,class:"tok-comment"},{tag:x.meta,class:"tok-meta"},{tag:x.invalid,
-class:"tok-invalid"},{tag:x.punctuation,class:"tok-punctuation"}]);var Mr,Pi=new N;var Du=new N,Mt=class{constructor(t,e,i=[],s=""){this.data=t,this.name=s,U.prototype.hasOwnProperty("tree")||Object.defineProperty(
+class:"tok-invalid"},{tag:x.punctuation,class:"tok-punctuation"}]);var Mr,Ri=new N;var Du=new N,Mt=class{constructor(t,e,i=[],s=""){this.data=t,this.name=s,U.prototype.hasOwnProperty("tree")||Object.defineProperty(
 U.prototype,"tree",{get(){return ee(this)}}),this.parser=e,this.extension=[Ge.of(this),U.languageData.of((r,o,l)=>{let a=Fa(
-r,o,l),h=a.type.prop(Pi);if(!h)return[];let f=r.facet(h),c=a.type.prop(Du);if(c){let u=a.resolve(o-a.from,l);for(let d of c)
+r,o,l),h=a.type.prop(Ri);if(!h)return[];let f=r.facet(h),c=a.type.prop(Du);if(c){let u=a.resolve(o-a.from,l);for(let d of c)
 if(d.test(u,r)){let m=r.facet(d.facet);return d.type=="replace"?m:m.concat(f)}}return f})].concat(i)}isActiveAt(t,e,i=-1){
-return Fa(t,e,i).type.prop(Pi)==this.data}findRegions(t){let e=t.facet(Ge);if(e?.data==this.data)return[{from:0,to:t.doc.
-length}];if(!e||!e.allowsNesting)return[];let i=[],s=(r,o)=>{if(r.prop(Pi)==this.data){i.push({from:o,to:o+r.length});return}
-let l=r.prop(N.mounted);if(l){if(l.tree.prop(Pi)==this.data){if(l.overlay)for(let a of l.overlay)i.push({from:a.from+o,to:a.
+return Fa(t,e,i).type.prop(Ri)==this.data}findRegions(t){let e=t.facet(Ge);if(e?.data==this.data)return[{from:0,to:t.doc.
+length}];if(!e||!e.allowsNesting)return[];let i=[],s=(r,o)=>{if(r.prop(Ri)==this.data){i.push({from:o,to:o+r.length});return}
+let l=r.prop(N.mounted);if(l){if(l.tree.prop(Ri)==this.data){if(l.overlay)for(let a of l.overlay)i.push({from:a.from+o,to:a.
 to+o});else i.push({from:o,to:o+r.length});return}else if(l.overlay){let a=i.length;if(s(l.tree,l.overlay[0].from+o),i.length>
 a)return}}for(let a=0;a<r.children.length;a++){let h=r.children[a];h instanceof G&&s(h,r.positions[a]+o)}};return s(ee(t),
 0),i}get allowsNesting(){return!0}};Mt.setState=q.define();function Fa(n,t,e){let i=n.facet(Ge),s=ee(n).topNode;if(!i||i.
 allowsNesting)for(let r=s;r;r=r.enter(t,e,J.ExcludeBuffers|J.EnterBracketed))r.type.isTop&&(s=r);return s}function ee(n){let t=n.field(Mt.state,!1);return t?t.tree:G.empty}var Lr=class{constructor(t){this.doc=t,this.cursorPos=0,this.string="",this.cursor=t.iter()}get length(){return this.doc.
 length}syncTo(t){return this.string=this.cursor.next(t-this.cursorPos).value,this.cursorPos=t+this.string.length,this.cursorPos-
 this.string.length}chunk(t){return this.syncTo(t),this.string}get lineChunks(){return!0}read(t,e){let i=this.cursorPos-this.
-string.length;return t<i||e>=this.cursorPos?this.doc.sliceString(t,e):this.string.slice(t-i,e-i)}},Bi=null,Er=class n{constructor(t,e,i=[],s,r,o,l,a){
+string.length;return t<i||e>=this.cursorPos?this.doc.sliceString(t,e):this.string.slice(t-i,e-i)}},Pi=null,Er=class n{constructor(t,e,i=[],s,r,o,l,a){
 this.parser=t,this.state=e,this.fragments=i,this.tree=s,this.treeLen=r,this.viewport=o,this.skipped=l,this.scheduleOn=a,
 this.parse=null,this.tempSkipped=[]}static create(t,e,i){return new n(t,e,[],G.empty,0,i,[],null)}startParse(){return this.
 parser.startParse(new Lr(this.state.doc),this.fragments)}work(t,e){return e!=null&&e>=this.state.doc.length&&(e=void 0),
@@ -1894,7 +1894,7 @@ null&&i!==void 0?i:this.state.doc.length,this.tree=s,this.parse=null,this.treeLe
 this.startParse();else return!0;if(t())return!1}})}takeTree(){let t,e;this.parse&&(t=this.parse.parsedPos)>=this.treeLen&&
 ((this.parse.stoppedAt==null||this.parse.stoppedAt>t)&&this.parse.stopAt(t),this.withContext(()=>{for(;!(e=this.parse.advance());)
 ;}),this.treeLen=t,this.tree=e,this.fragments=this.withoutTempSkipped(Ae.addTree(this.tree,this.fragments,!0)),this.parse=
-null)}withContext(t){let e=Bi;Bi=this;try{return t()}finally{Bi=e}}withoutTempSkipped(t){for(let e;e=this.tempSkipped.pop();)
+null)}withContext(t){let e=Pi;Pi=this;try{return t()}finally{Pi=e}}withoutTempSkipped(t){for(let e;e=this.tempSkipped.pop();)
 t=Va(t,e.from,e.to);return t}changes(t,e){let{fragments:i,tree:s,treeLen:r,viewport:o,skipped:l}=this;if(this.takeTree(),
 !t.empty){let a=[];if(t.iterChangedRanges((h,f,c,u)=>a.push({fromA:h,toA:f,fromB:c,toB:u})),i=Ae.applyChanges(i,a),s=G.empty,
 r=0,o={from:t.mapPos(o.from,-1),to:t.mapPos(o.to,1)},this.skipped.length){l=[];for(let h of this.skipped){let f=t.mapPos(
@@ -1903,15 +1903,15 @@ if(this.viewport.from==t.from&&this.viewport.to==t.to)return!1;this.viewport=t;l
 skipped.length;i++){let{from:s,to:r}=this.skipped[i];s<t.to&&r>t.from&&(this.fragments=Va(this.fragments,s,r),this.skipped.
 splice(i--,1))}return this.skipped.length>=e?!1:(this.reset(),!0)}reset(){this.parse&&(this.takeTree(),this.parse=null)}skipUntilInView(t,e){
 this.skipped.push({from:t,to:e})}static getSkippingParser(t){return new class extends Ue{createParse(e,i,s){let r=s[0].from,
-o=s[s.length-1].to;return{parsedPos:r,advance(){let a=Bi;if(a){for(let h of s)a.tempSkipped.push(h);t&&(a.scheduleOn=a.scheduleOn?
+o=s[s.length-1].to;return{parsedPos:r,advance(){let a=Pi;if(a){for(let h of s)a.tempSkipped.push(h);t&&(a.scheduleOn=a.scheduleOn?
 Promise.all([a.scheduleOn,t]):t)}return this.parsedPos=o,new G(tt.none,[],[],o-r)},stoppedAt:null,stopAt(){}}}}}isDone(t){
 t=Math.min(t,this.state.doc.length);let e=this.fragments;return this.treeLen>=t&&e.length&&e[0].from==0&&e[0].to>=t}static get(){
-return Bi}};function Va(n,t,e){return Ae.applyChanges(n,[{fromA:t,toA:e,fromB:t,toB:e}])}var Ri=class n{constructor(t){this.
+return Pi}};function Va(n,t,e){return Ae.applyChanges(n,[{fromA:t,toA:e,fromB:t,toB:e}])}var Ii=class n{constructor(t){this.
 context=t,this.tree=t.tree}apply(t){if(!t.docChanged&&this.tree==this.context.tree)return this;let e=this.context.changes(
 t.changes,t.state),i=this.context.treeLen==t.startState.doc.length?void 0:Math.max(t.changes.mapPos(this.context.treeLen),
 e.viewport.to);return e.work(20,i)||e.takeTree(),new n(e)}static init(t){let e=Math.min(3e3,t.doc.length),i=Er.create(t.
-facet(Ge).parser,t,{from:0,to:e});return i.work(20,e)||i.takeTree(),new n(i)}};Mt.state=rt.define({create:Ri.init,update(n,t){
-for(let e of t.effects)if(e.is(Mt.setState))return e.value;return t.startState.facet(Ge)!=t.state.facet(Ge)?Ri.init(t.state):
+facet(Ge).parser,t,{from:0,to:e});return i.work(20,e)||i.takeTree(),new n(i)}};Mt.state=rt.define({create:Ii.init,update(n,t){
+for(let e of t.effects)if(e.is(Mt.setState))return e.value;return t.startState.facet(Ge)!=t.state.facet(Ge)?Ii.init(t.state):
 n.apply(t)}});var ja=n=>{let t=setTimeout(()=>n(),500);return()=>clearTimeout(t)};typeof requestIdleCallback<"u"&&(ja=n=>{
 let t=-1,e=setTimeout(()=>{t=requestIdleCallback(n,{timeout:400})},100);return()=>t<0?clearTimeout(e):cancelIdleCallback(
 t)});var Dr=typeof navigator<"u"&&(!((Mr=navigator.scheduling)===null||Mr===void 0)&&Mr.isInputPending)?()=>navigator.scheduling.
@@ -1925,15 +1925,15 @@ chunkEnd=e+3e4,this.chunkBudget=3e3),this.chunkBudget<=0)return;let{state:i,view
 if(r.tree==r.context.tree&&r.context.isDone(s+1e5))return;let o=Date.now()+Math.min(this.chunkBudget,100,t&&!Dr?Math.max(
 25,t.timeRemaining()-5):1e9),l=r.context.treeLen<s&&i.doc.length>s+1e3,a=r.context.work(()=>Dr&&Dr()||Date.now()>o,s+(l?
 0:1e5));this.chunkBudget-=Date.now()-e,(a||this.chunkBudget<=0)&&(r.context.takeTree(),this.view.dispatch({effects:Mt.setState.
-of(new Ri(r.context))})),this.chunkBudget>0&&!(a&&!l)&&this.scheduleWork(),this.checkAsyncSchedule(r.context)}checkAsyncSchedule(t){
+of(new Ii(r.context))})),this.chunkBudget>0&&!(a&&!l)&&this.scheduleWork(),this.checkAsyncSchedule(r.context)}checkAsyncSchedule(t){
 t.scheduleOn&&(this.workScheduled++,t.scheduleOn.then(()=>this.scheduleWork()).catch(e=>Ot(this.view.state,e)).then(()=>this.
 workScheduled--),t.scheduleOn=null)}destroy(){this.working&&this.working()}isWorking(){return!!(this.working||this.workScheduled>
 0)}},{eventHandlers:{focus(){this.scheduleWork()}}}),Ge=R.define({combine(n){return n.length?n[0]:null},enables:n=>[Mt.state,
-Tu,P.contentAttributes.compute([n],t=>{let e=t.facet(n);return e&&e.name?{"data-language":e.name}:{}})]});var Lu=R.define(),Vn=R.define({combine:n=>{if(!n.length)return"  ";let t=n[0];if(!t||/\S/.test(t)||Array.from(t).some(e=>e!=
-t[0]))throw new Error("Invalid indent unit: "+JSON.stringify(n[0]));return t}});function Ii(n){let t=n.facet(Vn);return t.
-charCodeAt(0)==9?n.tabSize*t.length:t.length}function Ni(n,t){let e="",i=n.tabSize,s=n.facet(Vn)[0];if(s=="	"){for(;t>=i;)
+Tu,P.contentAttributes.compute([n],t=>{let e=t.facet(n);return e&&e.name?{"data-language":e.name}:{}})]});var Lu=R.define(),zn=R.define({combine:n=>{if(!n.length)return"  ";let t=n[0];if(!t||/\S/.test(t)||Array.from(t).some(e=>e!=
+t[0]))throw new Error("Invalid indent unit: "+JSON.stringify(n[0]));return t}});function Ni(n){let t=n.facet(zn);return t.
+charCodeAt(0)==9?n.tabSize*t.length:t.length}function Hi(n,t){let e="",i=n.tabSize,s=n.facet(zn)[0];if(s=="	"){for(;t>=i;)
 e+="	",t-=i;s=" "}for(let r=0;r<t;r++)e+=s;return e}function Ir(n,t){n instanceof U&&(n=new De(n));for(let i of n.state.
-facet(Lu)){let s=i(n,t);if(s!==void 0)return s}let e=ee(n.state);return e.length>=t?Ou(n,e,t):null}var De=class{constructor(t,e={}){this.state=t,this.options=e,this.unit=Ii(t)}lineAt(t,e=1){let i=this.state.doc.lineAt(t),
+facet(Lu)){let s=i(n,t);if(s!==void 0)return s}let e=ee(n.state);return e.length>=t?Ou(n,e,t):null}var De=class{constructor(t,e={}){this.state=t,this.options=e,this.unit=Ni(t)}lineAt(t,e=1){let i=this.state.doc.lineAt(t),
 {simulateBreak:s,simulateDoubleBreak:r}=this.options;return s!=null&&s>=i.from&&s<=i.to?r&&s==t?{text:"",from:t}:(e<0?s<
 t:s<=t)?{text:i.text.slice(s-i.from),from:s}:{text:i.text.slice(0,s-i.from),from:i.from}:i}textAfterPos(t,e=1){if(this.options.
 simulateDoubleBreak&&t==this.options.simulateBreak)return"";let{text:i,from:s}=this.lineAt(t,e);return i.slice(t-s,Math.
@@ -1957,7 +1957,7 @@ return null;let s=n.options.simulateBreak,r=n.state.doc.lineAt(e.from),o=s==null
 to;;){let a=t.childAfter(l);if(!a||a==i)return null;if(!a.type.isSkipped){if(a.from>=o)return null;let h=/^ */.exec(r.text.
 slice(e.to-r.from))[0].length;return{from:e.from,to:e.to+h}}l=a.to}}function Hu(n,t,e,i,s){let r=n.textAfter,o=r.match(/^\s*/)[0].length,l=i&&r.slice(o,o+i.length)==i||s==n.pos+o,a=t?Nu(n):
 null;return a?l?n.column(a.from):n.column(a.to):n.baseIndent+(l?0:n.unit*e)}var Br=class n{constructor(t,e){this.specs=t;let i;function s(l){let a=St.newName();return(i||(i=Object.create(null)))["\
-."+a]=l,a}let r=typeof e.all=="string"?e.all:e.all?s(e.all):void 0,o=e.scope;this.scope=o instanceof Mt?l=>l.prop(Pi)==o.
+."+a]=l,a}let r=typeof e.all=="string"?e.all:e.all?s(e.all):void 0,o=e.scope;this.scope=o instanceof Mt?l=>l.prop(Ri)==o.
 data:o?l=>l==o:void 0,this.style=Ar(t.map(l=>({tag:l.tag,class:l.class||s(Object.assign({},l,{tag:null}))})),{all:r}).style,
 this.module=i?new St(i):null,this.themeType=e.themeType}static define(t,e){return new n(t,e||{})}};var cm=Br.define([{tag:x.meta,color:"#404740"},{tag:x.link,textDecoration:"underline"},{tag:x.heading,textDecoration:"un\
 derline",fontWeight:"bold"},{tag:x.emphasis,fontStyle:"italic"},{tag:x.strong,fontWeight:"bold"},{tag:x.strikethrough,textDecoration:"\
@@ -1985,13 +1985,13 @@ teName"],["type","typeName"],["builtin","variableName.standard"],["qualifier","m
 for(let h of l.split(".")){let f=n[h]||x[h];f?typeof f=="function"?a.length?a=a.map(f):Tr(h,`Modifier ${h} used at start\
  of tag`):a.length?Tr(h,`Tag ${h} used as modifier`):a=Array.isArray(f)?f:[f]:Tr(h,`Unknown highlighting tag ${h}`)}for(let h of a)
 e.push(h)}if(!e.length)return 0;let i=t.replace(/ /g,"_"),s=i+" "+e.map(l=>l.id),r=qa[s];if(r)return r.id;let o=qa[s]=tt.
-define({id:za.length,name:i,props:[Oi({[i]:e})]});return za.push(o),o.id}var um={rtl:F.mark({class:"cm-iso",inclusive:!0,attributes:{dir:"rtl"},bidiIsolate:Y.RTL}),ltr:F.mark({class:"cm-iso",inclusive:!0,
+define({id:za.length,name:i,props:[Bi({[i]:e})]});return za.push(o),o.id}var um={rtl:F.mark({class:"cm-iso",inclusive:!0,attributes:{dir:"rtl"},bidiIsolate:Y.RTL}),ltr:F.mark({class:"cm-iso",inclusive:!0,
 attributes:{dir:"ltr"},bidiIsolate:Y.LTR}),auto:F.mark({class:"cm-iso",inclusive:!0,attributes:{dir:"auto"},bidiIsolate:null})};var Uu=n=>{let{state:t}=n,e=t.doc.lineAt(t.selection.main.from),i=Wr(n.state,e.from);return i.line?_u(n):i.block?Xu(n):!1};
 function zr(n,t){return({state:e,dispatch:i})=>{if(e.readOnly)return!1;let s=n(t,e);return s?(i(e.update(s)),!0):!1}}var _u=zr(
-Qu,0);var Gu=zr(Za,0);var Xu=zr((n,t)=>Za(n,t,Ju(t)),0);function Wr(n,t){let e=n.languageDataAt("commentTokens",t,1);return e.length?e[0]:{}}var Hi=50;
-function Yu(n,{open:t,close:e},i,s){let r=n.sliceDoc(i-Hi,i),o=n.sliceDoc(s,s+Hi),l=/\s*$/.exec(r)[0].length,a=/^\s*/.exec(
+Qu,0);var Gu=zr(Za,0);var Xu=zr((n,t)=>Za(n,t,Ju(t)),0);function Wr(n,t){let e=n.languageDataAt("commentTokens",t,1);return e.length?e[0]:{}}var Fi=50;
+function Yu(n,{open:t,close:e},i,s){let r=n.sliceDoc(i-Fi,i),o=n.sliceDoc(s,s+Fi),l=/\s*$/.exec(r)[0].length,a=/^\s*/.exec(
 o)[0].length,h=r.length-l;if(r.slice(h-t.length,h)==t&&o.slice(a,a+e.length)==e)return{open:{pos:i-l,margin:l&&1},close:{
-pos:s+a,margin:a&&1}};let f,c;s-i<=2*Hi?f=c=n.sliceDoc(i,s):(f=n.sliceDoc(i,i+Hi),c=n.sliceDoc(s-Hi,s));let u=/^\s*/.exec(
+pos:s+a,margin:a&&1}};let f,c;s-i<=2*Fi?f=c=n.sliceDoc(i,s):(f=n.sliceDoc(i,i+Fi),c=n.sliceDoc(s-Fi,s));let u=/^\s*/.exec(
 f)[0].length,d=/\s*$/.exec(c)[0].length,m=c.length-d-e.length;return f.slice(u,u+t.length)==t&&c.slice(m,m+e.length)==e?
 {open:{pos:i+u+t.length,margin:/\s/.test(f.charAt(u+t.length))?1:0},close:{pos:s-d-e.length,margin:/\s/.test(c.charAt(m-
 1))?1:0}}:null}function Ju(n){let t=[];for(let e of n.selection.ranges){let i=n.doc.lineAt(e.from),s=e.to<=i.to?i:n.doc.
@@ -2008,30 +2008,30 @@ single:!1})}f=c.to+1}if(a<1e9)for(let f=l;f<i.length;f++)i[f].indent<i[f].line.t
 1&&(i[l].single=!0)}}if(n!=2&&i.some(r=>r.comment<0&&(!r.empty||r.single))){let r=[];for(let{line:l,token:a,indent:h,empty:f,
 single:c}of i)(c||!f)&&r.push({from:l.from+h,insert:a+" "});let o=t.changes(r);return{changes:o,selection:t.selection.map(
 o,1)}}else if(n!=1&&i.some(r=>r.comment>=0)){let r=[];for(let{line:o,comment:l,token:a}of i)if(l>=0){let h=o.from+l,f=h+
-a.length;o.text[f-o.from]==" "&&f++,r.push({from:h,to:f})}return{changes:r}}return null}var Hr=xt.define(),qn=xt.define(),
-Zu=R.define(),th=R.define({combine(n){return oi(n,{minDepth:100,newGroupDelay:500,joinToEvent:(t,e)=>e},{minDepth:Math.max,
+a.length;o.text[f-o.from]==" "&&f++,r.push({from:h,to:f})}return{changes:r}}return null}var Hr=xt.define(),jn=xt.define(),
+Zu=R.define(),th=R.define({combine(n){return li(n,{minDepth:100,newGroupDelay:500,joinToEvent:(t,e)=>e},{minDepth:Math.max,
 newGroupDelay:Math.min,joinToEvent:(t,e)=>(i,s)=>t(i,s)||e(i,s)})}}),eh=rt.define({create(){return Le.empty},update(n,t){
 let e=t.state.facet(th),i=t.annotation(Hr);if(i){let a=Pt.fromTransaction(t,i.selection),h=i.side,f=h==0?n.undone:n.done;
-return a?f=Wn(f,f.length,e.minDepth,a):f=sh(f,t.startState.selection),new Le(h==0?i.rest:f,h==0?f:i.rest)}let s=t.annotation(
-qn);if((s=="full"||s=="before")&&(n=n.isolate()),t.annotation(X.addToHistory)===!1)return t.changes.empty?n:n.addMapping(
+return a?f=qn(f,f.length,e.minDepth,a):f=sh(f,t.startState.selection),new Le(h==0?i.rest:f,h==0?f:i.rest)}let s=t.annotation(
+jn);if((s=="full"||s=="before")&&(n=n.isolate()),t.annotation(X.addToHistory)===!1)return t.changes.empty?n:n.addMapping(
 t.changes.desc);let r=Pt.fromTransaction(t),o=t.annotation(X.time),l=t.annotation(X.userEvent);return r?n=n.addChanges(r,
 o,l,e,t):t.selection&&(n=n.addSelection(t.startState.selection,o,l,e.newGroupDelay)),(s=="full"||s=="after")&&(n=n.isolate()),
 n},toJSON(n){return{done:n.done.map(t=>t.toJSON()),undone:n.undone.map(t=>t.toJSON())}},fromJSON(n){return new Le(n.done.
 map(Pt.fromJSON),n.undone.map(Pt.fromJSON))}});function ih(n={}){return[eh,th.of(n),P.domEventHandlers({beforeinput(t,e){
-let i=t.inputType=="historyUndo"?Kn:t.inputType=="historyRedo"?Fi:null;return i?(t.preventDefault(),i(e)):!1}})]}function jn(n,t){return function({state:e,dispatch:i}){if(!t&&e.readOnly)return!1;let s=e.field(eh,!1);if(!s)return!1;let r=s.
-pop(n,e,t);return r?(i(r),!0):!1}}var Kn=jn(0,!1),Fi=jn(1,!1),td=jn(0,!0),ed=jn(1,!0);var Pt=class n{constructor(t,e,i,s,r){this.changes=t,this.effects=e,this.mapped=i,this.startSelection=s,this.selectionsAfter=
+let i=t.inputType=="historyUndo"?$n:t.inputType=="historyRedo"?Vi:null;return i?(t.preventDefault(),i(e)):!1}})]}function Kn(n,t){return function({state:e,dispatch:i}){if(!t&&e.readOnly)return!1;let s=e.field(eh,!1);if(!s)return!1;let r=s.
+pop(n,e,t);return r?(i(r),!0):!1}}var $n=Kn(0,!1),Vi=Kn(1,!1),td=Kn(0,!0),ed=Kn(1,!0);var Pt=class n{constructor(t,e,i,s,r){this.changes=t,this.effects=e,this.mapped=i,this.startSelection=s,this.selectionsAfter=
 r}setSelAfter(t){return new n(this.changes,this.effects,this.mapped,this.startSelection,t)}toJSON(){var t,e,i;return{changes:(t=
 this.changes)===null||t===void 0?void 0:t.toJSON(),mapped:(e=this.mapped)===null||e===void 0?void 0:e.toJSON(),startSelection:(i=
 this.startSelection)===null||i===void 0?void 0:i.toJSON(),selectionsAfter:this.selectionsAfter.map(s=>s.toJSON())}}static fromJSON(t){
 return new n(t.changes&&at.fromJSON(t.changes),[],t.mapped&&Yt.fromJSON(t.mapped),t.startSelection&&S.fromJSON(t.startSelection),
 t.selectionsAfter.map(S.fromJSON))}static fromTransaction(t,e){let i=Dt;for(let s of t.startState.facet(Zu)){let r=s(t);
 r.length&&(i=i.concat(r))}return!i.length&&t.changes.empty?null:new n(t.changes.invert(t.startState.doc),i,void 0,e||t.startState.
-selection,Dt)}static selection(t){return new n(void 0,Dt,void 0,void 0,t)}};function Wn(n,t,e,i){let s=t+1>e+20?t-e-1:0,
+selection,Dt)}static selection(t){return new n(void 0,Dt,void 0,void 0,t)}};function qn(n,t,e,i){let s=t+1>e+20?t-e-1:0,
 r=n.slice(s,t);return r.push(i),r}function id(n,t){let e=[],i=!1;return n.iterChangedRanges((s,r)=>e.push(s,r)),t.iterChangedRanges(
 (s,r,o,l)=>{for(let a=0;a<e.length;){let h=e[a++],f=e[a++];l>=h&&o<=f&&(i=!0)}}),i}function nd(n,t){return n.ranges.length==
 t.ranges.length&&n.ranges.filter((e,i)=>e.empty!=t.ranges[i].empty).length===0}function nh(n,t){return n.length?t.length?
 n.concat(t):n:t}var Dt=[],sd=200;function sh(n,t){if(n.length){let e=n[n.length-1],i=e.selectionsAfter.slice(Math.max(0,
-e.selectionsAfter.length-sd));return i.length&&i[i.length-1].eq(t)?n:(i.push(t),Wn(n,n.length-1,1e9,e.setSelAfter(i)))}else
+e.selectionsAfter.length-sd));return i.length&&i[i.length-1].eq(t)?n:(i.push(t),qn(n,n.length-1,1e9,e.setSelAfter(i)))}else
 return[Pt.selection([t])]}function rd(n){let t=n[n.length-1],e=n.slice();return e[n.length-1]=t.setSelAfter(t.selectionsAfter.
 slice(0,t.selectionsAfter.length-1)),e}function Nr(n,t){if(!n.length)return n;let e=n.length,i=Dt;for(;e;){let s=od(n[e-
 1],t,i);if(s.changes&&!s.changes.empty||s.effects.length){let r=n.slice(0,e);return r[e-1]=s,r}else t=s.mapped,e--,i=s.selectionsAfter}
@@ -2041,8 +2041,8 @@ r):r;return new Pt(s,q.mapEffects(n.effects,t),o,n.startSelection.map(r),i)}var 
 this.done=t,this.undone=e,this.prevTime=i,this.prevUserEvent=s}isolate(){return this.prevTime?new n(this.done,this.undone):
 this}addChanges(t,e,i,s,r){let o=this.done,l=o[o.length-1];return l&&l.changes&&!l.changes.empty&&t.changes&&(!i||ld.test(
 i))&&(!l.selectionsAfter.length&&e-this.prevTime<s.newGroupDelay&&s.joinToEvent(r,id(l.changes,t.changes))||i=="input.ty\
-pe.compose")?o=Wn(o,o.length-1,s.minDepth,new Pt(t.changes.compose(l.changes),nh(q.mapEffects(t.effects,l.changes),l.effects),
-l.mapped,l.startSelection,Dt)):o=Wn(o,o.length,s.minDepth,t),new n(o,Dt,e,i)}addSelection(t,e,i,s){let r=this.done.length?
+pe.compose")?o=qn(o,o.length-1,s.minDepth,new Pt(t.changes.compose(l.changes),nh(q.mapEffects(t.effects,l.changes),l.effects),
+l.mapped,l.startSelection,Dt)):o=qn(o,o.length,s.minDepth,t),new n(o,Dt,e,i)}addSelection(t,e,i,s){let r=this.done.length?
 this.done[this.done.length-1].selectionsAfter:Dt;return r.length>0&&e-this.prevTime<s&&i==this.prevUserEvent&&i&&/^select($|\.)/.
 test(i)&&nd(r[r.length-1],t)?this:new n(sh(this.done,t),this.undone,e,i)}addMapping(t){return new n(Nr(this.done,t),Nr(this.
 undone,t),this.prevTime,this.prevUserEvent)}pop(t,e,i){let s=t==0?this.done:this.undone;if(s.length==0)return null;let r=s[s.
@@ -2050,22 +2050,22 @@ length-1],o=r.selectionsAfter[0]||e.selection;if(i&&r.selectionsAfter.length)ret
 selectionsAfter.length-1],annotations:Hr.of({side:t,rest:rd(s),selection:o}),userEvent:t==0?"select.undo":"select.redo",
 scrollIntoView:!0});if(r.changes){let l=s.length==1?Dt:s.slice(0,s.length-1);return r.mapped&&(l=Nr(l,r.mapped)),e.update(
 {changes:r.changes,selection:r.startSelection,effects:r.effects,annotations:Hr.of({side:t,rest:l,selection:o}),filter:!1,
-userEvent:t==0?"undo":"redo",scrollIntoView:!0})}else return null}};Le.empty=new Le(Dt,Dt);var rh=[{key:"Mod-z",run:Kn,preventDefault:!0},
-{key:"Mod-y",mac:"Mod-Shift-z",run:Fi,preventDefault:!0},{linux:"Ctrl-Shift-z",run:Fi,preventDefault:!0},{key:"Mod-u",run:td,
+userEvent:t==0?"undo":"redo",scrollIntoView:!0})}else return null}};Le.empty=new Le(Dt,Dt);var rh=[{key:"Mod-z",run:$n,preventDefault:!0},
+{key:"Mod-y",mac:"Mod-Shift-z",run:Vi,preventDefault:!0},{linux:"Ctrl-Shift-z",run:Vi,preventDefault:!0},{key:"Mod-u",run:td,
 preventDefault:!0},{key:"Alt-u",mac:"Mod-Shift-u",run:ed,preventDefault:!0}];function Xe(n,t){return S.create(n.ranges.map(
 t),n.mainIndex)}function Rt(n,t){return n.update({selection:t,scrollIntoView:!0,userEvent:"select"})}function It({state:n,
-dispatch:t},e){let i=Xe(n.selection,e);return i.eq(n.selection,!0)?!1:(t(Rt(n,i)),!0)}function $n(n,t){return S.cursor(t?
-n.to:n.from)}function oh(n,t){return It(n,e=>e.empty?n.moveByChar(e,t):$n(e,t))}function ot(n){return n.textDirectionAt(
-n.state.selection.main.head)==Y.LTR}var lh=n=>oh(n,!ot(n)),ah=n=>oh(n,ot(n));function hh(n,t){return It(n,e=>e.empty?n.moveByGroup(e,t):$n(e,t))}var ad=n=>hh(n,!ot(n)),hd=n=>hh(n,ot(n));var km=typeof Intl<"u"&&Intl.Segmenter?new Intl.Segmenter(void 0,{granularity:"word"}):null;function fd(n,t,e){if(t.type.prop(e))return!0;let i=t.to-t.from;return i&&(i>2||/[^\s,.;:]/.test(n.sliceDoc(t.from,t.to)))||
-t.firstChild}function Un(n,t,e){let i=ee(n).resolveInner(t.head),s=e?N.closedBy:N.openedBy;for(let a=t.head;;){let h=e?i.
+dispatch:t},e){let i=Xe(n.selection,e);return i.eq(n.selection,!0)?!1:(t(Rt(n,i)),!0)}function Un(n,t){return S.cursor(t?
+n.to:n.from)}function oh(n,t){return It(n,e=>e.empty?n.moveByChar(e,t):Un(e,t))}function ot(n){return n.textDirectionAt(
+n.state.selection.main.head)==Y.LTR}var lh=n=>oh(n,!ot(n)),ah=n=>oh(n,ot(n));function hh(n,t){return It(n,e=>e.empty?n.moveByGroup(e,t):Un(e,t))}var ad=n=>hh(n,!ot(n)),hd=n=>hh(n,ot(n));var km=typeof Intl<"u"&&Intl.Segmenter?new Intl.Segmenter(void 0,{granularity:"word"}):null;function fd(n,t,e){if(t.type.prop(e))return!0;let i=t.to-t.from;return i&&(i>2||/[^\s,.;:]/.test(n.sliceDoc(t.from,t.to)))||
+t.firstChild}function _n(n,t,e){let i=ee(n).resolveInner(t.head),s=e?N.closedBy:N.openedBy;for(let a=t.head;;){let h=e?i.
 childAfter(a):i.childBefore(a);if(!h)break;fd(n,h,s)?i=h:a=e?h.to:h.from}let r=i.type.prop(s),o,l;return r&&(o=e?Te(n,i.
-from,1):Te(n,i.to,-1))&&o.matched?l=e?o.end.to:o.end.from:l=e?i.to:i.from,S.cursor(l,e?-1:1)}var cd=n=>It(n,t=>Un(n.state,
-t,!ot(n))),ud=n=>It(n,t=>Un(n.state,t,ot(n)));function fh(n,t){return It(n,e=>{if(!e.empty)return $n(e,t);let i=n.moveVertically(
+from,1):Te(n,i.to,-1))&&o.matched?l=e?o.end.to:o.end.from:l=e?i.to:i.from,S.cursor(l,e?-1:1)}var cd=n=>It(n,t=>_n(n.state,
+t,!ot(n))),ud=n=>It(n,t=>_n(n.state,t,ot(n)));function fh(n,t){return It(n,e=>{if(!e.empty)return Un(e,t);let i=n.moveVertically(
 e,t);return i.head!=e.head?i:n.moveToLineBoundary(e,t)})}var ch=n=>fh(n,!1),uh=n=>fh(n,!0);function dh(n){let t=n.scrollDOM.
 clientHeight<n.scrollDOM.scrollHeight-2,e=0,i=0,s;if(t){for(let r of n.state.facet(P.scrollMargins)){let o=r(n);o?.top&&
 (e=Math.max(o?.top,e)),o?.bottom&&(i=Math.max(o?.bottom,i))}s=n.scrollDOM.clientHeight-e-i}else s=(n.dom.ownerDocument.defaultView||
 window).innerHeight;return{marginTop:e,marginBottom:i,selfScroll:t,height:Math.max(n.defaultLineHeight,s-5)}}function ph(n,t){
-let e=dh(n),{state:i}=n,s=Xe(i.selection,o=>o.empty?n.moveVertically(o,t,e.height):$n(o,t));if(s.eq(i.selection))return!1;
+let e=dh(n),{state:i}=n,s=Xe(i.selection,o=>o.empty?n.moveVertically(o,t,e.height):Un(o,t));if(s.eq(i.selection))return!1;
 let r;if(e.selfScroll){let o=n.coordsAtPos(i.selection.main.head),l=n.scrollDOM.getBoundingClientRect(),a=l.top+e.marginTop,
 h=l.bottom-e.marginBottom;o&&o.top>a&&o.bottom<h&&(r=P.scrollIntoView(s.main.head,{y:"start",yMargin:o.top-a}))}return n.
 dispatch(Rt(i,s),{effects:r}),!0}var $a=n=>ph(n,!1),Fr=n=>ph(n,!0);function ce(n,t,e){let i=n.lineBlockAt(t.head),s=n.moveToLineBoundary(
@@ -2077,14 +2077,14 @@ s=Xe(n.selection,r=>{let o=Te(n,r.head,-1)||Te(n,r.head,1)||r.head>0&&Te(n,r.hea
 1,-1);if(!o||!o.end)return r;i=!0;let l=o.start.from==r.head?o.end.to:o.end.from;return e?S.range(r.anchor,l):S.cursor(l)});
 return i?(t(Rt(n,s)),!0):!1}var wd=({state:n,dispatch:t})=>kd(n,t,!1);function Tt(n,t){let e=Xe(n.state.selection,i=>{let s=t(i);return S.range(i.anchor,s.head,s.goalColumn,s.bidiLevel||void 0)});
 return e.eq(n.state.selection)?!1:(n.dispatch(Rt(n.state,e)),!0)}function mh(n,t){return Tt(n,e=>n.moveByChar(e,t))}var gh=n=>mh(
-n,!ot(n)),bh=n=>mh(n,ot(n));function yh(n,t){return Tt(n,e=>n.moveByGroup(e,t))}var xd=n=>yh(n,!ot(n)),Sd=n=>yh(n,ot(n));var vd=n=>Tt(n,t=>Un(n.state,t,!ot(n))),Cd=n=>Tt(n,t=>Un(n.state,t,ot(n)));function kh(n,t){return Tt(n,e=>n.moveVertically(
+n,!ot(n)),bh=n=>mh(n,ot(n));function yh(n,t){return Tt(n,e=>n.moveByGroup(e,t))}var xd=n=>yh(n,!ot(n)),Sd=n=>yh(n,ot(n));var vd=n=>Tt(n,t=>_n(n.state,t,!ot(n))),Cd=n=>Tt(n,t=>_n(n.state,t,ot(n)));function kh(n,t){return Tt(n,e=>n.moveVertically(
 e,t))}var wh=n=>kh(n,!1),xh=n=>kh(n,!0);function Sh(n,t){return Tt(n,e=>n.moveVertically(e,t,dh(n).height))}var Ua=n=>Sh(
 n,!1),_a=n=>Sh(n,!0),Ad=n=>Tt(n,t=>ce(n,t,!0)),Md=n=>Tt(n,t=>ce(n,t,!1)),Dd=n=>Tt(n,t=>ce(n,t,!ot(n))),Td=n=>Tt(n,t=>ce(
 n,t,ot(n))),Ld=n=>Tt(n,t=>S.cursor(n.lineBlockAt(t.head).from)),Ed=n=>Tt(n,t=>S.cursor(n.lineBlockAt(t.head).to)),Ga=({state:n,
 dispatch:t})=>(t(Rt(n,{anchor:0})),!0),Xa=({state:n,dispatch:t})=>(t(Rt(n,{anchor:n.doc.length})),!0),Ya=({state:n,dispatch:t})=>(t(
 Rt(n,{anchor:n.selection.main.anchor,head:0})),!0),Ja=({state:n,dispatch:t})=>(t(Rt(n,{anchor:n.selection.main.anchor,head:n.
 doc.length})),!0),Od=({state:n,dispatch:t})=>(t(n.update({selection:{anchor:0,head:n.doc.length},userEvent:"select"})),!0),
-Bd=({state:n,dispatch:t})=>{let e=_n(n).map(({from:i,to:s})=>S.range(i,Math.min(s+1,n.doc.length)));return t(n.update({selection:S.
+Bd=({state:n,dispatch:t})=>{let e=Gn(n).map(({from:i,to:s})=>S.range(i,Math.min(s+1,n.doc.length)));return t(n.update({selection:S.
 create(e),userEvent:"select"})),!0},Pd=({state:n,dispatch:t})=>{let e=Xe(n.selection,i=>{let s=ee(n),r=s.resolveStack(i.
 from,1);if(i.empty){let o=s.resolveStack(i.from,-1);o.node.from>=r.node.from&&o.node.to<=r.node.to&&(r=o)}for(let o=r;o;o=
 o.next){let{node:l}=o;if((l.from<i.from&&l.to>=i.to||l.to>i.to&&l.from<=i.from)&&o.next)return S.range(l.to,l.from)}return i});
@@ -2093,37 +2093,37 @@ for(let r of e.selection.ranges){let o=e.doc.lineAt(r.head);if(t?o.to<n.state.do
 moveVertically(l,t);if(a.head<o.from||a.head>o.to){s.some(h=>h.head==a.head)||s.push(a);break}else{if(a.head==l.head)break;
 l=a}}}return s.length==i.ranges.length?!1:(n.dispatch(Rt(e,S.create(s,s.length-1))),!0)}var Rd=n=>vh(n,!1),Id=n=>vh(n,!0),
 Nd=({state:n,dispatch:t})=>{let e=n.selection,i=null;return e.ranges.length>1?i=S.create([e.main]):e.main.empty||(i=S.create(
-[S.cursor(e.main.head)])),i?(t(Rt(n,i)),!0):!1};function Vi(n,t){if(n.state.readOnly)return!1;let e="delete.selection",{
-state:i}=n,s=i.changeByRange(r=>{let{from:o,to:l}=r;if(o==l){let a=t(r);a<o?(e="delete.backward",a=zn(n,a,!1)):a>o&&(e="\
-delete.forward",a=zn(n,a,!0)),o=Math.min(o,a),l=Math.max(l,a)}else o=zn(n,o,!1),l=zn(n,l,!0);return o==l?{range:r}:{changes:{
+[S.cursor(e.main.head)])),i?(t(Rt(n,i)),!0):!1};function zi(n,t){if(n.state.readOnly)return!1;let e="delete.selection",{
+state:i}=n,s=i.changeByRange(r=>{let{from:o,to:l}=r;if(o==l){let a=t(r);a<o?(e="delete.backward",a=Wn(n,a,!1)):a>o&&(e="\
+delete.forward",a=Wn(n,a,!0)),o=Math.min(o,a),l=Math.max(l,a)}else o=Wn(n,o,!1),l=Wn(n,l,!0);return o==l?{range:r}:{changes:{
 from:o,to:l},range:S.cursor(o,o<r.head?-1:1)}});return s.changes.empty?!1:(n.dispatch(i.update(s,{scrollIntoView:!0,userEvent:e,
-effects:e=="delete.selection"?P.announce.of(i.phrase("Selection deleted")):void 0})),!0)}function zn(n,t,e){if(n instanceof
-P)for(let i of n.state.facet(P.atomicRanges).map(s=>s(n)))i.between(t,t,(s,r)=>{s<t&&r>t&&(t=e?r:s)});return t}var Ch=(n,t,e)=>Vi(
+effects:e=="delete.selection"?P.announce.of(i.phrase("Selection deleted")):void 0})),!0)}function Wn(n,t,e){if(n instanceof
+P)for(let i of n.state.facet(P.atomicRanges).map(s=>s(n)))i.between(t,t,(s,r)=>{s<t&&r>t&&(t=e?r:s)});return t}var Ch=(n,t,e)=>zi(
 n,i=>{let s=i.from,{state:r}=n,o=r.doc.lineAt(s),l,a;if(e&&!t&&s>o.from&&s<o.from+200&&!/[^ \t]/.test(l=o.text.slice(0,s-
-o.from))){if(l[l.length-1]=="	")return s-1;let h=ye(l,r.tabSize),f=h%Ii(r)||Ii(r);for(let c=0;c<f&&l[l.length-1-c]==" ";c++)
+o.from))){if(l[l.length-1]=="	")return s-1;let h=ye(l,r.tabSize),f=h%Ni(r)||Ni(r);for(let c=0;c<f&&l[l.length-1-c]==" ";c++)
 s--;a=s}else a=it(o.text,s-o.from,t,t)+o.from,a==s&&o.number!=(t?r.doc.lines:1)?a+=t?1:-1:!t&&/[\ufe00-\ufe0f]/.test(o.text.
-slice(a-o.from,s-o.from))&&(a=it(o.text,a-o.from,!1,!1)+o.from);return a}),Vr=n=>Ch(n,!1,!0);var Ah=n=>Ch(n,!0,!1),Mh=(n,t)=>Vi(n,e=>{let i=e.head,{state:s}=n,r=s.doc.lineAt(i),o=s.charCategorizer(i);for(let l=null;;){
+slice(a-o.from,s-o.from))&&(a=it(o.text,a-o.from,!1,!1)+o.from);return a}),Vr=n=>Ch(n,!1,!0);var Ah=n=>Ch(n,!0,!1),Mh=(n,t)=>zi(n,e=>{let i=e.head,{state:s}=n,r=s.doc.lineAt(i),o=s.charCategorizer(i);for(let l=null;;){
 if(i==(t?r.to:r.from)){i==e.head&&r.number!=(t?s.doc.lines:1)&&(i+=t?1:-1);break}let a=it(r.text,i-r.from,t)+r.from,h=r.
 text.slice(Math.min(i,a)-r.from,Math.max(i,a)-r.from),f=o(h);if(l!=null&&f!=l)break;(h!=" "||i!=e.head)&&(l=f),i=a}return i}),
-Dh=n=>Mh(n,!1),Hd=n=>Mh(n,!0);var Fd=n=>Vi(n,t=>{let e=n.lineBlockAt(t.head).to;return t.head<e?e:Math.min(n.state.doc.length,t.head+1)});var Vd=n=>Vi(n,t=>{let e=n.moveToLineBoundary(t,!1).head;return t.head>e?e:Math.max(0,t.head-1)}),zd=n=>Vi(n,t=>{let e=n.
+Dh=n=>Mh(n,!1),Hd=n=>Mh(n,!0);var Fd=n=>zi(n,t=>{let e=n.lineBlockAt(t.head).to;return t.head<e?e:Math.min(n.state.doc.length,t.head+1)});var Vd=n=>zi(n,t=>{let e=n.moveToLineBoundary(t,!1).head;return t.head>e?e:Math.max(0,t.head-1)}),zd=n=>zi(n,t=>{let e=n.
 moveToLineBoundary(t,!0).head;return t.head<e?e:Math.min(n.state.doc.length,t.head+1)});var Wd=({state:n,dispatch:t})=>{if(n.readOnly)return!1;let e=n.changeByRange(i=>({changes:{from:i.from,to:i.to,insert:V.
 of(["",""])},range:S.cursor(i.from)}));return t(n.update(e,{scrollIntoView:!0,userEvent:"input"})),!0},qd=({state:n,dispatch:t})=>{
 if(n.readOnly)return!1;let e=n.changeByRange(i=>{if(!i.empty||i.from==0||i.from==n.doc.length)return{range:i};let s=i.from,
 r=n.doc.lineAt(s),o=s==r.from?s-1:it(r.text,s-r.from,!1)+r.from,l=s==r.to?s+1:it(r.text,s-r.from,!0)+r.from;return{changes:{
 from:o,to:l,insert:n.doc.slice(s,l).append(n.doc.slice(o,s))},range:S.cursor(l)}});return e.changes.empty?!1:(t(n.update(
-e,{scrollIntoView:!0,userEvent:"move.character"})),!0)};function _n(n){let t=[],e=-1;for(let i of n.selection.ranges){let s=n.
+e,{scrollIntoView:!0,userEvent:"move.character"})),!0)};function Gn(n){let t=[],e=-1;for(let i of n.selection.ranges){let s=n.
 doc.lineAt(i.from),r=n.doc.lineAt(i.to);if(!i.empty&&i.to==r.from&&(r=n.doc.lineAt(i.to-1)),e>=s.number){let o=t[t.length-
 1];o.to=r.to,o.ranges.push(i)}else t.push({from:s.from,to:r.to,ranges:[i]});e=r.number+1}return t}function Th(n,t,e){if(n.
-readOnly)return!1;let i=[],s=[];for(let r of _n(n)){if(e?r.to==n.doc.length:r.from==0)continue;let o=n.doc.lineAt(e?r.to+
+readOnly)return!1;let i=[],s=[];for(let r of Gn(n)){if(e?r.to==n.doc.length:r.from==0)continue;let o=n.doc.lineAt(e?r.to+
 1:r.from-1),l=o.length+1;if(e){i.push({from:r.to,to:o.to},{from:r.from,insert:o.text+n.lineBreak});for(let a of r.ranges)
 s.push(S.range(Math.min(n.doc.length,a.anchor+l),Math.min(n.doc.length,a.head+l)))}else{i.push({from:o.from,to:r.from},{
 from:r.to,insert:n.lineBreak+o.text});for(let a of r.ranges)s.push(S.range(a.anchor-l,a.head-l))}}return i.length?(t(n.update(
 {changes:i,scrollIntoView:!0,selection:S.create(s,n.selection.mainIndex),userEvent:"move.line"})),!0):!1}var qr=({state:n,
-dispatch:t})=>Th(n,t,!1),jr=({state:n,dispatch:t})=>Th(n,t,!0);function Lh(n,t,e){if(n.readOnly)return!1;let i=[];for(let r of _n(
+dispatch:t})=>Th(n,t,!1),jr=({state:n,dispatch:t})=>Th(n,t,!0);function Lh(n,t,e){if(n.readOnly)return!1;let i=[];for(let r of Gn(
 n))e?i.push({from:r.from,insert:n.doc.slice(r.from,r.to)+n.lineBreak}):i.push({from:r.to,insert:n.lineBreak+n.doc.slice(
 r.from,r.to)});let s=n.changes(i);return t(n.update({changes:s,selection:n.selection.map(s,e?1:-1),scrollIntoView:!0,userEvent:"\
 input.copyline"})),!0}var jd=({state:n,dispatch:t})=>Lh(n,t,!1),Kd=({state:n,dispatch:t})=>Lh(n,t,!0),$d=n=>{if(n.state.
-readOnly)return!1;let{state:t}=n,e=t.changes(_n(t).map(({from:s,to:r})=>(s>0?s--:r<t.doc.length&&r++,{from:s,to:r}))),i=Xe(
+readOnly)return!1;let{state:t}=n,e=t.changes(Gn(t).map(({from:s,to:r})=>(s>0?s--:r<t.doc.length&&r++,{from:s,to:r}))),i=Xe(
 t.selection,s=>{let r;if(n.lineWrapping){let o=n.lineBlockAt(s.head),l=n.coordsAtPos(s.head,s.assoc||1);l&&(r=o.bottom+n.
 documentTop-l.bottom+n.defaultLineHeight/2)}return n.moveVertically(s,!0,r)}).map(e);return n.dispatch({changes:e,selection:i,
 scrollIntoView:!0,userEvent:"delete.line"}),!0};function Ud(n,t){if(/\(\)|\[\]|\{\}/.test(n.sliceDoc(t-1,t+1)))return{from:t,to:t};let e=ee(n).resolveInner(t),i=e.childBefore(
@@ -2132,17 +2132,17 @@ i.to).from==n.doc.lineAt(s.from).from&&!/\S/.test(n.sliceDoc(i.to,s.from))?{from
 !0);function Eh(n){return({state:t,dispatch:e})=>{if(t.readOnly)return!1;let i=t.changeByRange(s=>{let{from:r,to:o}=s,l=t.
 doc.lineAt(r),a=!n&&r==o&&Ud(t,r);n&&(r=o=(o<=l.to?l:t.doc.lineAt(o)).to);let h=new De(t,{simulateBreak:r,simulateDoubleBreak:!!a}),
 f=Ir(h,r);for(f==null&&(f=ye(/^\s*/.exec(t.doc.lineAt(r).text)[0],t.tabSize));o<l.to&&/\s/.test(l.text[o-l.from]);)o++;a?
-{from:r,to:o}=a:r>l.from&&r<l.from+100&&!/\S/.test(l.text.slice(0,r))&&(r=l.from);let c=["",Ni(t,f)];return a&&c.push(Ni(
+{from:r,to:o}=a:r>l.from&&r<l.from+100&&!/\S/.test(l.text.slice(0,r))&&(r=l.from);let c=["",Hi(t,f)];return a&&c.push(Hi(
 t,h.lineIndent(l.from,-1))),{changes:{from:r,to:o,insert:V.of(c)},range:S.cursor(r+1+c[1].length)}});return e(t.update(i,
 {scrollIntoView:!0,userEvent:"input"})),!0}}function Kr(n,t){let e=-1;return n.changeByRange(i=>{let s=[];for(let o=i.from;o<=
 i.to;){let l=n.doc.lineAt(o);l.number>e&&(i.empty||i.to>l.from)&&(t(l,s,i),e=l.number),o=l.to+1}let r=n.changes(s);return{
 changes:s,range:S.range(r.mapPos(i.anchor,1),r.mapPos(i.head,1))}})}var Gd=({state:n,dispatch:t})=>{if(n.readOnly)return!1;
 let e=Object.create(null),i=new De(n,{overrideIndentation:r=>{let o=e[r];return o??-1}}),s=Kr(n,(r,o,l)=>{let a=Ir(i,r.from);
-if(a==null)return;/\S/.test(r.text)||(a=0);let h=/^\s*/.exec(r.text)[0],f=Ni(n,a);(h!=f||l.from<r.from+h.length)&&(e[r.from]=
+if(a==null)return;/\S/.test(r.text)||(a=0);let h=/^\s*/.exec(r.text)[0],f=Hi(n,a);(h!=f||l.from<r.from+h.length)&&(e[r.from]=
 a,o.push({from:r.from,to:r.from+h.length,insert:f}))});return s.changes.empty||t(n.update(s,{userEvent:"indent"})),!0},Xd=({
-state:n,dispatch:t})=>n.readOnly?!1:(t(n.update(Kr(n,(e,i)=>{i.push({from:e.from,insert:n.facet(Vn)})}),{userEvent:"inpu\
+state:n,dispatch:t})=>n.readOnly?!1:(t(n.update(Kr(n,(e,i)=>{i.push({from:e.from,insert:n.facet(zn)})}),{userEvent:"inpu\
 t.indent"})),!0),Yd=({state:n,dispatch:t})=>n.readOnly?!1:(t(n.update(Kr(n,(e,i)=>{let s=/^\s*/.exec(e.text)[0];if(!s)return;
-let r=ye(s,n.tabSize),o=0,l=Ni(n,Math.max(0,r-Ii(n)));for(;o<s.length&&o<l.length&&s.charCodeAt(o)==l.charCodeAt(o);)o++;
+let r=ye(s,n.tabSize),o=0,l=Hi(n,Math.max(0,r-Ni(n)));for(;o<s.length&&o<l.length&&s.charCodeAt(o)==l.charCodeAt(o);)o++;
 i.push({from:e.from+o,to:e.from+s.length,insert:l.slice(o)})}),{userEvent:"delete.dedent"})),!0),Jd=n=>(n.setTabFocusMode(),
 !0);var Qd=[{key:"Ctrl-b",run:lh,shift:gh,preventDefault:!0},{key:"Ctrl-f",run:ah,shift:bh},{key:"Ctrl-p",run:ch,shift:wh},{
 key:"Ctrl-n",run:uh,shift:xh},{key:"Ctrl-a",run:bd,shift:Ld},{key:"Ctrl-e",run:yd,shift:Ed},{key:"Ctrl-d",run:Ah},{key:"\
@@ -2162,7 +2162,7 @@ rl-ArrowRight",run:ud,shift:Cd},{key:"Alt-ArrowUp",run:qr},{key:"Shift-Alt-Arrow
 {key:"Shift-Alt-ArrowDown",run:Kd},{key:"Mod-Alt-ArrowUp",run:Rd},{key:"Mod-Alt-ArrowDown",run:Id},{key:"Escape",run:Nd},
 {key:"Mod-Enter",run:_d},{key:"Alt-l",mac:"Ctrl-l",run:Bd},{key:"Mod-i",run:Pd,preventDefault:!0},{key:"Mod-[",run:Yd},{
 key:"Mod-]",run:Xd},{key:"Mod-Alt-\\",run:Gd},{key:"Shift-Mod-k",run:$d},{key:"Shift-Mod-\\",run:wd},{key:"Mod-/",run:Uu},
-{key:"Alt-A",run:Gu},{key:"Ctrl-m",mac:"Shift-Alt-m",run:Jd}].concat(Zd);var Yn=class n{static create(t,e,i,s,r){let o=s+(s<<8)+t+(e<<4)|0;return new n(t,e,i,o,r,[],[])}constructor(t,e,i,s,r,o,l){
+{key:"Alt-A",run:Gu},{key:"Ctrl-m",mac:"Shift-Alt-m",run:Jd}].concat(Zd);var Jn=class n{static create(t,e,i,s,r){let o=s+(s<<8)+t+(e<<4)|0;return new n(t,e,i,o,r,[],[])}constructor(t,e,i,s,r,o,l){
 this.type=t,this.value=e,this.from=i,this.hash=s,this.end=r,this.children=o,this.positions=l,this.hashProp=[[N.contextHash,
 s]]}addChild(t,e){t.prop(N.contextHash)!=this.hash&&(t=new G(t.type,t.children,t.positions,t.length,this.hashProp)),this.
 children.push(t),this.positions.push(e)}toTree(t,e=this.end){let i=this.children.length-1;return i>=0&&(e=Math.max(e,this.
@@ -2182,7 +2182,7 @@ mage",n[n.InlineCode=29]="InlineCode",n[n.HTMLTag=30]="HTMLTag",n[n.Comment=31]=
 C||(C={}));var _r=class{constructor(t,e){this.start=t,this.content=e,this.marks=[],this.parsers=[]}},Gr=class{constructor(){
 this.text="",this.baseIndent=0,this.basePos=0,this.depth=0,this.markers=[],this.pos=0,this.indent=0,this.next=-1}forward(){
 this.basePos>this.pos&&this.forwardInner()}forwardInner(){let t=this.skipSpace(this.basePos);this.indent=this.countIndent(
-t,this.pos,this.indent),this.pos=t,this.next=t==this.text.length?-1:this.text.charCodeAt(t)}skipSpace(t){return Wi(this.
+t,this.pos,this.indent),this.pos=t,this.next=t==this.text.length?-1:this.text.charCodeAt(t)}skipSpace(t){return qi(this.
 text,t)}reset(t){for(this.text=t,this.baseIndent=this.basePos=this.pos=this.indent=0,this.forwardInner(),this.depth=1;this.
 markers.length;)this.markers.pop()}moveBase(t){this.basePos=t,this.baseIndent=this.countIndent(t,this.pos,this.indent)}moveBaseColumn(t){
 this.baseIndent=t,this.basePos=this.findColumn(t)}addMarker(t){this.markers.push(t)}countIndent(t,e=0,i=0){for(let s=e;s<
@@ -2194,7 +2194,7 @@ depth+1].value+e.baseIndent)return!0;if(e.indent>=e.baseIndent+4)return!1;let i=
 62?!1:(e.markers.push(z(C.QuoteMark,t.lineStart+e.pos,t.lineStart+e.pos+1)),e.moveBase(e.pos+(Lt(e.text.charCodeAt(e.pos+
 1))?2:1)),n.end=t.lineStart+e.text.length,!0)},[C.ListItem](n,t,e){return e.indent<e.baseIndent+n.value&&e.next>-1?!1:(e.
 moveBaseColumn(e.baseIndent+n.value),!0)},[C.OrderedList]:Bh,[C.BulletList]:Bh,[C.Document](){return!0}};function Lt(n){
-return n==32||n==9||n==10||n==13}function Wi(n,t=0){for(;t<n.length&&Lt(n.charCodeAt(t));)t++;return t}function Ph(n,t,e){
+return n==32||n==9||n==10||n==13}function qi(n,t=0){for(;t<n.length&&Lt(n.charCodeAt(t));)t++;return t}function Ph(n,t,e){
 for(;t>e&&Lt(n.charCodeAt(t-1));)t--;return t}function Kh(n){if(n.next!=96&&n.next!=126)return-1;let t=n.pos+1;for(;t<n.
 text.length&&n.text.charCodeAt(t)==n.next;)t++;if(t<n.pos+3)return-1;if(n.next==96){for(let e=t;e<n.text.length;e++)if(n.
 text.charCodeAt(e)==96)return-1}return t}function $h(n){return n.next!=62?-1:n.text.charCodeAt(n.pos+1)==32?2:1}function lo(n,t,e){
@@ -2214,7 +2214,7 @@ Xr],[/^\s*(?:<\/[a-z][\w-]*\s*>|<[a-z][\w-]*(\s+[a-z:_][\w-.]*(?:\s*=\s*(?:[^\s"
 Xr]];function Jh(n,t,e){if(n.next!=60)return-1;let i=n.text.slice(n.pos);for(let s=0,r=Yr.length-(e?1:0);s<r;s++)if(Yr[s][0].
 test(i))return s;return-1}function Rh(n,t){let e=n.countIndent(t,n.pos,n.indent),i=n.countIndent(n.skipSpace(t),t,e);return i>=
 e+5?e+1:i}function Ee(n,t,e){let i=n.length-1;i>=0&&n[i].to==t&&n[i].type==C.CodeText?n[i].to=e:n.push(z(C.CodeText,t,e))}
-var Gn={LinkReference:void 0,IndentedCode(n,t){let e=t.baseIndent+4;if(t.indent<e)return!1;let i=t.findColumn(e),s=n.lineStart+
+var Xn={LinkReference:void 0,IndentedCode(n,t){let e=t.baseIndent+4;if(t.indent<e)return!1;let i=t.findColumn(e),s=n.lineStart+
 i,r=n.lineStart+t.text.length,o=[],l=[];for(Ee(o,s,r);n.nextLine()&&t.depth>=n.stack.length;)if(t.pos==t.text.length){Ee(
 l,n.lineStart-1,n.lineStart);for(let a of t.markers)l.push(a)}else{if(t.indent<e)break;{if(l.length){for(let h of l)h.type==
 C.CodeText?Ee(o,h.from,h.to):o.push(h);l=[]}Ee(o,n.lineStart-1,n.lineStart);for(let h of t.markers)o.push(h);r=n.lineStart+
@@ -2243,12 +2243,12 @@ C.HTMLBlock,a=n.prevLineEnd();return n.addNode(n.buffer.writeElements(r,-i).fini
 this.stage=0,this.elts=[],this.pos=0,this.start=t.start,this.advance(t.content)}nextLine(t,e,i){if(this.stage==-1)return!1;
 let s=i.content+`
 `+e.scrub(),r=this.advance(s);return r>-1&&r<s.length?this.complete(t,i,r):!1}finish(t,e){return(this.stage==2||this.stage==
-3)&&Wi(e.content,this.pos)==e.content.length?this.complete(t,e,e.content.length):!1}complete(t,e,i){return t.addLeafElement(
+3)&&qi(e.content,this.pos)==e.content.length?this.complete(t,e,e.content.length):!1}complete(t,e,i){return t.addLeafElement(
 e,z(C.LinkReference,this.start,this.start+i,this.elts)),!0}nextStage(t){return t?(this.pos=t.to-this.start,this.elts.push(
 t),this.stage++,!0):(t===!1&&(this.stage=-1),!1)}advance(t){for(;;){if(this.stage==-1)return-1;if(this.stage==0){if(!this.
 nextStage(of(t,this.pos,this.start,!0)))return-1;if(t.charCodeAt(this.pos)!=58)return this.stage=-1;this.elts.push(z(C.LinkMark,
-this.pos+this.start,this.pos+this.start+1)),this.pos++}else if(this.stage==1){if(!this.nextStage(sf(t,Wi(t,this.pos),this.
-start)))return-1}else if(this.stage==2){let e=Wi(t,this.pos),i=0;if(e>this.pos){let s=rf(t,e,this.start);if(s){let r=$r(
+this.pos+this.start,this.pos+this.start+1)),this.pos++}else if(this.stage==1){if(!this.nextStage(sf(t,qi(t,this.pos),this.
+start)))return-1}else if(this.stage==2){let e=qi(t,this.pos),i=0;if(e>this.pos){let s=rf(t,e,this.start);if(s){let r=$r(
 t,s.to-this.start);r>0&&(this.nextStage(s),i=r)}}return i||(i=$r(t,this.pos)),i>0&&i<t.length?i:-1}else return $r(t,this.
 pos)}}};function $r(n,t){for(;t<n.length;t++){let e=n.charCodeAt(t);if(e==10)break;if(!Lt(e))return-1}return t}var Qr=class{nextLine(t,e,i){
 let s=e.depth<t.stack.length?-1:Gh(e),r=e.next;if(s<0)return!1;let o=z(C.HeaderMark,t.lineStart+e.pos,t.lineStart+s);return t.
@@ -2257,7 +2257,7 @@ i.content,i.start),o])),!0}finish(){return!1}},Qh={LinkReference(n,t){return t.c
 SetextHeading(){return new Qr}},tp=[(n,t)=>_h(t)>=0,(n,t)=>Kh(t)>=0,(n,t)=>$h(t)>=0,(n,t)=>ao(t,n,!0)>=0,(n,t)=>ho(t,n,!0)>=
 0,(n,t)=>lo(t,n,!0)>=0,(n,t)=>Jh(t,n,!0)>=0],ep={text:"",end:0},Zr=class{constructor(t,e,i,s){this.parser=t,this.input=e,
 this.ranges=s,this.line=new Gr,this.atEnd=!1,this.reusePlaceholders=new Map,this.stoppedAt=null,this.rangeI=0,this.to=s[s.
-length-1].to,this.lineStart=this.absoluteLineStart=this.absoluteLineEnd=s[0].from,this.block=Yn.create(C.Document,0,this.
+length-1].to,this.lineStart=this.absoluteLineStart=this.absoluteLineEnd=s[0].from,this.block=Jn.create(C.Document,0,this.
 lineStart,0,0),this.stack=[this.block],this.fragments=i.length?new ro(i,e):null,this.readLine()}get parsedPos(){return this.
 absoluteLineStart}advance(){if(this.stoppedAt!=null&&this.absoluteLineStart>this.stoppedAt)return this.finish();let{line:t}=this;
 for(;;){for(let i=0;;){let s=t.depth<this.stack.length?this.stack[this.stack.length-1]:null;for(;i<t.markers.length&&(!s||
@@ -2286,7 +2286,7 @@ e);t.depth<this.stack.length;t.depth++){let s=this.stack[t.depth],r=this.parser.
 input.lineChunks)i=e==`
 `?"":e;else{let s=e.indexOf(`
 `);i=s<0?e:e.slice(0,s)}return t+i.length>this.to?i.slice(0,this.to-t):i}prevLineEnd(){return this.atEnd?this.lineStart:
-this.lineStart-1}startContext(t,e,i=0){this.block=Yn.create(t,i,this.lineStart+e,this.block.hash,this.lineStart+this.line.
+this.lineStart-1}startContext(t,e,i=0){this.block=Jn.create(t,i,this.lineStart+e,this.block.hash,this.lineStart+this.line.
 text.length),this.stack.push(this.block)}startComposite(t,e,i=0){this.startContext(this.parser.getNodeType(t),e,i)}addNode(t,e,i){
 typeof t=="number"&&(t=new G(this.parser.nodeSet.types[t],Je,Je,(i??this.prevLineEnd())-e)),this.block.addChild(t,e-this.
 block.from)}addElement(t){this.block.addChild(t.toTree(this.parser.nodeSet),t.from-this.block.from)}addLeafElement(t,e){
@@ -2296,7 +2296,7 @@ e}finish(){for(;this.stack.length>1;)this.finishContext();return this.addGaps(th
 lineStart))}addGaps(t){return this.ranges.length>1?Zh(this.ranges,0,t.topNode,this.ranges[0].from,this.reusePlaceholders):
 t}finishLeaf(t){for(let i of t.parsers)if(i.finish(this,t))return;let e=so(this.parser.parseInline(t.content,t.start),t.
 marks);this.addNode(this.buffer.writeElements(e,-t.start).finish(C.Paragraph,t.content.length),t.start)}elt(t,e,i,s){return typeof t==
-"string"?z(this.parser.getNodeType(t),e,i,s):new Qn(t,e)}get buffer(){return new Jn(this.parser.nodeSet)}};function Zh(n,t,e,i,s){
+"string"?z(this.parser.getNodeType(t),e,i,s):new Zn(t,e)}get buffer(){return new Qn(this.parser.nodeSet)}};function Zh(n,t,e,i,s){
 let r=n[t].to,o=[],l=[],a=e.from+i;function h(f,c){for(;c?f>=r:f>r;){let u=n[t+1].from-r;i+=u,f+=u,t++,r=n[t].to}}for(let f=e.
 firstChild;f;f=f.nextSibling){h(f.from+i,!0);let c=f.from+i,u,d=s.get(f.tree);d?u=d:f.to+i>r?(u=Zh(n,t,f,i,s),h(f.to+i,!1)):
 u=f.toTree(),o.push(u),l.push(c-a)}return h(e.to+i,!1),new G(e.type,o,l,e.to+i-a,e.tree?e.tree.propValues:void 0)}var to=class n extends Ue{constructor(t,e,i,s,r,o,l,a,h){
@@ -2305,36 +2305,36 @@ o,this.inlineParsers=l,this.inlineNames=a,this.wrappers=h,this.nodeTypes=Object.
 name]=f.id}createParse(t,e,i){let s=new Zr(this,t,e,i);for(let r of this.wrappers)s=r(s,t,e,i);return s}configure(t){let e=eo(
 t);if(!e)return this;let{nodeSet:i,skipContextMarkup:s}=this,r=this.blockParsers.slice(),o=this.leafBlockParsers.slice(),
 l=this.blockNames.slice(),a=this.inlineParsers.slice(),h=this.inlineNames.slice(),f=this.endLeafBlock.slice(),c=this.wrappers;
-if(zi(e.defineNodes)){s=Object.assign({},s);let u=i.types.slice(),d;for(let m of e.defineNodes){let{name:b,block:k,composite:w,
+if(Wi(e.defineNodes)){s=Object.assign({},s);let u=i.types.slice(),d;for(let m of e.defineNodes){let{name:b,block:k,composite:w,
 style:A}=typeof m=="string"?{name:m}:m;if(u.some(p=>p.name==b))continue;w&&(s[u.length]=(p,g,y)=>w(g,y,p.value));let D=u.
 length,E=w?["Block","BlockContext"]:k?D>=C.ATXHeading1&&D<=C.SetextHeading2?["Block","LeafBlock","Heading"]:["Block","Le\
 afBlock"]:void 0;u.push(tt.define({id:D,name:b,props:E&&[[N.group,E]]})),A&&(d||(d={}),Array.isArray(A)||A instanceof bt?
-d[b]=A:Object.assign(d,A))}i=new $e(u),d&&(i=i.extend(Oi(d)))}if(zi(e.props)&&(i=i.extend(...e.props)),zi(e.remove))for(let u of e.
-remove){let d=this.blockNames.indexOf(u),m=this.inlineNames.indexOf(u);d>-1&&(r[d]=o[d]=void 0),m>-1&&(a[m]=void 0)}if(zi(
-e.parseBlock))for(let u of e.parseBlock){let d=l.indexOf(u.name);if(d>-1)r[d]=u.parse,o[d]=u.leaf;else{let m=u.before?Xn(
-l,u.before):u.after?Xn(l,u.after)+1:l.length-1;r.splice(m,0,u.parse),o.splice(m,0,u.leaf),l.splice(m,0,u.name)}u.endLeaf&&
-f.push(u.endLeaf)}if(zi(e.parseInline))for(let u of e.parseInline){let d=h.indexOf(u.name);if(d>-1)a[d]=u.parse;else{let m=u.
-before?Xn(h,u.before):u.after?Xn(h,u.after)+1:h.length-1;a.splice(m,0,u.parse),h.splice(m,0,u.name)}}return e.wrap&&(c=c.
+d[b]=A:Object.assign(d,A))}i=new $e(u),d&&(i=i.extend(Bi(d)))}if(Wi(e.props)&&(i=i.extend(...e.props)),Wi(e.remove))for(let u of e.
+remove){let d=this.blockNames.indexOf(u),m=this.inlineNames.indexOf(u);d>-1&&(r[d]=o[d]=void 0),m>-1&&(a[m]=void 0)}if(Wi(
+e.parseBlock))for(let u of e.parseBlock){let d=l.indexOf(u.name);if(d>-1)r[d]=u.parse,o[d]=u.leaf;else{let m=u.before?Yn(
+l,u.before):u.after?Yn(l,u.after)+1:l.length-1;r.splice(m,0,u.parse),o.splice(m,0,u.leaf),l.splice(m,0,u.name)}u.endLeaf&&
+f.push(u.endLeaf)}if(Wi(e.parseInline))for(let u of e.parseInline){let d=h.indexOf(u.name);if(d>-1)a[d]=u.parse;else{let m=u.
+before?Yn(h,u.before):u.after?Yn(h,u.after)+1:h.length-1;a.splice(m,0,u.parse),h.splice(m,0,u.name)}}return e.wrap&&(c=c.
 concat(e.wrap)),new n(i,r,o,l,f,s,a,h,c)}getNodeType(t){let e=this.nodeTypes[t];if(e==null)throw new RangeError(`Unknown\
  node type '${t}'`);return e}parseInline(t,e){let i=new no(this,t,e);t:for(let s=e;s<i.end;){let r=i.char(s);for(let o of this.
-inlineParsers)if(o){let l=o(i,r,s);if(l>=0){s=l;continue t}}s++}return i.resolveMarkers(0)}};function zi(n){return n!=null&&
+inlineParsers)if(o){let l=o(i,r,s);if(l>=0){s=l;continue t}}s++}return i.resolveMarkers(0)}};function Wi(n){return n!=null&&
 n.length>0}function eo(n){if(!Array.isArray(n))return n;if(n.length==0)return null;let t=eo(n[0]);if(n.length==1)return t;
 let e=eo(n.slice(1));if(!e||!t)return t||e;let i=(o,l)=>(o||Je).concat(l||Je),s=t.wrap,r=e.wrap;return{props:i(t.props,e.
 props),defineNodes:i(t.defineNodes,e.defineNodes),parseBlock:i(t.parseBlock,e.parseBlock),parseInline:i(t.parseInline,e.
-parseInline),remove:i(t.remove,e.remove),wrap:s?r?(o,l,a,h)=>s(r(o,l,a,h),l,a,h):s:r}}function Xn(n,t){let e=n.indexOf(t);
+parseInline),remove:i(t.remove,e.remove),wrap:s?r?(o,l,a,h)=>s(r(o,l,a,h),l,a,h):s:r}}function Yn(n,t){let e=n.indexOf(t);
 if(e<0)throw new RangeError(`Position specified relative to unknown parser ${t}`);return e}var tf=[tt.none];for(let n=1,
 t;t=C[n];n++)tf[n]=tt.define({id:n,name:t,props:n>=C.Escape?[]:[[N.group,n in jh?["Block","BlockContext"]:["Block","Leaf\
-Block"]]],top:t=="Document"});var Je=[],Jn=class{constructor(t){this.nodeSet=t,this.content=[],this.nodes=[]}write(t,e,i,s=0){
+Block"]]],top:t=="Document"});var Je=[],Qn=class{constructor(t){this.nodeSet=t,this.content=[],this.nodes=[]}write(t,e,i,s=0){
 return this.content.push(t,e,i,4+s*4),this}writeElements(t,e=0){for(let i of t)i.writeTo(this,e);return this}finish(t,e){
 return G.build({buffer:this.content,nodeSet:this.nodeSet,reused:this.nodes,topID:t,length:e})}},Oe=class{constructor(t,e,i,s=Je){
 this.type=t,this.from=e,this.to=i,this.children=s}writeTo(t,e){let i=t.content.length;t.writeElements(this.children,e),t.
-content.push(this.type,this.from+e,this.to+e,t.content.length+4-i)}toTree(t){return new Jn(t).writeElements(this.children,
--this.from).finish(this.type,this.to-this.from)}},Qn=class{constructor(t,e){this.tree=t,this.from=e}get to(){return this.
+content.push(this.type,this.from+e,this.to+e,t.content.length+4-i)}toTree(t){return new Qn(t).writeElements(this.children,
+-this.from).finish(this.type,this.to-this.from)}},Zn=class{constructor(t,e){this.tree=t,this.from=e}get to(){return this.
 from+this.tree.length}get type(){return this.tree.type.id}get children(){return Je}writeTo(t,e){t.nodes.push(this.tree),
 t.content.push(t.nodes.length-1,this.from+e,this.to+e,-1)}toTree(){return this.tree}};function z(n,t,e,i){return new Oe(
 n,t,e,i)}var ef={resolve:"Emphasis",mark:"EmphasisMark"},nf={resolve:"Emphasis",mark:"EmphasisMark"},Ye={},io={},ut=class{constructor(t,e,i,s){
-this.type=t,this.from=e,this.to=i,this.side=s}},Ih="!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~",ji=/[!"#$%&'()*+,\-.\/:;<=>?@\[\\\]^_`{|}~\xA1\u2010-\u2027]/;
-try{ji=new RegExp("[\\p{S}|\\p{P}]","u")}catch{}var Ur={Escape(n,t,e){if(t!=92||e==n.end-1)return-1;let i=n.char(e+1);for(let s=0;s<
+this.type=t,this.from=e,this.to=i,this.side=s}},Ih="!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~",Ki=/[!"#$%&'()*+,\-.\/:;<=>?@\[\\\]^_`{|}~\xA1\u2010-\u2027]/;
+try{Ki=new RegExp("[\\p{S}|\\p{P}]","u")}catch{}var Ur={Escape(n,t,e){if(t!=92||e==n.end-1)return-1;let i=n.char(e+1);for(let s=0;s<
 Ih.length;s++)if(Ih.charCodeAt(s)==i)return n.append(z(C.Escape,e,e+2));return-1},Entity(n,t,e){if(t!=38)return-1;let i=/^(?:#\d+|#x[a-f\d]+|\w+);/i.
 exec(n.slice(e+1,e+31));return i?n.append(z(C.Entity,e,e+1+i[0].length)):-1},InlineCode(n,t,e){if(t!=96||e&&n.char(e-1)==
 96)return-1;let i=e+1;for(;i<n.end&&n.char(i)==96;)i++;let s=i-e,r=0;for(;i<n.end;i++)if(n.char(i)==96){if(r++,r==s&&n.char(
@@ -2344,7 +2344,7 @@ exec(i);if(s)return n.append(z(C.Autolink,e,e+1+s[0].length,[z(C.LinkMark,e,e+1)
 e+s[0].length,e+1+s[0].length)]));let r=/^!--[^>](?:-[^-]|[^-])*?-->/i.exec(i);if(r)return n.append(z(C.Comment,e,e+1+r[0].
 length));let o=/^\?[^]*?\?>/.exec(i);if(o)return n.append(z(C.ProcessingInstruction,e,e+1+o[0].length));let l=/^(?:![A-Z][^]*?>|!\[CDATA\[[^]*?\]\]>|\/\s*[a-zA-Z][\w-]*\s*>|\s*[a-zA-Z][\w-]*(\s+[a-zA-Z:_][\w-.:]*(?:\s*=\s*(?:[^\s"'=<>`]+|'[^']*'|"[^"]*"))?)*\s*(\/\s*)?>)/.
 exec(i);return l?n.append(z(C.HTMLTag,e,e+1+l[0].length)):-1},Emphasis(n,t,e){if(t!=95&&t!=42)return-1;let i=e+1;for(;n.
-char(i)==t;)i++;let s=n.slice(e-1,e),r=n.slice(i,i+1),o=ji.test(s),l=ji.test(r),a=/\s|^$/.test(s),h=/\s|^$/.test(r),f=!h&&
+char(i)==t;)i++;let s=n.slice(e-1,e),r=n.slice(i,i+1),o=Ki.test(s),l=Ki.test(r),a=/\s|^$/.test(s),h=/\s|^$/.test(r),f=!h&&
 (!l||a||o),c=!a&&(!o||h||l),u=f&&(t==42||!c||o),d=c&&(t==42||!f||l);return n.append(new ut(t==95?ef:nf,e,i,(u?1:0)|(d?2:
 0)))},HardBreak(n,t,e){if(t==92&&n.char(e+1)==10)return n.append(z(C.HardBreak,e,e+2));if(t==32){let i=e+1;for(;n.char(i)==
 32;)i++;if(n.char(i)==10&&i>=e+2)return n.append(z(C.HardBreak,e,i+1))}return-1},Link(n,t,e){return t==91?n.append(new ut(
@@ -2376,8 +2376,8 @@ f.push(this.parts[b]),this.parts[b]=null;s.type.mark&&f.push(this.elt(s.type.mar
 parts[a]=r&&l.from!=c?new ut(l.type,l.from,c,l.side):null,(this.parts[i]=r&&s.to!=u?new ut(s.type,u,s.to,s.side):null)?this.
 parts.splice(i,0,d):this.parts[i]=d}let e=[];for(let i=t;i<this.parts.length;i++){let s=this.parts[i];s instanceof Oe&&e.
 push(s)}return e}findOpeningDelimiter(t){for(let e=this.parts.length-1;e>=0;e--){let i=this.parts[e];if(i instanceof ut&&
-i.type==t)return e}return null}takeContent(t){let e=this.resolveMarkers(t);return this.parts.length=t,e}skipSpace(t){return Wi(
-this.text,t-this.offset)+this.offset}elt(t,e,i,s){return typeof t=="string"?z(this.parser.getNodeType(t),e,i,s):new Qn(t,
+i.type==t)return e}return null}takeContent(t){let e=this.resolveMarkers(t);return this.parts.length=t,e}skipSpace(t){return qi(
+this.text,t-this.offset)+this.offset}elt(t,e,i,s){return typeof t=="string"?z(this.parser.getNodeType(t),e,i,s):new Zn(t,
 e)}};function so(n,t){if(!t.length)return n;if(!n.length)return t;let e=n.slice(),i=0;for(let s of t){for(;i<e.length&&e[i].
 to<s.to;)i++;if(i<e.length&&e[i].from<s.from){let r=e[i];r instanceof Oe&&(e[i]=new Oe(r.type,r.from,r.to,so(r.children,
 [s])))}else e.splice(i++,0,s)}return e}var np=[C.CodeBlock,C.ListItem,C.OrderedList,C.BulletList],ro=class{constructor(t,e){
@@ -2394,30 +2394,30 @@ rangeI].to)t.addNode(e.tree,f);else{let c=new G(t.parser.nodeSet.types[C.Paragra
 set(c,e.tree),t.addNode(c,f)}if(e.type.is("Block")&&(np.indexOf(e.type.id)<0?(o=e.to-i,l=t.block.children.length):(o=a,l=
 h,a=e.to-i,h=t.block.children.length)),!e.nextSibling())break}for(;t.block.children.length>l;)t.block.children.pop(),t.block.
 positions.pop();return o-r}};function lf(n,t){let e=n;for(let i=1;i<t.length;i++){let s=t[i-1].to,r=t[i].from;s<n&&(e-=r-
-s)}return e}var sp=Oi({"Blockquote/...":x.quote,HorizontalRule:x.contentSeparator,"ATXHeading1/... SetextHeading1/...":x.
+s)}return e}var sp=Bi({"Blockquote/...":x.quote,HorizontalRule:x.contentSeparator,"ATXHeading1/... SetextHeading1/...":x.
 heading1,"ATXHeading2/... SetextHeading2/...":x.heading2,"ATXHeading3/...":x.heading3,"ATXHeading4/...":x.heading4,"ATXH\
 eading5/...":x.heading5,"ATXHeading6/...":x.heading6,"Comment CommentBlock":x.comment,Escape:x.escape,Entity:x.character,
 "Emphasis/...":x.emphasis,"StrongEmphasis/...":x.strong,"Link/... Image/...":x.link,"OrderedList/... BulletList/...":x.list,
 "BlockQuote/...":x.quote,"InlineCode CodeText":x.monospace,"URL Autolink":x.url,"HeaderMark HardBreak QuoteMark ListMark\
  LinkMark EmphasisMark CodeMark":x.processingInstruction,"CodeInfo LinkLabel":x.labelName,LinkTitle:x.string,Paragraph:x.
-content}),af=new to(new $e(tf).extend(sp),Object.keys(Gn).map(n=>Gn[n]),Object.keys(Gn).map(n=>Qh[n]),Object.keys(Gn),tp,
+content}),af=new to(new $e(tf).extend(sp),Object.keys(Xn).map(n=>Xn[n]),Object.keys(Xn).map(n=>Qh[n]),Object.keys(Xn),tp,
 jh,Object.keys(Ur).map(n=>Ur[n]),Object.keys(Ur),[]);var rp={resolve:"Strikethrough",mark:"StrikethroughMark"},op={defineNodes:[{name:"Strikethrough",style:{"Strikethrough/.\
 ..":x.strikethrough}},{name:"StrikethroughMark",style:x.processingInstruction}],parseInline:[{name:"Strikethrough",parse(n,t,e){
 if(t!=126||n.char(e+1)!=126||n.char(e+2)==126)return-1;let i=n.slice(e-1,e),s=n.slice(e+2,e+3),r=/\s|^$/.test(i),o=/\s|^$/.
-test(s),l=ji.test(i),a=ji.test(s);return n.addDelimiter(rp,e,e+2,!o&&(!a||r||l),!r&&(!l||o||a))},after:"Emphasis"}]};function qi(n,t,e=0,i,s=0){
+test(s),l=Ki.test(i),a=Ki.test(s);return n.addDelimiter(rp,e,e+2,!o&&(!a||r||l),!r&&(!l||o||a))},after:"Emphasis"}]};function ji(n,t,e=0,i,s=0){
 let r=0,o=!0,l=-1,a=-1,h=!1,f=()=>{i.push(n.elt("TableCell",s+l,s+a,n.parser.parseInline(t.slice(l,a),s+l)))};for(let c=e;c<
 t.length;c++){let u=t.charCodeAt(c);u==124&&!h?((!o||l>-1)&&r++,o=!1,i&&(l>-1&&f(),i.push(n.elt("TableDelimiter",c+s,c+s+
 1))),l=a=-1):(h||u!=32&&u!=9)&&(l<0&&(l=c),a=c+1),h=!h&&u==92}return l>-1&&(r++,i&&f()),r}function Nh(n,t){for(let e=t;e<
 n.length;e++){let i=n.charCodeAt(e);if(i==124)return!0;i==92&&e++}return!1}var hf=/^\|?(\s*:?-+:?\s*\|)+(\s*:?-+:?\s*)?$/,
-Zn=class{constructor(){this.rows=null}nextLine(t,e,i){if(this.rows==null){this.rows=!1;let s;if((e.next==45||e.next==58||
-e.next==124)&&hf.test(s=e.text.slice(e.pos))){let r=[];qi(t,i.content,0,r,i.start)==qi(t,s,e.pos)&&(this.rows=[t.elt("Ta\
+ts=class{constructor(){this.rows=null}nextLine(t,e,i){if(this.rows==null){this.rows=!1;let s;if((e.next==45||e.next==58||
+e.next==124)&&hf.test(s=e.text.slice(e.pos))){let r=[];ji(t,i.content,0,r,i.start)==ji(t,s,e.pos)&&(this.rows=[t.elt("Ta\
 bleHeader",i.start,i.start+i.content.length,r),t.elt("TableDelimiter",t.lineStart+e.pos,t.lineStart+e.text.length)])}}else if(this.
-rows){let s=[];qi(t,e.text,e.pos,s,t.lineStart),this.rows.push(t.elt("TableRow",t.lineStart+e.pos,t.lineStart+e.text.length,
+rows){let s=[];ji(t,e.text,e.pos,s,t.lineStart),this.rows.push(t.elt("TableRow",t.lineStart+e.pos,t.lineStart+e.text.length,
 s))}return!1}finish(t,e){return this.rows?(t.addLeafElement(e,t.elt("Table",e.start,e.start+e.content.length,this.rows)),
 !0):!1}},lp={defineNodes:[{name:"Table",block:!0},{name:"TableHeader",style:{"TableHeader/...":x.heading}},"TableRow",{name:"\
 TableCell",style:x.content},{name:"TableDelimiter",style:x.processingInstruction}],parseBlock:[{name:"Table",leaf(n,t){return Nh(
-t.content,0)?new Zn:null},endLeaf(n,t,e){if(e.parsers.some(s=>s instanceof Zn)||!Nh(t.text,t.basePos))return!1;let i=n.peekLine();
-return hf.test(i)&&qi(n,t.text,t.basePos)==qi(n,i,t.basePos)},before:"SetextHeading"}]},oo=class{nextLine(){return!1}finish(t,e){
+t.content,0)?new ts:null},endLeaf(n,t,e){if(e.parsers.some(s=>s instanceof ts)||!Nh(t.text,t.basePos))return!1;let i=n.peekLine();
+return hf.test(i)&&ji(n,t.text,t.basePos)==ji(n,i,t.basePos)},before:"SetextHeading"}]},oo=class{nextLine(){return!1}finish(t,e){
 return t.addLeafElement(e,t.elt("Task",e.start,e.start+e.content.length,[t.elt("TaskMarker",e.start,e.start+3),...t.parser.
 parseInline(e.content.slice(3),e.start+3)])),!0}},ap={defineNodes:[{name:"Task",block:!0,style:x.list},{name:"TaskMarker",
 style:x.atom}],parseBlock:[{name:"TaskList",leaf(n,t){return/^\[[ xX]\][ \t]/.test(t.content)&&n.parentType().name=="Lis\
@@ -2532,8 +2532,8 @@ n.length,s.lastIndex=r}else!o[4]&&!kf.has(a)&&e.push(h)}return l(n.slice(r)),t}v
 section","article","header","footer","main","nav","aside","figure","figcaption","address","dl","dt","dd","body","html","\
 center","form","fieldset","details","summary"]),Mp=new Set(["p","figure","dl","details"]),Dp=/^(h[1-6]|strong|b|em|i|a|code|pre|ul|ol|li|table|blockquote|hr|del|s|strike)$/,
 Tp=n=>/white-space\s*:\s*(pre|pre-wrap|break-spaces)\b/i.test(n.attrs?.style||""),Lp=n=>/font-weight\s*:\s*(normal|[1-4]00)\b/i.
-test(n.attrs?.style||""),ts=n=>n.text!==void 0?n.text:n.tag==="br"?`
-`:po.has(n.tag)?"":n.children.map(ts).join(""),Ki=n=>n.replace(/[ \t]*[\u0001\u0002][\u0001\u0002 \t]*/g,t=>t.includes(yt)?
+test(n.attrs?.style||""),es=n=>n.text!==void 0?n.text:n.tag==="br"?`
+`:po.has(n.tag)?"":n.children.map(es).join(""),$i=n=>n.replace(/[ \t]*[\u0001\u0002][\u0001\u0002 \t]*/g,t=>t.includes(yt)?
 `
 
 `:`
@@ -2541,36 +2541,36 @@ test(n.attrs?.style||""),ts=n=>n.text!==void 0?n.text:n.tag==="br"?`
 
 `),uo=(n,t)=>{let e=/^(\s*)([\s\S]*?)(\s*)$/.exec(t);return e[2]?e[1]+n+e[2]+n+e[3]:t};function Ep(n){try{let t=new URL(
 n);return/^(https?|mailto):$/.test(t.protocol)?t.href:null}catch{return null}}var Op=n=>{let t="```";for(;n.includes(t);)
-t+="`";return t};function $i(n,t){if(n.text!==void 0)return t.pre?n.text.replace(/\r\n?/g,`
-`):n.text.replace(/[ \t\r\n\f]+/g," ");let e=n.tag,i=(l=t)=>n.children.map(a=>$i(a,l)).join("");if(po.has(e)||e==="img")
+t+="`";return t};function Ui(n,t){if(n.text!==void 0)return t.pre?n.text.replace(/\r\n?/g,`
+`):n.text.replace(/[ \t\r\n\f]+/g," ");let e=n.tag,i=(l=t)=>n.children.map(a=>Ui(a,l)).join("");if(po.has(e)||e==="img")
 return"";if(e==="br")return t.pre?`
 `:t.cell?" ":`
 `;let s=t.pre||Tp(n),r=s!==t.pre?{...t,pre:s}:t,o=/^h([1-6])$/.exec(e);if(o)return yt+"#".repeat(+o[1])+" "+i(r).replace(
 /\s+/g," ").trim()+yt;switch(e){case"strong":case"b":return Lp(n)?i(r):uo("**",i(r));case"em":case"i":return uo("*",i(r));case"\
-del":case"s":case"strike":return uo("~~",i(r));case"code":{if(t.pre||t.code)return ts(n);let l=ts(n).replace(/\n/g," ");
+del":case"s":case"strike":return uo("~~",i(r));case"code":{if(t.pre||t.code)return es(n);let l=es(n).replace(/\n/g," ");
 if(!l)return"";let a=(l.match(/`+/g)||[""]).reduce((f,c)=>Math.max(f,c.length),0)+1,h="`".repeat(a);return h+(l.startsWith(
-"`")||l.endsWith("`")?" "+l+" ":l)+h}case"pre":{let l=ts(n).replace(/\r\n?/g,`
+"`")||l.endsWith("`")?" "+l+" ":l)+h}case"pre":{let l=es(n).replace(/\r\n?/g,`
 `).replace(/\n$/,""),a=Op(l);return yt+a+`
 `+l+`
 `+a+yt}case"a":{let l=i(r),a=Ep(n.attrs.href||"");return!a||!l.trim()?l:"["+l.trim()+"]("+a.replace(/[ ()]/g,h=>encodeURIComponent(
-h))+")"}case"hr":return yt+"---"+yt;case"blockquote":{let l=Ki(i({...r,cell:!1}));return yt+l.split(`
+h))+")"}case"hr":return yt+"---"+yt;case"blockquote":{let l=$i(i({...r,cell:!1}));return yt+l.split(`
 `).map(a=>a?"> "+a:">").join(`
 `)+yt}case"ul":case"ol":{let l=Number.parseInt(n.attrs.start,10);Number.isFinite(l)||(l=1);let a=[];for(let f of n.children){
-if(f.text!==void 0){f.text.trim()&&a.push(f.text.trim());continue}if(f.tag!=="li"){let b=Ki($i(f,r));b&&a.push(b);continue}
-let c=Number.parseInt(f.attrs.value,10);Number.isFinite(c)&&(l=c);let u=e==="ol"?l+++". ":"- ",d=" ".repeat(u.length),m=Ki(
-f.children.map(b=>$i(b,{...r,li:!0})).join(""));a.push(u+m.split(`
+if(f.text!==void 0){f.text.trim()&&a.push(f.text.trim());continue}if(f.tag!=="li"){let b=$i(Ui(f,r));b&&a.push(b);continue}
+let c=Number.parseInt(f.attrs.value,10);Number.isFinite(c)&&(l=c);let u=e==="ol"?l+++". ":"- ",d=" ".repeat(u.length),m=$i(
+f.children.map(b=>Ui(b,{...r,li:!0})).join(""));a.push(u+m.split(`
 `).map((b,k)=>k===0||!b?b:d+b).join(`
 `))}let h=t.li?Ze:yt;return h+a.join(`
 `)+h}case"li":return Ze+"- "+i(r)+Ze;case"table":return yt+Bp(n,r)+yt;case"tr":case"thead":case"tbody":case"tfoot":return Ze+
 i(r)+Ze;case"td":case"th":return" "+i({...r,cell:!0})+" "}if(Ap.has(e)){let l=Mp.has(e)?yt:Ze;return l+i(r)+l}return i(r)}
 function Bp(n,t){let e=[],i=h=>{for(let f of h.children||[])f.tag==="tr"?e.push(f):f.tag&&f.tag!=="table"&&i(f)};i(n);let s=e.
-map(h=>h.children.filter(f=>f.tag==="td"||f.tag==="th")),r=Math.max(0,...s.map(h=>h.length));if(!r)return"";let o=h=>Ki(
-$i({...h,tag:"span"},{...t,cell:!0})).replace(/\n+/g," ").replace(/\|/g,"\\|").trim(),l=h=>"| "+Array.from({length:r},(f,c)=>h[c]??
+map(h=>h.children.filter(f=>f.tag==="td"||f.tag==="th")),r=Math.max(0,...s.map(h=>h.length));if(!r)return"";let o=h=>$i(
+Ui({...h,tag:"span"},{...t,cell:!0})).replace(/\n+/g," ").replace(/\|/g,"\\|").trim(),l=h=>"| "+Array.from({length:r},(f,c)=>h[c]??
 "").join(" | ")+" |",a=s[0].map(h=>{let f=(h.attrs.align||(/text-align\s*:\s*(\w+)/i.exec(h.attrs.style||"")||[])[1]||"").
 toLowerCase();return f==="center"?":---:":f==="right"?"---:":f==="left"?":---":"---"});for(;a.length<r;)a.push("---");return[
 l(s[0].map(o)),l(a),...s.slice(1).map(h=>l(h.map(o)))].join(`
 `)}var Sf=n=>!!n.tag&&(Dp.test(n.tag)||n.children.some(Sf));function Pp(n){let t=String(n||"").replace(/^[\s\S]*<!--StartFragment-->|<!--EndFragment-->[\s\S]*$/g,
-""),e=Cp(t),i=Ki($i(e,{pre:!1,cell:!1})).split(`
+""),e=Cp(t),i=$i(Ui(e,{pre:!1,cell:!1})).split(`
 `).map(s=>s.replace(/[ \t]+$/,"")).join(`
 `);return{markdown:xp(wf(i,!0)).replace(/\u00a0/g," "),structured:Sf(e)||/^[ \u00a0]*•[ \u00a0]/m.test(i)}}function vf(n){
 let t=l=>String(l||"").replace(/\r\n?/g,`
@@ -2578,13 +2578,13 @@ let t=l=>String(l||"").replace(/\r\n?/g,`
 r);return l===s?null:l}if(i.trim()){let{markdown:l,structured:a}=Pp(i);if(a&&l.trim())return l===s?null:l}if(!s)return null;
 let o=wf(s,!1);return o===s?null:o}function mo(n){let t=[];if(!n)return t;for(let e of n.files||[])/^image\//.test(e.type)&&
 t.push(e);if(!t.length){for(let e of n.items||[])if(e.kind==="file"&&/^image\//.test(e.type)){let i=e.getAsFile();i&&t.push(
-i)}}return t}var Cf=(n,t)=>n.length>0&&!String(t||"").trim();var es=q.define(),bo=rt.define({create:()=>null,update(n,t){for(let e of t.effects)if(e.is(es))return e.value===null?null:
+i)}}return t}var Cf=(n,t)=>n.length>0&&!String(t||"").trim();var ti=q.define(),bo=rt.define({create:()=>null,update(n,t){for(let e of t.effects)if(e.is(ti))return e.value===null?null:
 Math.max(0,Math.min(e.value,t.newDoc.length));return n===null||!t.docChanged?n:t.changes.mapPos(n,-1)},provide:n=>P.decorations.
 from(n,t=>t===null?F.none:F.set([F.widget({widget:new go,side:1}).range(t)]))}),go=class extends Ct{eq(){return!0}toDOM(){
 let t=document.createElement("span");return t.className="cm-span-start",t.setAttribute("aria-label","Selection start"),t.
 title="Selection starts here",t}ignoreEvent(){return!0}},ue=n=>n.field(bo,!1)??null;function Af(n){let t=ue(n),e=n.selection.
-main.head;return t===null?{effects:es.of(e)}:{selection:S.range(t,e),effects:es.of(null),userEvent:"select.span"}}var Mf=n=>ue(
-n)===null?null:{effects:es.of(null)};var Ui=q.define(),is=class extends Ct{constructor(t,e){super(),this.item=t,this.options=e}eq(t){return this.item.kind===
+main.head;return t===null?{effects:ti.of(e)}:{selection:S.range(t,e),effects:ti.of(null),userEvent:"select.span"}}var Mf=n=>ue(
+n)===null?null:{effects:ti.of(null)};var _i=q.define(),is=class extends Ct{constructor(t,e){super(),this.item=t,this.options=e}eq(t){return this.item.kind===
 "image"?t.item.kind==="image"&&this.item.raw===t.item.raw:JSON.stringify(this.item)===JSON.stringify(t.item)}toDOM(t){let e=this.
 item;if(e.kind==="image"){let s=document.createElement("span");return s.className="cm-lp-image",s.append(this.options.renderImage(
 e.raw)),s}if(e.kind==="wiki"){let s=document.createElement("button");return s.type="button",s.className="cm-lp-wiki",s.textContent=
@@ -2605,10 +2605,10 @@ append(e),t}var ko=q.define(),Df=rt.define({create:()=>!1,update(n,t){for(let e 
 Lf=n=>!!n.switchOn?.();function Ip(n){let t=e=>{if(!Lf(n))return F.none;let i=e.field(Df)?e.selection.ranges.map(s=>({from:s.
 from,to:s.to})):[];return F.set(fo(e.doc.toString(),i).filter(s=>!s.active).map(s=>F.replace({block:!0,widget:new yo(s,n)}).
 range(s.from,s.to)))};return[Df,P.focusChangeEffect.of((e,i)=>ko.of(i)),rt.define({create:t,update(e,i){return i.docChanged&&
-i.isUserEvent("input.type.compose")?e.map(i.changes):i.docChanged||i.selection||i.effects.some(s=>s.is(ko)||s.is(Ui))?t(
+i.isUserEvent("input.type.compose")?e.map(i.changes):i.docChanged||i.selection||i.effects.some(s=>s.is(ko)||s.is(_i))?t(
 i.state):e},provide:e=>P.decorations.from(e)})]}function Np(n){return Kt.fromClass(class{constructor(t){this.decorations=
 this.build(t)}update(t){if(t.view.composing){this.decorations=this.decorations.map(t.changes);return}(t.docChanged||t.selectionSet||
-t.focusChanged||t.transactions.some(e=>e.effects.some(i=>i.is(Ui))))&&(this.decorations=this.build(t.view))}build(t){let e=t.
+t.focusChanged||t.transactions.some(e=>e.effects.some(i=>i.is(_i))))&&(this.decorations=this.build(t.view))}build(t){let e=t.
 hasFocus?t.state.selection.ranges.map(r=>({from:r.from,to:r.to})):[],i=co(t.state.doc.toString(),e,{on:Lf(n),image:n.renderImage?
 n.isImage:null,imageOnCaret:!!n.pasteImagesOn?.()}),s=[];for(let r of i.lines){let o=[...r.classes,...r.active?["cm-lp-a\
 ctive"]:[],...r.bullet?["cm-lp-bullet"]:[]],l={class:o.join(" ")};r.indent!==void 0&&r.bullet&&(l.style=`--lp-indent:${Math.
@@ -2617,12 +2617,12 @@ F.mark({class:r.class,...r.href?{attributes:{"data-href":r.href}}:{}}).range(r.f
 kind==="image-after"?s.push(F.widget({widget:new is({...r,kind:"image"},n),side:1}).range(r.from)):s.push(F.replace({widget:r.
 kind==="hide"?void 0:new is(r,n)}).range(r.from,r.to));return F.set(s,!0)}},{decorations:t=>t.decorations})}var Tf=n=>!n.
 shiftKey&&!n.altKey&&n.target.closest?.(".cm-lp-link[data-href]");function zm(n,t){let e=new Qe(""),i,s=new Map,r,o=()=>{
-clearTimeout(r);let p=()=>{if(i.dom.isConnected){if(i.composing){r=setTimeout(p,60);return}D(),i.dispatch({effects:Ui.of(
+clearTimeout(r);let p=()=>{if(i.dom.isConnected){if(i.composing){r=setTimeout(p,60);return}D(),i.dispatch({effects:_i.of(
 null)}),t.onChange(e.raw,!1)}};r=setTimeout(p,80)},l=()=>{s.set(e.text,e.raw),s.size>160&&s.delete(s.keys().next().value)},
 a=p=>{if(!p||i.composing)return!1;let g=i.state.doc.toString(),y=0,v=g.length,T=p.text.length;for(;y<v&&y<T&&g[y]===p.text[y];)
 y++;for(;v>y&&T>y&&g[v-1]===p.text[T-1];)v--,T--;return i.dispatch({changes:{from:y,to:v,insert:p.text.slice(y,T)},selection:S.
 range(p.start,p.end),annotations:X.userEvent.of("input.format"),scrollIntoView:!0}),i.focus(),!0},h=p=>{if(i.composing)return!1;
-if(p==="undo"||p==="redo")return i.focus(),(p==="undo"?Kn:Fi)(i);let g=i.state.selection.main;return a(t.transform(i.state.
+if(p==="undo"||p==="redo")return i.focus(),(p==="undo"?$n:Vi)(i);let g=i.state.selection.main;return a(t.transform(i.state.
 doc.toString(),g.from,g.to,p))},f=p=>{if(i.composing)return!1;let g=(p<0?qr:jr)(i);return i.focus(),g},c=()=>{if(i.composing)
 return!1;let p=i.state.selection.main;if(co(i.state.doc.toString()).lines.find(T=>T.from<=p.from&&T.to>=p.from)?.classes.
 includes("cm-lp-code"))return!1;if(a(t.continueList(i.state.doc.toString(),p.from,p.to)))return!0;let y=i.state.doc.lineAt(
@@ -2633,11 +2633,11 @@ aste")||p.isUserEvent("input.drop")||Date.now()-m<100)return!0;if(!p.isUserEvent
 e.compose"))return!1;let g=!1;return p.changes.iterChanges((y,v,T,I,O)=>{gf(O.toString())&&(g=!0)}),g},k=new Set,w=(p,g,y,v)=>{
 if(!p.length||!t.onImages||!t.pasteImagesOn?.())return!1;let T={from:g,to:y};return k.add(T),t.onImages(p,{how:v,place(I){
 return!k.delete(T)||!i.dom.isConnected?!1:(i.dispatch({changes:{from:T.from,to:T.to,insert:I},selection:S.cursor(T.from+
-I.length),scrollIntoView:!0,annotations:[X.userEvent.of("input.paste.image"),qn.of("full")]}),!0)},drop(){k.delete(T)}}),
+I.length),scrollIntoView:!0,annotations:[X.userEvent.of("input.paste.image"),jn.of("full")]}),!0)},drop(){k.delete(T)}}),
 !0},A=(p,g,y)=>{if(i.composing||i.state.readOnly||!t.pasteImagesOn?.())return!1;let v=mo(g);if(!Cf(v,g.getData?.("text/p\
 lain")))return!1;let T=i.state.selection.main;return p.preventDefault(),w(v,T.from,T.to,y)},D=()=>{if(!d.length||i.composing)
 return;let p=d;d=[];let g=i.state.doc.toString(),y=new Set,v=[];for(let T of p)for(let I of bf(g,T.from,T.to))y.has(I.from)||
-(y.add(I.from),v.push(I));v.length&&i.dispatch({changes:v,annotations:[X.userEvent.of("input.autocap"),qn.of("full")]})},
+(y.add(I.from),v.push(I));v.length&&i.dispatch({changes:v,annotations:[X.userEvent.of("input.autocap"),jn.of("full")]})},
 E=[ih(),Ta(),P.lineWrapping,Ea("Start writing\u2026"),P.contentAttributes.of({"aria-label":"Live Preview editor",spellcheck:"\
 true",autocorrect:"on",autocapitalize:"sentences"}),Np(t),Ip(t),bo,mr.of([{key:"Tab",run:()=>h("indent"),shift:()=>h("ou\
 tdent")},{key:"Enter",run:c},{key:"Mod-b",run:()=>h("bold")},{key:"Mod-i",run:()=>h("italic")},...rh,...Oh]),P.domEventHandlers(
@@ -2665,8 +2665,8 @@ o()}})];return i=new P({parent:n,state:U.create({doc:"",extensions:E})}),{view:i
 raw},get composing(){return i.composing},setValue(p){let g=ue(i.state)!==null;clearTimeout(r),k=new Set,e=new Qe(p),s=new Map,
 l(),i.setState(U.create({doc:e.text,extensions:E})),g&&t.onSpanStart?.(null)},get spanStart(){return ue(i.state)},markSpan(){
 if(i.composing)return null;let p=Af(i.state);i.dispatch({...p,scrollIntoView:!0}),i.focus();let g=i.state.selection.main;
-return p.selection?{from:g.from,to:g.to,text:i.state.sliceDoc(g.from,g.to)}:{start:ue(i.state)}},clearSpan(){let p=Mf(i.
-state);return p&&i.dispatch(p),!!p},caretRect(){return i.coordsAtPos(i.state.selection.main.head,-1)||i.coordsAtPos(i.state.
-selection.main.head,1)},focus(){i.focus()},select(p,g=p){i.dispatch({selection:S.range(p,g),effects:Ui.of(null)}),i.focus()},
-replace(p){return a(p)},addImages(p,g="paste"){let y=i.state.selection.main;return w(p,y.from,y.to,g)},lineAtTop:u,redraw(){
-i.dispatch({effects:Ui.of(null)})},destroy(){clearTimeout(r),i.destroy()}}}export{P as EditorView,zm as createLiveEditor,pf as tableBlocks};
+return p.selection?{from:g.from,to:g.to,text:i.state.sliceDoc(g.from,g.to)}:{start:ue(i.state)}},spanAt(p){i.dispatch({effects:ti.
+of(p)})},clearSpan(){let p=Mf(i.state);return p&&i.dispatch(p),!!p},caretRect(){return i.coordsAtPos(i.state.selection.main.
+head,-1)||i.coordsAtPos(i.state.selection.main.head,1)},focus(){i.focus()},select(p,g=p){i.dispatch({selection:S.range(p,
+g),effects:_i.of(null)}),i.focus()},replace(p){return a(p)},addImages(p,g="paste"){let y=i.state.selection.main;return w(
+p,y.from,y.to,g)},lineAtTop:u,redraw(){i.dispatch({effects:_i.of(null)})},destroy(){clearTimeout(r),i.destroy()}}}export{P as EditorView,zm as createLiveEditor,pf as tableBlocks};
