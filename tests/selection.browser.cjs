@@ -51,6 +51,9 @@ const ok=t=>console.log('PASS',t);
   assert.equal(g.worst,0,'text under the growing selection stays put: '+JSON.stringify(g));assert.equal(g.dropped,0,'selection end never redrawn');
   assert.equal(g.scrolled,0,'the note does not scroll by itself while selecting');assert.equal(g.anchor,0,'selection start stays put');
   assert.ok(g.revealed<=1,'no new line turns into Markdown source while selected');ok('phone: selection grows over 15 lines with nothing moving ('+JSON.stringify({...g,sel:undefined})+')');
+  // The highlight is visible (it was transparent wherever the shell's accent variable was not set).
+  const hl=await p.evaluate(()=>[...document.querySelectorAll('#source .cm-selectionBackground')].map(e=>getComputedStyle(e).backgroundColor));
+  assert.ok(hl.length&&hl.every(c=>c!=='rgba(0, 0, 0, 0)'&&c!=='transparent'),'selection highlight is drawn: '+hl);ok('phone: the highlight shows ('+hl[0]+')');
   // 2. Copy gives exactly the highlighted (shown) text; pasting it back into Notes keeps the Markdown.
   const picked=await p.evaluate(()=>{const lines=[...document.querySelectorAll('#source .cm-line')];const a=lines.find(l=>l.textContent.includes('Book the')),z=lines.find(l=>l.textContent.includes('Walk to'));
    const tw=l=>document.createTreeWalker(l,NodeFilter.SHOW_TEXT);const af=tw(a).nextNode();let zl=null,n;const w=tw(z);while((n=w.nextNode()))zl=n;getSelection().setBaseAndExtent(af,0,zl,zl.length);return null;});
