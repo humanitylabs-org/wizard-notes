@@ -202,6 +202,25 @@ export function previewModel(text, active = [], {on = false, image = null, image
   return {lines, marks:marks.filter(m => !inTable(m.from, m.to)), replacements:clean, tables};
 }
 
+// The text a range shows in Live Preview (notes#108): what Copy puts on the clipboard as plain text, so another app gets
+// exactly the highlighted words. Hidden marks drop out, a link or wiki link gives its label, a list marker its symbol;
+// an image embed and a table keep their Markdown (they show no text of their own).
+export function shownText(text, from, to, replacements) {
+  let out = '', at = from;
+  for (const r of replacements) {
+    if (r.to <= from || r.from >= to || r.to === r.from) continue;
+    if (r.from > at) out += text.slice(at, r.from);
+    const whole = r.from >= from && r.to <= to;
+    if (r.kind === 'wiki') out += r.label;
+    else if (r.kind === 'bullet') { if (whole) out += r.marker + ' '; }
+    else if (r.kind === 'task') { if (whole) out += (r.checked ? '☑' : '☐') + ' '; }
+    else if (r.kind !== 'hide') out += text.slice(Math.max(r.from, from), Math.min(r.to, to));
+    at = Math.max(at, r.to);
+  }
+  if (at < to) out += text.slice(at, to);
+  return out;
+}
+
 // Pasted text is kept exactly as copied (notes#105). A keyboard's clipboard (Android) arrives as one typed insert,
 // not a paste event; one insert with a line break, or longer than any single typed word, is a paste.
 export const TYPED_MAX = 32;
