@@ -143,8 +143,14 @@ async function save(n,keepalive=false){clearTimeout(n.timer);if(n.busy){await n.
 async function flush(){await Promise.all([...drafts.values()].filter(dirty).map(n=>save(n)));}
 // CodeMirror owns beforeinput, composition and history; never replay native text.
 // Title Enter adds an empty line at the top of the body (notes#66). Android may send only beforeinput.
-const titleEnter=e=>{if(e.isComposing||!state.note)return;e.preventDefault();editor.lineAtTop();};
-$('title').onkeydown=e=>{if(e.key==='Enter'||e.keyCode===13)titleEnter(e);};
+let titleEntering=false,titleTabAt=-1e9,pressAt=-1e9;
+const titleEnter=e=>{if(e.isComposing||!state.note)return;e.preventDefault();titleEntering=true;try{editor.lineAtTop();}finally{titleEntering=false;}};
+$('title').onkeydown=e=>{if(e.key==='Tab')titleTabAt=Date.now();if(e.key==='Enter'||e.keyCode===13)titleEnter(e);};
+// Android's keyboard can send return from the title as its "Next" action, which moves focus to the body with no key
+// event (notes#110), so the body took focus at the old caret mid-note and the returns landed there. Focus that comes
+// from the title without a tap elsewhere, a Tab or our own title Enter is that return press: one empty line on top, caret on it.
+for(const type of ['pointerdown','pointerup','touchstart','touchend','mousedown','click'])document.addEventListener(type,e=>{if(e.target!==$('title'))pressAt=Date.now();},{capture:true,passive:true});
+$('source').addEventListener('focusin',e=>{if(e.relatedTarget!==$('title')||titleEntering||!state.note||state.read||Date.now()-pressAt<800||Date.now()-titleTabAt<800)return;titleEnter({preventDefault(){}});});
 $('title').addEventListener('beforeinput',e=>{if(e.inputType==='insertLineBreak'||e.inputType==='insertParagraph')titleEnter(e);});
 $('title').oninput=()=>{const n=state.note;n.titleDraft=$('title').value;changed(n);};
 $('save').onclick=()=>act(async()=>{const n=state.note;if(n.conflict)return resolveConflict(n);try{await save(n);}catch(e){if(e.status===409)return resolveConflict(n);throw e;}});
