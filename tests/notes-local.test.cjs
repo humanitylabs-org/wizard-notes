@@ -25,7 +25,7 @@ test('Move line uses CodeMirror move.line (never an input event, so no autocapit
 });
 test('on for everyone: bullet-first bar with Move line, name on top, tools at the bottom, filled carets, Rearrange; no switch left',()=>{
  assert.doesNotMatch(source,/parity|BAR_OFF|'⌄'/);
- assert.match(source,/for\(const kind of \['bullet','checkbox','indent','outdent','up','down','undo','redo','numbered','bold','italic','link'\]\)\$\('formatting'\)\.append\(fmt\[kind\]\)/);
+ assert.match(source,/for\(const kind of \['bullet','checkbox','indent','outdent','up','down','undo','redo','numbered','bold','italic','link','span'\]\)\$\('formatting'\)\.append\(fmt\[kind\]\)/);
  assert.match(source,/side\.prepend\(side\.querySelector\('\.vault-footer'\)\);side\.append\(side\.querySelector\('\.vault-tools'\)\)/);
  assert.match(source,/n\.type==='folder'\?\(expanded\.has\(n\.path\)\?'▾':'▸'\):''/);assert.match(source,/state\.rearrange=!!on;/);
  assert.match(fs.readFileSync(root+'web/index.html','utf8'),/<button id="rearrange"[^>]*"false">/);

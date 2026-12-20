@@ -39,7 +39,7 @@ function vaultLine(){if(vault.using==='folder')return 'Vault folder: '+vault.fol
 // note stops it, so a keyboard or layout change never drags the page back to an old caret under a tap.
 // The next tap, keystroke or caret move turns it back on.
 let caretFollow=true;
-const editor=createLiveEditor($('source'),{transform:transformText,continueList,onWiki:target=>act(()=>wiki(target)),onLink:href=>openLink(href),renderTable:t=>renderTable(t),switchOn:()=>switchOn('tables-and-links'),isImage:t=>!!imageSource(t),renderImage:t=>mdImage(t),imageHeight:t=>imageHeight(t),pasteImagesOn:()=>!!state.note&&!state.source,onImages:(files,at)=>act(()=>addImages(files,at)),onChange:content=>{const n=state.note;if(!n)return;n.content=content;changed(n);},keepCaretVisible:(rect,moved)=>{if(moved)caretFollow=true;if(caretFollow)keepCaretClear(rect);}});
+const editor=createLiveEditor($('source'),{transform:transformText,continueList,onWiki:target=>act(()=>wiki(target)),onLink:href=>openLink(href),renderTable:t=>renderTable(t),switchOn:()=>switchOn('tables-and-links'),isImage:t=>!!imageSource(t),renderImage:t=>mdImage(t),imageHeight:t=>imageHeight(t),pasteImagesOn:()=>!!state.note&&!state.source,onImages:(files,at)=>act(()=>addImages(files,at)),onChange:content=>{const n=state.note;if(!n)return;n.content=content;changed(n);},onSpanStart:at=>spanShown(at),keepCaretVisible:(rect,moved)=>{if(moved)caretFollow=true;if(caretFollow)keepCaretClear(rect);}});
 // Keep the caret line clear of the floating formatting bar and the keyboard, with a line of breathing room.
 const CARET_ROOM=56;
 function keepCaretClear(rect){
@@ -91,7 +91,7 @@ function renderViews(){
  $('note').hidden=!state.note||state.search;$('agent-page').hidden=!state.page||state.search;$('empty').hidden=!friendly()||!!shown()||state.search;$('note-controls').hidden=!state.note||state.search;$('search').hidden=!state.search;
  $('app').classList.toggle('no-note',!shown());$('app').classList.toggle('drawer-open',state.drawer);$('app').classList.toggle('search-open',state.search);$('app').classList.toggle('sidebar-hidden',state.sidebarHidden&&!!shown());
  $('backdrop').hidden=!state.drawer||!shown();$('back').setAttribute('aria-expanded',String(phone()?state.drawer:!state.sidebarHidden));
- $('formatting').hidden=!state.note||state.read||state.search;renderTree();
+ $('formatting').hidden=!state.note||state.read||state.search;if(!state.note)cancelSpan(false);renderTree();
  // Off-canvas trees must not remain reachable by keyboard/screen reader.
  $('sidebar').inert=phone()&&(state.search||(!!shown()&&!state.drawer));
 }
@@ -108,7 +108,7 @@ async function openNote(path,editing=false,viaLink=false,restoring=false){const 
 async function revalidateNote(n){let latest;try{latest=await api('note?path='+encodeURIComponent(n.path));}catch(e){if(e.status===404&&state.note===n&&!n.busy&&!dirty(n)){cache.forget(n.path);drafts.delete(n.path);openFolder(parent(n.path));notice('This note was moved or deleted on another device.');}return;}
  cache.put(latest);if(n.busy||dirty(n)||editor.composing)return;if(takeLatest(n,latest)&&state.note===n){$('title').value=n.titleDraft;showMerged(n);saveStatus(n);}}
 function autoSize(){editor.view.requestMeasure();}
-function renderNote(){const n=state.note;if(!n)return;$('source').hidden=state.read;$('read').hidden=!state.read;$('backlinks').hidden=false;$('mode').replaceChildren(icon(state.read?'edit':'book'));$('mode').setAttribute('aria-label',state.read?'Live Preview':'Read note');$('formatting').hidden=state.read||state.search;if(state.read)markdown(n.content,$('read'));else requestAnimationFrame(autoSize);loadBacklinks(n);saveStatus(n);}
+function renderNote(){const n=state.note;if(!n)return;if(state.read)cancelSpan(false);$('source').hidden=state.read;$('read').hidden=!state.read;$('backlinks').hidden=false;$('mode').replaceChildren(icon(state.read?'edit':'book'));$('mode').setAttribute('aria-label',state.read?'Live Preview':'Read note');$('formatting').hidden=state.read||state.search;if(state.read)markdown(n.content,$('read'));else requestAnimationFrame(autoSize);loadBacklinks(n);saveStatus(n);}
 async function loadBacklinks(n){try{const data=await api('backlinks?path='+encodeURIComponent(n.path));if(state.note!==n)return;const dest=$('backlinks');dest.replaceChildren();if(data.notes.length){dest.append(el('h2','Linked from'));for(const a of data.notes)dest.append(button(a.title,()=>openNote(a.path,false,true)));}}catch(e){notice(e.message);}}
 function dirty(n){return n.content!==n.saved||n.titleDraft!==n.title;}
 function saveStatus(n){if(state.note!==n)return;const b=$('save');b.hidden=!n.error;b.textContent=n.error?(n.conflict?'Resolve':'Retry save'):'';b.title=n.error||'Retry saving';}
@@ -119,7 +119,10 @@ function takeLatest(n,latest){if(!latest||typeof latest.content!=='string')retur
 function lcsPairs(a,b){const n=a.length,m=b.length;if(n*m>2.5e6)return null;const t=Array.from({length:n+1},()=>new Uint32Array(m+1));for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)t[i][j]=a[i]===b[j]?t[i+1][j+1]+1:Math.max(t[i+1][j],t[i][j+1]);const at=new Map();let i=0,j=0;while(i<n&&j<m){if(a[i]===b[j]){at.set(i,j);i++;j++;}else if(t[i+1][j]>=t[i][j+1])i++;else j++;}return at;}
 function merge3(base,mine,theirs){if(mine===theirs||theirs===base)return mine;if(mine===base)return theirs;const B=base.split('\n'),M=mine.split('\n'),T=theirs.split('\n'),bm=lcsPairs(B,M),bt=lcsPairs(B,T);if(!bm||!bt)return null;const out=[],same=(x,y)=>x.length===y.length&&x.every((v,k)=>v===y[k]);let b=0,m=0,t=0;for(let i=0;i<=B.length;i++){const end=i===B.length;if(!end&&!(bm.has(i)&&bt.has(i)))continue;const mi=end?M.length:bm.get(i),ti=end?T.length:bt.get(i),cb=B.slice(b,i),cm=M.slice(m,mi),ct=T.slice(t,ti);if(same(cm,cb))out.push(...ct);else if(same(ct,cb)||same(cm,ct))out.push(...cm);else return null;if(!end)out.push(B[i]);b=i+1;m=mi+1;t=ti+1;}return out.join('\n');}
 // Show merged text in the open editor, keeping the caret beside the text it was next to.
-function showMerged(n){if(state.note!==n)return;const v=editor.view,had=v.hasFocus,old=v.state.doc.toString(),pos=v.state.selection.main.head;editor.setValue(n.content);if(state.read)markdown(n.content,$('read'));if(!had)return;const now=editor.view.state.doc.toString();let p=0;while(p<old.length&&p<now.length&&old[p]===now[p])p++;let s=0;while(s<old.length-p&&s<now.length-p&&old[old.length-1-s]===now[now.length-1-s])s++;editor.select(pos<=p?pos:pos>=old.length-s?pos+now.length-old.length:Math.min(pos,now.length));}
+function showMerged(n){if(state.note!==n)return;const v=editor.view,had=v.hasFocus,old=v.state.doc.toString(),pos=v.state.selection.main.head,mark=editor.spanStart;editor.setValue(n.content);if(state.read)markdown(n.content,$('read'));if(!had&&mark===null)return;const now=editor.view.state.doc.toString();let p=0;while(p<old.length&&p<now.length&&old[p]===now[p])p++;let s=0;while(s<old.length-p&&s<now.length-p&&old[old.length-1-s]===now[now.length-1-s])s++;
+ const map=x=>x<=p?x:x>=old.length-s?x+now.length-old.length:Math.min(x,now.length);
+ // A pending two-tap selection start (notes#109) stays on its text through a merge with another device's changes.
+ if(mark!==null&&!state.read)editor.spanAt(map(mark));if(had)editor.select(map(pos));}
 // Coming back to Notes (phone woken, tab refocused): re-read the open note so edits start from the newest copy.
 let freshening=null;
 async function freshenOpenNote(){const n=state.note;if(!n||freshening||n.busy||editor.composing||dirty(n))return;freshening=(async()=>{try{const latest=await api('note?path='+encodeURIComponent(n.path));if(state.note!==n||n.busy||editor.composing||dirty(n))return;if(takeLatest(n,latest)){drafts.set(n.path,n);$('title').value=n.titleDraft;showMerged(n);saveStatus(n);}}catch(e){// Renamed, moved or deleted on another device: a clean copy has nothing to keep, so close it and say so.
@@ -187,8 +190,8 @@ $('mode').onclick=()=>{state.read=!state.read;renderNote();if(!state.read)editor
 function shareNote(){const n=state.note;W.share.text({title:n.titleDraft,text:'# '+n.titleDraft+'\n\n'+n.content}).then(out=>notice(out==='copied'?'Copied':out==='shared'?'Shared':out==='cancelled'?'Sharing cancelled':'Sharing unavailable')).catch(()=>notice('Sharing unavailable'));}
 $('note-menu').onclick=()=>{const b=sheet(state.note.titleDraft);
  // Switch on: one flat sheet (Share, Rename, Move to…, Delete, Today, Search) instead of a nested actions sheet.
- if(friendly()){const n={path:state.note.path,name:state.note.title,type:'note'};b.append(button('Share',()=>{closeSheet();shareNote();}),...noteActions(n),button('Today',()=>{closeSheet();return today();}),button('Search',()=>{closeSheet();openSearch();}));return;}
- b.append(button('Search',()=>{closeSheet();openSearch();}),button('Today',()=>{closeSheet();return today();}),button('Share',()=>{closeSheet();shareNote();}),button('Note actions…',()=>itemMenu({path:state.note.path,name:state.note.title,type:'note'})));};
+ if(friendly()){const n={path:state.note.path,name:state.note.title,type:'note'};b.append(button('Share',()=>{closeSheet();shareNote();}),...noteActions(n),button('Today',()=>{closeSheet();return today();}),button('Search',()=>{closeSheet();openSearch();}),...spanItems());return;}
+ b.append(button('Search',()=>{closeSheet();openSearch();}),button('Today',()=>{closeSheet();return today();}),button('Share',()=>{closeSheet();shareNote();}),button('Note actions…',()=>itemMenu({path:state.note.path,name:state.note.title,type:'note'})),...spanItems());};
 function closeSheet(){if($('sheet').open)$('sheet').close();unpick?.();unpick=null;sheetBack?.release();sheetBack=null;}
 function sheet(title){closeSheet();$('sheet-title').textContent=title;$('sheet-body').replaceChildren();$('sheet').showModal();if(friendly())$('sheet').focus();sheetBack=W.back.push(()=>{closeSheet();return true;});return $('sheet-body');}
 $('close-sheet').onclick=closeSheet;$('sheet').oncancel=e=>{e.preventDefault();closeSheet();};
@@ -292,13 +295,14 @@ $('vault-menu').onclick=()=>{const b=sheet('Vault');b.append(el('p','Plain Markd
 function goBack(){
  if($('sheet').open){closeSheet();return true;}
  if(state.search){state.search=false;renderViews();return true;}
+ if(spanPending()){cancelSpan();return true;}
  if(state.drawer&&state.note){showDrawer(false);return true;}
  if(state.page&&state.pageTrail.length){const previous=state.pageTrail.pop();act(()=>openAgentPage(previous));return true;}
  if(state.trail.length){const previous=state.trail.pop();act(async()=>{await openNote(previous.path,false,false,true);state.read=previous.read;renderNote();$('main').scrollTop=previous.scroll;});return true;}
  if(shown()){if(phone())showDrawer(true);else{state.sidebarHidden=false;renderViews();}return true;}
  return false;
 }
-W.back.register({canGoBack:()=>!!($('sheet').open||state.search||shown()),back:goBack});
+W.back.register({canGoBack:()=>!!($('sheet').open||state.search||spanPending()||shown()),back:goBack});
 $('back').onclick=()=>{if(phone())showDrawer(!state.drawer);else{state.sidebarHidden=!state.sidebarHidden;store('notes.sidebarHidden',state.sidebarHidden);renderViews();}};
 $('backdrop').onclick=()=>showDrawer(false);
 // App-frame domain gesture: shell thread-swipe-back is bound to Chats, not frames.
@@ -522,17 +526,30 @@ function continueList(text,start,end){
  const value='\n'+prefix,pos=start+value.length;
  return {text:text.slice(0,start)+value+text.slice(end),start:pos,end:pos};
 }
-function format(kind){if(!state.note)return;if(kind==='up'||kind==='down')editor.moveLine(kind==='up'?-1:1);else editor.format(kind);}
-const paths={today:'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5',sidebar:'M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM8 3v18',book:'M12 5v16M12 5C9 2 4 3 2 3v16c5 0 8 0 10 2 2-2 5-2 10-2V3c-5 0-8 0-10 2Z',edit:'m15 4 5 5M4 16 16 4a2 2 0 0 1 4 4L8 20l-5 1 1-5Z',more:'M12 5h.01M12 12h.01M12 19h.01',note:'M14 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9M10 14l9-9 2 2-9 9-3 1 1-3Z',folder:'M3 7V5h7l2 2h9v14H3V7ZM12 11v6M9 14h6',sort:'M7 3v18M3 7l4-4 4 4M13 8h4M13 13h6M13 18h8',collapse:'m7 3 5 5 5-5M7 21l5-5 5 5',search:'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z',gear:'M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1 1-3ZM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',indent:'m3 8 4 4-4 4M11 5h10M11 12h10M11 19h10',outdent:'m7 8-4 4 4 4M11 5h10M11 12h10M11 19h10',undo:'m8 4-5 5 5 5M3 9h11a6 6 0 1 1 0 12',redo:'m16 4 5 5-5 5M21 9H10a6 6 0 1 0 0 12',bullet:'M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13',numbered:'M2 3h2v6M2 9h4M2 15c0-3 4-3 4 0 0 2-4 3-4 6h4M10 5h11M10 12h11M10 19h11',up:'M12 20V5M6 11l6-6 6 6',down:'M12 4v15M6 13l6 6 6-6',rearrange:'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',grip:'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01'};
+function format(kind){if(!state.note)return;if(kind==='span')spanTap();else if(kind==='up'||kind==='down')editor.moveLine(kind==='up'?-1:1);else editor.format(kind);}
+const paths={today:'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5',sidebar:'M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM8 3v18',book:'M12 5v16M12 5C9 2 4 3 2 3v16c5 0 8 0 10 2 2-2 5-2 10-2V3c-5 0-8 0-10 2Z',edit:'m15 4 5 5M4 16 16 4a2 2 0 0 1 4 4L8 20l-5 1 1-5Z',more:'M12 5h.01M12 12h.01M12 19h.01',note:'M14 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9M10 14l9-9 2 2-9 9-3 1 1-3Z',folder:'M3 7V5h7l2 2h9v14H3V7ZM12 11v6M9 14h6',sort:'M7 3v18M3 7l4-4 4 4M13 8h4M13 13h6M13 18h8',collapse:'m7 3 5 5 5-5M7 21l5-5 5 5',search:'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z',gear:'M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1 1-3ZM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',indent:'m3 8 4 4-4 4M11 5h10M11 12h10M11 19h10',outdent:'m7 8-4 4 4 4M11 5h10M11 12h10M11 19h10',undo:'m8 4-5 5 5 5M3 9h11a6 6 0 1 1 0 12',redo:'m16 4 5 5-5 5M21 9H10a6 6 0 1 0 0 12',bullet:'M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13',numbered:'M2 3h2v6M2 9h4M2 15c0-3 4-3 4 0 0 2-4 3-4 6h4M10 5h11M10 12h11M10 19h11',up:'M12 20V5M6 11l6-6 6 6',down:'M12 4v15M6 13l6 6 6-6',rearrange:'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',grip:'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',span:'M4 5v14M20 5v14M8 12h8M11 9l-3 3 3 3M13 9l3 3-3 3'};
 function icon(name){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','icon');svg.setAttribute('aria-hidden','true');const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',paths[name]||paths.more);svg.append(path);return svg;}
 for(const [id,name] of Object.entries({back:'sidebar',add:'note',today:'today','add-folder':'folder',sort:'sort',collapse:'collapse',find:'search','vault-menu':'gear','note-menu':'more',rearrange:'rearrange'}))$(id).prepend(icon(name));
 const fmt={};
-for(const [kind,label,display]of [['date','Insert current date','today'],['checkbox','Checkbox','[ ]'],['indent','Indent','indent'],['outdent','Outdent','outdent'],['undo','Undo','undo'],['redo','Redo','redo'],['bullet','Bullet list','bullet'],['numbered','Numbered list','numbered'],['bold','Bold','B'],['italic','Italic','I'],['link','Wikilink','[[ ]]'],['up','Move line up','up'],['down','Move line down','down']]){
+for(const [kind,label,display]of [['date','Insert current date','today'],['checkbox','Checkbox','[ ]'],['indent','Indent','indent'],['outdent','Outdent','outdent'],['undo','Undo','undo'],['redo','Redo','redo'],['bullet','Bullet list','bullet'],['numbered','Numbered list','numbered'],['bold','Bold','B'],['italic','Italic','I'],['link','Wikilink','[[ ]]'],['up','Move line up','up'],['down','Move line down','down'],['span','Start selection','span']]){
  const b=button('',()=>format(kind),label);b.title=label;b.onpointerdown=e=>e.preventDefault();b.append(paths[display]?icon(display):el(kind==='bold'?'b':kind==='italic'?'i':'span',display));fmt[kind]=b;$('formatting').append(b);
 }
+// Select from here to here in two taps (notes#109): the last button of the bar marks a start at the caret, the next
+// tap selects from that mark to the caret (either way) and offers Copy. Back, a note switch or Reading clears the mark.
+function spanTap(){if(!state.note||state.read)return;const r=editor.markSpan();if(!r)return;if(r.text===undefined){notice('Start marked. Move to where the selection should end, then tap End selection.');return;}
+ if(!r.text){notice('Nothing selected: the start and the end are the same spot.');return;}
+ const n=r.text.length;notice('Selected '+n.toLocaleString()+(n===1?' character.':' characters.'),{label:'Copy',run:()=>copySpan(r.text)});}
+function spanShown(at){const b=$('span-select'),on=at!==null;if(!b)return;b.setAttribute('aria-pressed',String(on));const label=on?'End selection':'Start selection';b.setAttribute('aria-label',label);b.title=on?'End selection: select from the start mark to here':'Start selection: mark a start point here, then tap again where it should end';}
+// The same action in the note's ⋯ menu (Live Preview only), for a desktop mouse or keyboard.
+function spanItems(){if(state.read||!state.note)return [];const set=editor.spanStart!==null;
+ return [button(set?'End selection here':'Start selection here',()=>{closeSheet();spanTap();}),...(set?[button('Cancel selection start',()=>{closeSheet();cancelSpan();editor.focus();})]:[])];}
+const spanPending=()=>editor.spanStart!==null&&!!state.note&&!state.read;
+function cancelSpan(said=true){if(editor.clearSpan()&&said)notice('Selection start cleared.');}
+async function copySpan(text){let msg='Copied.';try{if(!navigator.clipboard?.writeText)throw new Error('no clipboard');await navigator.clipboard.writeText(text);}catch{editor.focus();try{if(!document.execCommand('copy'))throw 0;}catch{msg='Could not copy here. Use the keyboard\'s Copy instead.';}}notice(msg);}
 // notes#70 (on for everyone): bullet first, Move line up/down beside indent; the tree's name block on top and tools at
 // the bottom (DOM order, so keyboard and screen-reader order match what is seen).
-for(const kind of ['bullet','checkbox','indent','outdent','up','down','undo','redo','numbered','bold','italic','link'])$('formatting').append(fmt[kind]);
+for(const kind of ['bullet','checkbox','indent','outdent','up','down','undo','redo','numbered','bold','italic','link','span'])$('formatting').append(fmt[kind]);
+fmt.span.id='span-select';spanShown(null);
 {const side=$('sidebar');side.prepend(side.querySelector('.vault-footer'));side.append(side.querySelector('.vault-tools'));}
 // notes#73: Insert current date leads the bar; the My notes / agent switcher sits on top of the list.
 $('formatting').prepend(fmt.date);$('sidebar').prepend($('source-bar'));loadSources().then(openLinked).catch(()=>{});

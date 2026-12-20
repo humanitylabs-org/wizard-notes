@@ -151,3 +151,8 @@ html.friendly .vault-tools [id=rearrange]{display:none}
 #agent-read .md-table-wrap{overflow-x:auto;margin:0 0 1em}
 /* notes#96: a long-press opens the actions sheet under the finger; its title and buttons are not text to select. */
 .entry,#sheet header,#sheet-body>button,dialog .actions{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+/* Two-tap selection (notes#109): the start mark in the text, the pressed End selection button, and room for it in a wide bar. */
+#source .cm-span-start{display:inline-block;position:relative;width:2px;height:1.25em;margin:0 -1px;background:var(--wz-accent,var(--accent));vertical-align:text-bottom;pointer-events:none}
+#source .cm-span-start::before{content:'';position:absolute;left:-5px;top:-6px;width:8px;height:8px;border-radius:50%;background:var(--wz-accent,var(--accent))}
+#formatting [id=span-select][aria-pressed=true]{background:color-mix(in srgb,var(--wz-accent,var(--accent)) 22%,transparent);color:var(--wz-accent,var(--accent))}
+@media(min-width:761px){#formatting{max-width:min(680px,calc(100% - 324px))}}
