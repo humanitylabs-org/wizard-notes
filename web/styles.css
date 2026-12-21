@@ -156,3 +156,9 @@ html.friendly .vault-tools [id=rearrange]{display:none}
 #source .cm-span-start::before{content:'';position:absolute;left:-5px;top:-6px;width:8px;height:8px;border-radius:50%;background:var(--wz-accent,var(--accent))}
 #formatting [id=span-select][aria-pressed=true]{background:color-mix(in srgb,var(--wz-accent,var(--accent)) 22%,transparent);color:var(--wz-accent,var(--accent))}
 @media(min-width:761px){#formatting{max-width:min(680px,calc(100% - 324px))}}
+/* Offline reading (notes#117): one quiet line over the saved copy; controls that change things are dimmed. */
+.offline-line{margin:0 8px 12px;font-size:.8125rem;line-height:1.4;color:var(--ink-2)}
+#note .offline-line{margin:-12px 0 12px}
+.offline-note{color:var(--ink-2)}
+.offline-copy #sidebar button:disabled,.offline-copy #canvas-tools button:disabled,.offline-copy #empty button:disabled,.offline-copy #read .task input:disabled{opacity:.4;cursor:default}
+@media(min-width:761px){.wz-app:not(.no-note) #sidebar .offline-line{display:none}}

@@ -3,9 +3,9 @@
 export const CACHE_KEY='notes.open.v1';
 export const MAX_BYTES=512*1024, MAX_NOTES=12, MAX_TREE=4000, MAX_AGE=24*60*60*1000;
 const bytes=text=>new TextEncoder().encode(text).byteLength;
-const validPath=p=>typeof p==='string'&&p.length<=1024&&!p.includes('\\')&&!p.includes('\0')&&p.split('/').every(s=>s&&!s.startsWith('.'));
-const note=n=>n&&validPath(n.path)&&n.path.endsWith('.md')&&typeof n.content==='string'&&typeof n.rev==='string'&&typeof n.title==='string';
-function treeValue(nodes){
+export const validPath=p=>typeof p==='string'&&p.length<=1024&&!p.includes('\\')&&!p.includes('\0')&&p.split('/').every(s=>s&&!s.startsWith('.'));
+export const note=n=>n&&validPath(n.path)&&n.path.endsWith('.md')&&typeof n.content==='string'&&typeof n.rev==='string'&&typeof n.title==='string';
+export function treeValue(nodes){
  let count=0;
  const walk=(list,depth=0)=>{
   if(!Array.isArray(list)||depth>32)throw Error('Invalid tree');
