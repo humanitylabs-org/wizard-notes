@@ -43,6 +43,10 @@ const read=async path=>(await (await fetch(api+'/api/note?path='+encodeURICompon
   await p.waitForTimeout(500);
   ok(kind+': online, notes open live and the worker is ready');
 
+  // The quick-open cache keeps a day; the saved copy is what is left after that, so reopen from it alone.
+  await p.evaluate(()=>localStorage.removeItem('notes.open.v1'));
+  const savedAt=()=>p.evaluate(()=>new Promise((ok,no)=>{const r=indexedDB.open('wizard-notes-offline-v1',1);r.onerror=()=>no(r.error);r.onsuccess=()=>{const q=r.result.transaction('meta').objectStore('meta').get('saved-copy');q.onsuccess=()=>{r.result.close();ok(Object.fromEntries((q.result?.notes||[]).map(n=>[n.path,n.at])));};};}));
+  const before=await savedAt();assert.ok(before['Offline/Packing.md']&&before['Offline/Ideas.md'],'both opened notes are in the saved copy');
   await c.setOffline(true);
   await p.reload();await p.waitForSelector('#tree button',{timeout:10000});
   await drawer();
@@ -73,6 +77,7 @@ const read=async path=>(await (await fetch(api+'/api/note?path='+encodeURICompon
   await p.waitForFunction(()=>document.querySelector('#title')?.value==='Ideas',null,{timeout:5000}).catch(async e=>{console.log('notice:',await p.locator('#notice').innerText(),'title:',await p.locator('#title').inputValue());throw e;});
   assert.match(await p.locator('#read').innerText(),/weekend/);
   ok(kind+': a wiki link to another saved note opens it offline');
+  assert.deepEqual(await savedAt(),before,'opening saved notes offline keeps the time they were fetched');
 
   await drawer();if(!await row('Never opened').isVisible())await tap(row('Offline'));
   await tap(row('Never opened'));

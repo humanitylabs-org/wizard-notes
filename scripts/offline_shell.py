@@ -15,7 +15,9 @@ CORE = 'humanitylabs-org/wizard-ux@144d5eccdd0604b953cbec2088cb00b0a7575138 web/
 VENDORED = {
     'offline-sw.js': '3101f7937ae9cc5fecd75e3c8c1a73c7929564cc842a2e68e72adb1a95bb6f30',
 }
-# Every file index.html loads, in load order, then the worker itself. The shell's client comes from the Wizard host itself.
+# Every file index.html loads, in load order, then the worker itself. The shell's client comes from the Wizard host
+# itself; the worker install needs every one of these, so Notes run on its own without the shell never goes offline
+# (it can't start without the client anyway).
 SHELL = ['index.html', 'boot.js', 'wizard-ui.css', 'styles.css', 'app.js', 'vendor/live-preview.js',
          'sources.js', 'open-cache.js', 'reconcile.js', 'offline.js', 'offline-sw.js']
 HOST = ['/wizard-os-home/core/app-client.js', '/wizard-os-home/core/app-identity.js']
