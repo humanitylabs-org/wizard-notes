@@ -151,7 +151,9 @@ function place(){const note=state.note?.path||null,page=state.page?.path||null,w
  // Behind Search, or in a window the shell has put away, nothing is laid out: the last spot stands.
  const drawn=$('main').clientHeight>0;
  return {note,source:state.source||null,page,folder:state.folder,read:state.offline?state.offline.read:state.read,drawer:state.drawer,list:drawn?$('tree').scrollTop:was?.list||0,spot:!shown()?null:drawn&&!state.search?spotNow():was?.spot||null};}
-function keepPlace(){clearTimeout(placeTimer);placeTimer=0;if(placeReady)places.save(lastPlace=place());}
+// A page opened from a link is a visit (wizard-agent-service#996): a reload starts as usual, where the person was before it.
+let visit=null;const visiting=()=>visit==='opening'||visit===navSeq;
+function keepPlace(){clearTimeout(placeTimer);placeTimer=0;if(placeReady&&!visiting())places.save(lastPlace=place());}
 function placeSoon(){if(placeReady&&!placeTimer)placeTimer=setTimeout(keepPlace,500);}
 // Lines above the spot get their real height, and pictures load, after the first draw: stay on it for a moment, until
 // the person does something.
@@ -627,7 +629,7 @@ $('formatting').prepend(fmt.date);$('sidebar').prepend($('source-bar'));const so
 // read only, once; the address loses the params so a reload starts as usual. An unknown agent or page says so.
 async function openLinked(){const t=linkedPage(location.search);if(!t)return;try{history.replaceState(history.state,'',location.pathname);}catch{}
  if(!state.sources.some(x=>x.id===t.source)){notice('That notebook is not available.');return;}
- try{await switchSource(t.source);await openAgentPage(t.note);}catch(e){notice('That note is not available. '+(e.message||''));}}
+ visit='opening';try{await switchSource(t.source);await openAgentPage(t.note);}catch(e){notice('That note is not available. '+(e.message||''));}finally{visit=navSeq;}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){keepPlace();for(const n of drafts.values())if(dirty(n))act(()=>save(n,true));}else catchUp();});
 for(const ev of ['focus','online','pageshow'])window.addEventListener(ev,()=>catchUp());
 setInterval(()=>catchUp(),CATCH_UP_MS);

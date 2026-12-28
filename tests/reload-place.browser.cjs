@@ -37,7 +37,8 @@ const layouts={phone:{...devices['Pixel 5'],viewport:{width:412,height:860}},des
   await scroll(6000);await settle();const spot=await f.evaluate(()=>{const e=[...document.querySelectorAll('#source .cm-line')].find(e=>e.getBoundingClientRect().top>250&&/^Line/.test(e.textContent)).getBoundingClientRect();return {x:e.left+30,y:e.top+8};});
   touch?await p.touchscreen.tap(spot.x,spot.y):await p.mouse.click(spot.x,spot.y);await p.keyboard.type('DRAFT ',{delay:30});const has=()=>f.evaluate(()=>[...document.querySelectorAll('#source .cm-line')].some(e=>{const r=e.getBoundingClientRect();return /DRAFT/.test(e.textContent)&&r.bottom>0&&r.top<innerHeight;}));
   assert.ok(await has());await same('an unsaved edit');assert.ok(await has(),kind+': the draft is on screen');
-  await c.unroute('**/api/note*');await tap('#save');await f.waitForFunction(()=>document.querySelector('#save').hidden);
+  await c.unroute('**/api/note*');if(await f.locator('#save').isVisible())await tap('#save'); // or its own retry got there first
+  for(let i=0;!/DRAFT/.test(await (await fetch(api+'/api/note?path=Place/Inner/Long.md')).text());i++){assert.ok(i<100,'the draft is saved');await p.waitForTimeout(100);}
   // Deleted while Notes was away: its folder, and the usual line. Once from the quick copy on this device, once without it.
   for(const quick of [true,false]){
    await post('note',{path:'Place/Inner/Gone.md',content:LONG});await p.waitForTimeout(200);if(await f.evaluate(()=>!document.querySelector('#note').hidden&&(document.querySelector('#sidebar').inert||document.querySelector('#app').classList.contains('sidebar-hidden'))))await tap('#back');
