@@ -1,7 +1,7 @@
 // Task-owned, bounded last-known MY notes only. Not an offline sync engine or a
-// platform cache: drafts stay in notes.drafts and are never evicted by this file.
+// platform cache: drafts stay in drafts.js and are never evicted by this file.
 export const CACHE_KEY='notes.open.v1';
-export const MAX_BYTES=512*1024, MAX_NOTES=12, MAX_TREE=4000, MAX_AGE=24*60*60*1000;
+export const MAX_BYTES=384*1024, MAX_NOTES=12, MAX_TREE=4000, MAX_AGE=24*60*60*1000;
 const bytes=text=>new TextEncoder().encode(text).byteLength;
 export const validPath=p=>typeof p==='string'&&p.length<=1024&&!p.includes('\\')&&!p.includes('\0')&&p.split('/').every(s=>s&&!s.startsWith('.'));
 export const note=n=>n&&validPath(n.path)&&n.path.endsWith('.md')&&typeof n.content==='string'&&typeof n.rev==='string'&&typeof n.title==='string';
@@ -18,6 +18,12 @@ export function treeValue(nodes){
  };
  return walk(nodes);
 }
+// Saved settings are small (512 KB for the whole app in the shell). This copy is only for a quick open and is also in
+// the saved copy (offline.js), so when anything else doesn't fit, it goes and the write is tried once more (notes#120).
+export const roomy=storage=>Object.freeze({
+ getItem:key=>storage.getItem(key),removeItem:key=>storage.removeItem(key),
+ setItem(key,value){try{storage.setItem(key,value);}catch(e){if(key===CACHE_KEY||storage.getItem(CACHE_KEY)===null)throw e;storage.removeItem(CACHE_KEY);storage.setItem(key,value);}},
+});
 export function openCache(storage,now=()=>Date.now()){
  let value={version:1,tree:[],treeAt:0,notes:[]};
  try{

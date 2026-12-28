@@ -76,7 +76,6 @@ html.friendly dialog:focus{outline:none}
 @media (pointer:coarse){#notice .notice-act{min-height:44px}html.friendly .entry .more{display:block!important;opacity:.6;width:44px;min-width:44px}}
 @media(max-width:760px){#empty{display:none}}
 /* Keep the toast above the explorer's bottom bar. */
-html.friendly .no-note #notice,html.friendly .drawer-open #notice{bottom:136px}
 /* The 292px desktop explorer fits all three words when only New note keeps its icon. */
 @media(min-width:761px){html.friendly .vault-tools{grid-template-columns:auto auto auto}html.friendly .vault-tools button{padding:8px 10px}html.friendly .vault-tools button:not([id=add]) svg.icon{display:none}}
 /* Images in Read view (notes#33): column width, aspect kept; tap for full size; alt text when broken. */
@@ -162,3 +161,9 @@ html.friendly .vault-tools [id=rearrange]{display:none}
 .offline-note{color:var(--ink-2)}
 .offline-copy #sidebar button:disabled,.offline-copy #canvas-tools button:disabled,.offline-copy #empty button:disabled,.offline-copy #read .task input:disabled{opacity:.4;cursor:default}
 @media(min-width:761px){.wz-app:not(.no-note) #sidebar .offline-line{display:none}}
+/* Toasts (notes#120): one or two short lines just above the toolbar (placeNotice sets bottom and left), never a block over the text. */
+#notice{bottom:calc(var(--keyboard-inset,0px) + 12px);box-sizing:border-box;width:max-content;max-width:min(420px,calc(100% - 32px));padding:6px 12px;font-size:.75rem;line-height:1.35;overflow-wrap:anywhere;pointer-events:none;background:linear-gradient(var(--fill),var(--fill)),var(--wz-base,var(--canvas))}
+#notice .notice-act{pointer-events:auto;margin:-2px -6px -2px 0;font-size:inherit}
+/* What this device keeps, said once in the save-status spot. */
+#kept{position:absolute;top:58px;left:0;font-size:.75rem;line-height:24px;color:var(--ink-3)}
+#save:not([hidden])+#kept{left:96px}

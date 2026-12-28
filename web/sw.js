@@ -4,7 +4,7 @@
 (() => {
 self.WIZ_OFFLINE_CONFIG = {
   "prefix": "wizard-notes-",
-  "version": "fe18e9a96775932459e7",
+  "version": "b2650f8e0e8093232142",
   "shell": [
     "./",
     "index.html",
@@ -17,6 +17,7 @@ self.WIZ_OFFLINE_CONFIG = {
     "open-cache.js",
     "reconcile.js",
     "offline.js",
+    "drafts.js",
     "offline-sw.js",
     "/wizard-os-home/core/app-client.js",
     "/wizard-os-home/core/app-identity.js"
