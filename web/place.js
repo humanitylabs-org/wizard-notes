@@ -12,16 +12,16 @@ export function placeValue(raw){
  return {note:source?null:path(raw.note),source,page:source?path(raw.page):null,folder:path(raw.folder)||'',read:raw.read===true,drawer:raw.drawer===true,
   list:Math.max(0,num(raw.list)),spot:s&&Number.isInteger(s.at)&&s.at>=0?{at:s.at,off:num(s.off)}:null,at:num(raw.at)};
 }
-export function placeStore({storage=null,session=null,history=globalThis.history,now=()=>Date.now()}){
+export function placeStore({storage,session=null,history=globalThis.history,now=()=>Date.now()}){
  const read=get=>{try{return placeValue(get());}catch{return null;}};
  return Object.freeze({
   load(){
    const own=read(()=>history.state?.[STATE])||(session&&read(()=>JSON.parse(session.getItem(KEY))));if(own)return own;
-   const kept=storage&&read(()=>JSON.parse(storage.getItem(KEY)));return kept&&kept.at<=now()&&now()-kept.at<MAX_AGE?kept:null;
+   const kept=read(()=>JSON.parse(storage.getItem(KEY)));return kept&&kept.at<=now()&&now()-kept.at<MAX_AGE?kept:null;
   },
   save(place){
    const value={...place,at:now()},text=JSON.stringify(value);
-   for(const put of [()=>history.replaceState({...history.state,[STATE]:value},''),()=>session?.setItem(KEY,text),()=>storage?.setItem(KEY,text)])try{put();}catch{} // refused storage: the others still count
+   for(const put of [()=>history.replaceState({...history.state,[STATE]:value},''),()=>session?.setItem(KEY,text),()=>storage.setItem(KEY,text)])try{put();}catch{} // refused storage: the others still count
   },
  });
 }

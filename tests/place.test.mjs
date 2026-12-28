@@ -29,10 +29,6 @@ test('a new window gets the place kept on this device, for a day',()=>{
   t+=MAX_AGE-1;assert.deepEqual(strip(placeStore({storage,history:entry(),now}).load()),here(null));
   t+=1;assert.equal(placeStore({storage,history:entry(),now}).load(),null);
 });
-test('without a device copy (Notes on its own) a reload keeps the place and a new visit starts as usual',()=>{
-  const history=entry();placeStore({history}).save(here('A/One.md'));
-  assert.equal(placeStore({history}).load().note,'A/One.md');assert.equal(placeStore({history:entry()}).load(),null);
-});
 test('refused storage never throws, and what still works is used',()=>{
   const history=entry(),store=placeStore({storage:refuse,session:refuse,history});
   assert.equal(store.load(),null);store.save(here('A/One.md'));
