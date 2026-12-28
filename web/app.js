@@ -141,7 +141,8 @@ async function revalidateNote(n){let latest;try{latest=await api('note?path='+en
  cache.put(latest);if(n.busy||dirty(n)||editor.composing)return;if(takeLatest(n,latest)&&state.note===n){$('title').value=n.titleDraft;showMerged(n);saveStatus(n);}}
 // Where you are, kept for a reload (notes#123, place.js). The spot is the first line in view and how far it is from the
 // top, not a scroll height: a long note's height is an estimate until its lines are drawn.
-const places=placeStore({storage:safeStorage,session:self.origin==='null'?sessionStorage:null});
+// Notes on its own keeps its window through a reload, so there a new visit starts at the list as usual.
+const places=placeStore({storage:window.top===window?null:safeStorage,session:self.origin==='null'?sessionStorage:null});
 let placeReady=false,placeTimer=0,lastPlace=null,holding=null;
 const spotKids=()=>[...$(state.note?'read':'agent-read').children],inEditor=()=>!!state.note&&!state.read;
 function spotY(at){if(inEditor()){const v=editor.view;return v.documentTop+v.lineBlockAt(Math.min(at,v.state.doc.length)).top;}const kids=spotKids();return kids[Math.min(at,kids.length-1)]?.getBoundingClientRect().top;}

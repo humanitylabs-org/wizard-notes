@@ -47,6 +47,7 @@ const layouts={phone:{...devices['Pixel 5'],viewport:{width:412,height:860}},des
    await f.evaluate(()=>{window.old=1;});await c.unroute('**/api/**');await Object.values(ways)[0]();await p.waitForTimeout(400);await load();
    await f.waitForFunction(()=>!window.old&&/moved or deleted/.test(document.querySelector('#notice')?.textContent),null,{timeout:10000});
    const now=await where();assert.equal(now.note,null);assert.ok(now.open.includes('Open Inner'),'its folder is open');console.log('ok -',kind,'a deleted note',quick?'(quick copy)':'(no copy)');}
+  if(!shell){await p.goto(process.env.QA_BASE);await load();await p.waitForTimeout(1500);assert.equal((await where()).note,null,'a new visit starts at the list');console.log('ok -',kind,'a new visit');}
   assert.deepEqual(errors,[]);await c.close();
  }
  await b.close();

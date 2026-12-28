@@ -4,7 +4,7 @@
 (() => {
 self.WIZ_OFFLINE_CONFIG = {
   "prefix": "wizard-notes-",
-  "version": "43f65699cc874dca805a",
+  "version": "f69f25d22189e4f71a73",
   "shell": [
     "./",
     "index.html",
