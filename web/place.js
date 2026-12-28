@@ -10,7 +10,7 @@ export function placeValue(raw){
  if(!raw||typeof raw!=='object')return null;
  const source=/^[a-z][a-z0-9-]{0,30}$/.test(raw.source||'')?raw.source:null,s=raw.spot;
  return {note:source?null:path(raw.note),source,page:source?path(raw.page):null,folder:path(raw.folder)||'',read:raw.read===true,drawer:raw.drawer===true,
-  list:Math.max(0,num(raw.list)),spot:s&&Number.isInteger(s.at)&&s.at>=0?{at:s.at,off:num(s.off)}:null,at:num(raw.at)};
+  list:Math.max(0,num(raw.list)),spot:s&&Number.isInteger(s.at)&&s.at>=0?{at:s.at,off:num(s.off),read:s.read===true,part:num(s.part)}:null,at:num(raw.at)};
 }
 export function placeStore({storage,session=null,history=globalThis.history,now=()=>Date.now()}){
  const read=get=>{try{return placeValue(get());}catch{return null;}};

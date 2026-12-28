@@ -12,7 +12,7 @@ const layouts={phone:{...devices['Pixel 5'],viewport:{width:412,height:860}},des
  const b=await chromium.launch({...(process.env.QA_CHROME?{executablePath:process.env.QA_CHROME}:{}),args:['--no-sandbox']});
  for(const [kind,opts] of Object.entries(layouts)){
   for(const path of ['Place','Place/Inner'])await post('folder',{path});
-  for(const path of ['Place/Inner/Long.md','Place/Inner/Gone.md'])await post('note',{path,content:LONG});
+  for(const path of ['Place/Inner/Long.md','Place/Inner/Gone.md']){await post('delete',{path});await post('note',{path,content:LONG});} // fresh text on every run
   for(let i=0;i<40;i++)await post('note',{path:`Place/Row ${i}.md`,content:'Row.\n'});
   const c=await b.newContext({...opts,serviceWorkers:'block'}),p=await c.newPage(),errors=[],touch=kind==='phone';p.on('pageerror',e=>errors.push(e.message));
   let f;const load=async()=>{f=shell?await (await p.waitForSelector('iframe')).contentFrame():p;await f.waitForSelector('#tree button',{state:'attached'});};
@@ -31,6 +31,12 @@ const layouts={phone:{...devices['Pixel 5'],viewport:{width:412,height:860}},des
   await f.evaluate(()=>{document.querySelector('#tree').scrollTop=0;});await tap(row('Inner'));await tap(row('Long'));await isOpen('Long');
   await scroll(9000);await settle();assert.ok(await f.evaluate(()=>document.querySelector('#main').scrollTop)>5000);if(shots)await p.screenshot({path:`${shots}/${kind}-before.png`});await same('a note, scrolled down');if(shots)await p.screenshot({path:`${shots}/${kind}-after.png`});
   await tap('#back');await same('the list beside or over the note');if(touch)await tap(row('Long'));else await tap('#back');
+  // Offline is always Read view (notes#117): a reload there stays near the text, and the edit mode comes back with Wizard.
+  if(!shell){const n=async()=>Number((await where()).line.match(/\d+/)?.[0]);await f.waitForTimeout(800);const was=await n();await c.route('**/api/**',r=>r.abort());await p.reload();await load();await p.waitForTimeout(5000);
+   const off=await where();assert.ok(off.note==='Long'&&off.read,'offline, the note is in Read view');assert.ok(Math.abs(await n()-was)<=6,`${kind}, offline: line ${await n()} is not near ${was}`);await c.unroute('**/api/**');
+   await f.waitForFunction(()=>!document.querySelector('#source').hidden,null,{timeout:25000});console.log('ok -',kind,'offline and back');
+   // Notes restarting (a passing 502): the next reload still comes back to the note.
+   await scroll(9000);await settle();await p.evaluate(()=>{localStorage.removeItem('notes.open.v1');});await c.route('**/api/note?*',r=>r.fulfill({status:502,body:''}));await p.reload();await load();await p.waitForTimeout(3500);await c.unroute('**/api/note?*');await p.reload();await load();await isOpen('Long');await p.waitForTimeout(3500);console.log('ok -',kind,'a passing 502');}
   await tap('#mode');await scroll(7000);await same('reading, scrolled down');await tap('#mode');
   // Mid-edit: saves never arrive, so the words exist only as a draft.
   await c.route('**/api/note*',r=>r.request().method()==='PUT'?r.fulfill({status:503,body:''}):r.continue());

@@ -141,17 +141,25 @@ async function revalidateNote(n){let latest;try{latest=await api('note?path='+en
  cache.put(latest);if(n.busy||dirty(n)||editor.composing)return;if(takeLatest(n,latest)&&state.note===n){$('title').value=n.titleDraft;showMerged(n);saveStatus(n);}}
 // Where you are, kept for a reload (notes#123, place.js). The spot is the first line in view and how far it is from the
 // top, not a scroll height: a long note's height is an estimate until its lines are drawn.
-const places=placeStore({storage:safeStorage,session:self.origin==='null'?sessionStorage:null});
+const ownSession=()=>{try{return self.origin==='null'?sessionStorage:null;}catch{return null;}};
+const places=placeStore({storage:safeStorage,session:ownSession()});
 let placeReady=false,placeTimer=0,lastPlace=null,holding=null;
-const spotKids=()=>[...$(state.note?'read':'agent-read').children],inEditor=()=>!!state.note&&!state.read;
+const inEditor=()=>!!state.note&&!state.read,spotKids=()=>[...$(state.note?'read':'agent-read').children],mainTop=()=>$('main').getBoundingClientRect().top;
 function spotY(at){if(inEditor()){const v=editor.view;return v.documentTop+v.lineBlockAt(Math.min(at,v.state.doc.length)).top;}const kids=spotKids();return kids[Math.min(at,kids.length-1)]?.getBoundingClientRect().top;}
-function spotNow(){if(holding)return holding;const top=$('main').getBoundingClientRect().top;let at;if(inEditor()){const v=editor.view;at=v.lineBlockAtHeight(top-v.documentTop).from;}
- else{const kids=spotKids();if(!kids.length)return null;at=kids.findIndex(k=>k.getBoundingClientRect().bottom>top);if(at<0)at=kids.length-1;}return {at,off:spotY(at)-top};}
+// `at` counts characters in the editor and blocks in Read view. `part`, how far down the text, stands in when the note
+// comes back in the other view (offline is always Read view, notes#117).
+const spotBox=()=>$(inEditor()?'source':state.note?'read':'agent-read').getBoundingClientRect();
+function spotNow(){if(holding)return holding;const top=mainTop(),box=spotBox();let at;if(inEditor()){const v=editor.view;at=v.lineBlockAtHeight(top-v.documentTop).from;}
+ else{const kids=spotKids();if(!kids.length)return null;at=kids.findIndex(k=>k.getBoundingClientRect().bottom>top);if(at<0)at=kids.length-1;}
+ return {at,off:spotY(at)-top,read:!inEditor(),part:box.height?(top-box.top)/box.height:0};}
+// How far the page has to scroll to be on the spot.
+function spotAway(spot){if(spot.read===!inEditor())return spotY(spot.at)-mainTop()-spot.off;const box=spotBox();return box.top+spot.part*box.height-mainTop();}
 function place(){const note=state.note?.path||null,page=state.page?.path||null,was=lastPlace&&lastPlace.note===note&&lastPlace.page===page?lastPlace:null;
  // Behind Search, or in a window the shell has put away, nothing is laid out: the last spot stands.
  const drawn=$('main').clientHeight>0;
  return {note,source:state.source||null,page,folder:state.folder,read:state.offline?state.offline.read:state.read,drawer:state.drawer,list:drawn?$('tree').scrollTop:was?.list||0,spot:!shown()?null:drawn&&!state.search?spotNow():was?.spot||null};}
-// A page opened from a link is a visit (wizard-agent-service#996): a reload starts as usual, where the person was before it.
+// Not a place of the person's own, so the last one stands: a page opened from a link (wizard-agent-service#996, a reload
+// starts as usual) and the folder shown when the last note can't be read just now.
 let visit=null;const visiting=()=>visit==='opening'||visit===navSeq;
 function keepPlace(){clearTimeout(placeTimer);placeTimer=0;if(placeReady&&!visiting())places.save(lastPlace=place());}
 function placeSoon(){if(placeReady&&!placeTimer)placeTimer=setTimeout(keepPlace,500);}
@@ -161,12 +169,14 @@ const HOLD_MS=3000,HANDS=['pointerdown','touchstart','wheel','keydown'];
 function holdSpot(spot){if(!spot)return;const open=shown(),until=performance.now()+HOLD_MS;holding=spot;
  const end=()=>{for(const ev of HANDS)window.removeEventListener(ev,end,true);if(holding===spot)holding=null;};for(const ev of HANDS)window.addEventListener(ev,end,{capture:true,passive:true});
  const step=()=>{if(holding!==spot)return end();if(shown()!==open||state.search||performance.now()>until){end();placeSoon();return;}
-  const by=spotY(spot.at)-$('main').getBoundingClientRect().top-spot.off;if(Math.abs(by)>=1)$('main').scrollTop+=by;requestAnimationFrame(step);};step();}
+  const by=spotAway(spot);if(Math.abs(by)>=1)$('main').scrollTop+=by;requestAnimationFrame(step);};step();}
 async function returnTo(p){
  if(p.source){await within(sourcesLoaded,5000);if(shown()||!state.sources.some(x=>x.id===p.source))return;await switchSource(p.source);if(p.page&&state.page?.path!==p.page)await openAgentPage(p.page);if(state.page?.path!==p.page)return;}
  else if(p.note){
   try{await openNote(p.note);}catch(e){const gone=e.status===404;let to=parent(p.note);while(gone&&to&&!allEntries().some(n=>n.path===to))to=parent(to);
-   expandTo(to);openFolder(to);notice(gone?'This note was moved or deleted on another device.':e.message);return;}
+   expandTo(to);openFolder(to);notice(gone?'This note was moved or deleted on another device.':e.message);
+   if(!gone)visit=navSeq; // Notes restarting: the note is still the place to come back to
+   return;}
   if(state.note?.path!==p.note)return;
   if(state.offline)state.offline.read=p.read;else if(state.read!==p.read){state.read=p.read;renderNote();}}
  else{const known=!p.folder||allEntries().some(n=>n.path===p.folder);openFolder(known?p.folder:'');}

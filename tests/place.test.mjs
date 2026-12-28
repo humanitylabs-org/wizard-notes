@@ -7,7 +7,7 @@ import {MAX_AGE} from '../web/open-cache.js';
 const settings=()=>{const map=new Map();return {getItem:k=>map.get(k)??null,setItem:(k,v)=>{map.set(k,v);}};};
 const entry=(state=null)=>({state,replaceState(s){this.state=structuredClone(s);}});
 const refuse={getItem(){throw Error('refused');},setItem(){throw Error('refused');}};
-const here=(note,more={})=>({note,source:null,page:null,folder:'A',read:false,drawer:false,list:12,spot:{at:40,off:-3.5},...more});
+const here=(note,more={})=>({note,source:null,page:null,folder:'A',read:false,drawer:false,list:12,spot:{at:40,off:-3.5,read:false,part:.25},...more});
 const strip=({at,...p})=>p;
 
 test('a reloaded window gets its own place back, not the one another window saved last',()=>{
