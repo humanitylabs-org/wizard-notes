@@ -45,14 +45,14 @@ export function savedLine(at,now=Date.now()){
  return 'Saved copy from '+when+'. Changes wait for the connection.';
 }
 // The kit's own schema (offline-kit.js openReplica): either side may create the database first.
-function openDb(idb){
+export function openDb(idb){
  return new Promise((resolve,reject)=>{
   const r=idb.open(DB,1);
   r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains('outbox'))db.createObjectStore('outbox',{keyPath:'seq',autoIncrement:true});if(!db.objectStoreNames.contains('meta'))db.createObjectStore('meta');};
   r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('Storage blocked'));
  });
 }
-const tx=(db,mode,fn)=>new Promise((resolve,reject)=>{const t=db.transaction('meta',mode),req=fn(t.objectStore('meta'));let out;if(req)req.onsuccess=()=>{out=req.result;};t.oncomplete=()=>resolve(out);t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||Error('Storage unavailable'));});
+export const tx=(db,mode,fn)=>new Promise((resolve,reject)=>{const t=db.transaction('meta',mode),req=fn(t.objectStore('meta'));let out;if(req)req.onsuccess=()=>{out=req.result;};t.oncomplete=()=>resolve(out);t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error||Error('Storage unavailable'));});
 // Restricted storage (private window, sandboxed frame) quietly keeps nothing: Notes then works online as before.
 export function savedCopy(idb=globalThis.indexedDB,now=()=>Date.now()){
  let value=empty(),chain=Promise.resolve();

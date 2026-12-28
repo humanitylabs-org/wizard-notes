@@ -1,8 +1,9 @@
 import {createLiveEditor,tableBlocks} from './vendor/live-preview.js';
 // notes-local parts (notes#73, on for everyone): agent notebooks, the merge sheet and the open-note cache.
 import {MINE,agentNotes,buildTree,landing,linkedPage,pageTitle,resolveLink,copyTarget} from './sources.js';
-import {openCache} from './open-cache.js';
+import {openCache,roomy} from './open-cache.js';
 import {savedCopy,savedLine} from './offline.js';
+import {draftStore} from './drafts.js';
 import * as R from './reconcile.js';
 const $=id=>document.getElementById(id), W=window.WizardApp;
 // Opened from the home screen (not inside the Wizard shell): leave room under the phone's status bar.
@@ -11,7 +12,9 @@ if(!W) throw new Error('Wizard shared client is unavailable. Open Notes inside W
 W.ready({name:'notes',version:'0.1.0'});
 W.theme.get(); W.theme.onChange(()=>{});
 const stored=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||'null')??fallback;}catch{return fallback;}};
-const store=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));}catch{notice('Local draft recovery is unavailable. Keep this window open until saved.');}};
+// This device's saved settings. When they are full, the quick-open copy makes room first (notes#120).
+const safeStorage=roomy((()=>{try{return localStorage;}catch{return {getItem:()=>null,removeItem(){},setItem(){throw Error('No storage');}};}})());
+const store=(key,value)=>{try{safeStorage.setItem(key,JSON.stringify(value));}catch{}}; // list order and open folders only: not worth a message
 const state={folder:'',note:null,tree:[],source:MINE,sources:[],agent:null,page:null,pageTrail:[],mineNote:null,search:false,read:false,drawer:false,rearrange:false,trail:[],sort:stored('notes.sort','name'),sidebarHidden:stored('notes.sidebarHidden',true),expanded:new Set(stored('notes.expanded',[]))};
 const phone=()=>matchMedia('(max-width:760px)').matches;
 const collator=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
@@ -19,7 +22,7 @@ const drafts=new Map();
 // Bounded last-known copy of My notes and the set-aside text of merge choices (notes#73); never drafts, never agent pages.
 // notes#117: everything kept for a quick open also goes into the saved copy a pinned Notes opens from offline.
 const keepBoth=(quick,saved)=>Object.freeze({...quick,put:n=>{quick.put(n);saved.put(n);},setTree:t=>{quick.setTree(t);saved.setTree(t);},forget:p=>{quick.forget(p);saved.forget(p);}});
-const safeStorage=(()=>{try{return localStorage;}catch{return {getItem:()=>null,setItem(){}};}})(),replica=savedCopy(),cache=keepBoth(openCache(safeStorage),replica),recover=R.createRecover(safeStorage);
+const replica=savedCopy(),cache=keepBoth(openCache(safeStorage),replica),recover=R.createRecover(safeStorage),kept=draftStore(safeStorage,{onKept:text=>keptLine(text)});
 let sheetBack=null,unpick=null,searchTimer,searchSeq=0,noticeTimer,navSeq=0;
 // Owner feature switches (GET/POST api/switches, wizard.app-switches/1). Off by default; the state lives on the box,
 // so the Tracker's Try it and this page agree. Re-read when the page becomes visible.
@@ -50,17 +53,25 @@ function keepCaretClear(rect){
   const v=window.visualViewport,bar=$('formatting');
   let bottom=v?v.offsetTop+v.height:innerHeight;
   if(bar&&!bar.hidden){const b=bar.getBoundingClientRect();if(b.height)bottom=Math.min(bottom,b.top);}
-  const over=rect.bottom-(bottom-CARET_ROOM);
+  const said=$('notice');bottom-=CARET_ROOM;if(said?.hasChildNodes())bottom=Math.min(bottom,said.getBoundingClientRect().top-6);
+  const over=rect.bottom-bottom;
   if(over>0)main.scrollTop+=Math.ceil(over);
 }
 const parent=p=>p.includes('/')?p.slice(0,p.lastIndexOf('/')):'', base=p=>p.split('/').pop(), join=(a,b)=>a?a+'/'+b:b;
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const button=(text,fn,label)=>{const b=el('button',text);b.type='button';b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{await act(fn);}finally{b.disabled=false;}};if(label)b.setAttribute('aria-label',label);return b;};
-function notice(text,action){const box=$('notice');box.replaceChildren(document.createTextNode(text));if(action){const b=el('button',action.label,'notice-act');b.type='button';b.onclick=()=>{box.replaceChildren();act(action.run);};box.append(b);}clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>box.replaceChildren(),action?9000:6500);}
+function notice(text,action){const box=$('notice');box.replaceChildren(document.createTextNode(text));if(action){const b=el('button',action.label,'notice-act');b.type='button';b.onclick=()=>{box.replaceChildren();act(action.run);};box.append(b);}placeNotice();clearCaret();clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>box.replaceChildren(),action?9000:6500);}
+// Every toast sits just above the toolbar in use (notes#120): the formatting bar over a note, the list's tools on a phone.
+function placeNotice(){const box=$('notice');if(!box.hasChildNodes())return;
+ const app=$('app').getBoundingClientRect(),listOpen=phone()&&!state.search&&(!shown()||state.drawer),bar=listOpen?$('sidebar').querySelector('.vault-tools'):$('formatting').hidden?null:$('formatting');
+ const b=bar?.getBoundingClientRect(),across=listOpen?app:b||$('main').getBoundingClientRect();
+ box.style.bottom=b?app.bottom-b.top+8+'px':'';box.style.left=across.left+across.width/2-app.left+'px';}
+// A toast that would land on the line being written lifts that line; a caret scrolled out of view stays there.
+function clearCaret(){if(state.read||!document.activeElement?.closest?.('#source'))return;const c=editor.caretRect(),b=$('notice').getBoundingClientRect();if(c&&c.bottom>b.top-6&&c.top<b.bottom)keepCaretClear(c);}
 async function act(fn){try{await fn();}catch(e){notice(e.message);}}
 // Offline reading (notes#117): when Wizard can't be reached, Notes shows its saved copy, read-only, with one quiet
 // line. Every read still tries Wizard first, and the first answer ends it (api() above). Nothing typed is dropped:
-// a draft stays on this device (notes.drafts) and saves when Wizard answers again.
+// a draft stays on this device (drafts.js) and saves when Wizard answers again.
 const OFFLINE_OFF=['add','add-folder','today','empty-new','empty-today','rearrange','mode'];
 const within=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(r,ms))]);
 function offlineText(){const n=state.note&&replica.get(state.note.path);return savedLine(n?.at||replica.treeAt());}
@@ -107,7 +118,7 @@ function renderViews(){
  $('note').hidden=!state.note||state.search;$('agent-page').hidden=!state.page||state.search;$('empty').hidden=!friendly()||!!shown()||state.search;$('note-controls').hidden=!state.note||state.search;$('search').hidden=!state.search;
  $('app').classList.toggle('no-note',!shown());$('app').classList.toggle('drawer-open',state.drawer);$('app').classList.toggle('search-open',state.search);$('app').classList.toggle('sidebar-hidden',state.sidebarHidden&&!!shown());
  $('backdrop').hidden=!state.drawer||!shown();$('back').setAttribute('aria-expanded',String(phone()?state.drawer:!state.sidebarHidden));
- $('formatting').hidden=!state.note||state.read||state.search;if(!state.note)cancelSpan(false);renderTree();
+ $('formatting').hidden=!state.note||state.read||state.search;if(!state.note)cancelSpan(false);renderTree();placeNotice();
  // Off-canvas trees must not remain reachable by keyboard/screen reader.
  $('sidebar').inert=phone()&&(state.search||(!!shown()&&!state.drawer));
 }
@@ -127,7 +138,7 @@ async function openNote(path,editing=false,viaLink=false,restoring=false){const 
 async function revalidateNote(n){let latest;try{latest=await api('note?path='+encodeURIComponent(n.path));}catch(e){if(e.status===404&&state.note===n&&!n.busy&&!dirty(n)){cache.forget(n.path);drafts.delete(n.path);openFolder(parent(n.path));notice('This note was moved or deleted on another device.');}return;}
  cache.put(latest);if(n.busy||dirty(n)||editor.composing)return;if(takeLatest(n,latest)&&state.note===n){$('title').value=n.titleDraft;showMerged(n);saveStatus(n);}}
 function autoSize(){editor.view.requestMeasure();}
-function renderNote(){const n=state.note;if(!n)return;if(state.read)cancelSpan(false);$('source').hidden=state.read;$('read').hidden=!state.read;$('backlinks').hidden=false;$('mode').replaceChildren(icon(state.read?'edit':'book'));$('mode').setAttribute('aria-label',state.read?'Live Preview':'Read note');$('formatting').hidden=state.read||state.search;if(state.read)markdown(n.content,$('read'));else requestAnimationFrame(autoSize);loadBacklinks(n);saveStatus(n);}
+function renderNote(){const n=state.note;if(!n)return;if(n!==keptNote)$('kept').hidden=true;if(state.read)cancelSpan(false);$('source').hidden=state.read;$('read').hidden=!state.read;$('backlinks').hidden=false;$('mode').replaceChildren(icon(state.read?'edit':'book'));$('mode').setAttribute('aria-label',state.read?'Live Preview':'Read note');$('formatting').hidden=state.read||state.search;if(state.read)markdown(n.content,$('read'));else requestAnimationFrame(autoSize);loadBacklinks(n);saveStatus(n);}
 async function loadBacklinks(n){if(state.offline){$('backlinks').replaceChildren();return;}try{const data=await api('backlinks?path='+encodeURIComponent(n.path));if(state.note!==n)return;const dest=$('backlinks');dest.replaceChildren();if(data.notes.length){dest.append(el('h2','Linked from'));for(const a of data.notes)dest.append(button(a.title,()=>openNote(a.path,false,true)));}}catch(e){notice(e.message);}}
 function dirty(n){return n.content!==n.saved||n.titleDraft!==n.title;}
 function saveStatus(n){if(state.note!==n)return;const b=$('save');b.hidden=!n.error;b.textContent=n.error?(n.conflict?'Resolve':'Retry save'):'';b.title=n.error||'Retry saving';}
@@ -152,7 +163,12 @@ const CATCH_UP_MS=15000;let catching=null;
 async function refreshTree(){if($('sidebar').classList?.contains('drag-active'))return false;const t=await api('tree'),sig=JSON.stringify(t.children);if($('sidebar').classList?.contains('drag-active'))return false;if(sig===treeSig)return false;treeSig=sig;state.tree=t.children;cache.setTree(t.children);renderTree();return true;}
 function catchUp(){if(document.hidden||catching)return catching;catching=(async()=>{try{await refreshTree();}catch{}await freshenOpenNote();})().finally(()=>{catching=null;});return catching;}
 
-function persistDrafts(){store('notes.drafts',[...drafts.values()].filter(dirty).map(({path,content,rev,title,titleDraft,saved})=>({path,content,rev,title,titleDraft,saved})));}
+// Drafts found on opening and not back in `drafts` yet: a save meanwhile must not drop them.
+let waiting=[];
+function persistDrafts(){const now=[...drafts.values()].filter(dirty).map(({path,content,rev,title,titleDraft,saved})=>({path,content,rev,title,titleDraft,saved}));kept.save([...now,...waiting.filter(w=>!now.some(n=>n.path===w.path))]);}
+// Said once per session, in the save-status spot of the note being written; it leaves with that note (notes#120).
+let keptSaid=false,keptNote=null;
+function keptLine(text){const line=$('kept');if(!text){line.hidden=true;return;}if(line.hidden&&keptSaid||!state.note)return;keptSaid=true;keptNote=state.note;line.textContent=text;line.hidden=false;}
 function changed(n){n.error=null;persistDrafts();if(!n.hold)n.hold=W.update.hold('Unsaved note: '+n.path);clearTimeout(n.timer);n.timer=editor.composing?null:setTimeout(()=>act(()=>save(n)),600);saveStatus(n);}
 async function save(n,keepalive=false){clearTimeout(n.timer);if(n.busy){await n.busy;if(dirty(n)&&!n.error)return save(n,keepalive);return;}if(!dirty(n)){n.hold?.release();n.hold=null;saveStatus(n);return;}const content=n.content,title=n.titleDraft.trim();if(!title||/[\/\\]/.test(title)||title.startsWith('.')){n.error='Use a visible title without / or \\.';saveStatus(n);throw new Error(n.error);}n.busy=(async()=>{await Promise.resolve();try{if(content!==n.saved){let r,body=content;try{r=await api('note',{path:n.path,rev:n.rev,content},'PUT',keepalive);}catch(e){// Changed elsewhere: merge edits to different lines and save without asking (notes#73);
   // lines both sides changed go to the merge sheet.
@@ -160,7 +176,7 @@ async function save(n,keepalive=false){clearTimeout(n.timer);if(n.busy){await n.
   const readback=await api('note?path='+encodeURIComponent(n.path));if(readback.rev!==r.rev||readback.content!==body)throw new Error('Save readback changed. Your draft is retained.');
   if(body===content){n.rev=r.rev;n.saved=content;}else{const typed=n.content,next=typed===content?body:merge3(content,typed,body);if(next!==null&&!(next!==typed&&editor.composing&&state.note===n)){n.rev=r.rev;n.saved=body;n.content=next;if(next!==typed)showMerged(n);notice('Merged with changes made elsewhere.');}}}if(title!==n.title){const old=n.path,to=join(parent(old),title+'.md');await api('move',{from:old,to},'POST',keepalive);n.path=to;n.title=title;drafts.delete(old);drafts.set(to,n);}if(n.titleDraft.trim()===title)n.titleDraft=title;cache.put({path:n.path,title:n.title,content:n.saved,rev:n.rev});if(n.error||n.retries)$('notice').textContent='';n.error=null;n.retries=0;if(!dirty(n)){n.hold?.release();n.hold=null;}await refresh();}catch(e){if(e.transient){// Quietly retry while Notes restarts or the network blips; the draft stays saved on this device.
   n.retries=(n.retries||0)+1;clearTimeout(n.timer);n.timer=setTimeout(()=>act(()=>save(n)),Math.min(30000,1000*2**Math.min(n.retries-1,5)));
-  if(n.retries>=4){n.error='Notes is unreachable right now. Your note is kept here and will save when it is back.';notice(n.error);}return;}
+  if(n.retries>=4){n.error='Notes is unreachable right now. Your note is kept here and will save when it is back.';if(n.retries===4)notice(n.error);}return;}
   n.conflict=e.status===409;n.error=e.status===409?'Changed elsewhere or name taken. Your draft is kept. Retry after reconciling.':e.message;notice(n.error);throw e;}finally{n.busy=null;persistDrafts();saveStatus(n);}})();saveStatus(n);return n.busy;}
 async function flush(){await Promise.all([...drafts.values()].filter(dirty).map(n=>save(n)));}
 // CodeMirror owns beforeinput, composition and history; never replay native text.
@@ -596,6 +612,8 @@ $('note').addEventListener('mousedown',e=>{if(state.read||e.button!==0||!e.targe
 W.titlebar?.set?.([]).catch(()=>{});
 // notes#117: with a saved copy on this device, Notes never waits long on a Wizard that is out of reach.
 await within(replica.ready,1500);
+const foundDrafts=await within(kept.load(),1500);
+waiting=foundDrafts||kept.quick;
 const savedOpen=!!(cache.tree().length||replica.tree().length);
 await (savedOpen?within(Promise.all([loadSwitches(),loadVault()]),3000):Promise.all([loadSwitches(),loadVault()]));
 // With the open-note cache, the list shows its last-known copy at once and the network answer replaces it.
@@ -604,11 +622,22 @@ if(savedOpen&&!state.tree.length){state.tree=cache.tree().length?cache.tree():re
  // No answer yet: show the saved copy as offline; the live answer still replaces it when it comes.
  if(!await within(live,8000))goOffline();}
 else await refresh();renderViews();
-const recovered=stored('notes.drafts',[]);
-for(const raw of recovered){if(typeof raw.path!=='string'||typeof raw.content!=='string')continue;
+// Drafts from an earlier session come back into the editor. A database that answered late adds what it had (notes#120).
+async function restoreDrafts(found){
+ if(!found.length)return;let first=null;waiting=[...waiting.filter(w=>!found.includes(w)),...found];persistDrafts();
+ for(const raw of found){const done=()=>{waiting=waiting.filter(w=>w!==raw);};
   // A draft whose text is already the saved text (saved elsewhere or before a reload) is not a draft any more.
-  try{const latest=await api('note?path='+encodeURIComponent(raw.path));if(latest.content===raw.content&&(raw.titleDraft??raw.title)===latest.title)continue;}catch{}const n={...raw,hold:W.update.hold('Recovered unsaved note'),timer:null,busy:null,error:'Recovered local draft. Retry save after checking for changes.'};drafts.set(n.path,n);}
-if(drafts.size){await openNote(drafts.keys().next().value);notice('Recovered unsaved draft. Your local text is retained; retry save when ready.');}
+  try{const latest=await api('note?path='+encodeURIComponent(raw.path));if(latest.content===raw.content&&(raw.titleDraft??raw.title)===latest.title){done();continue;}}catch{}
+  const typed=drafts.get(raw.path);
+  // Already being written again: the newer words stay in the editor, the found ones go under Recovered text.
+  if(typed&&(dirty(typed)||typed.busy)){if(typed.content===raw.content||recover.add({path:raw.path,title:raw.title,kind:'draft',content:raw.content}))done();continue;}
+  drafts.set(raw.path,{...raw,hold:W.update.hold('Recovered unsaved note'),timer:null,busy:null,error:'Recovered local draft. Retry save after checking for changes.'});done();first??=raw.path;}
+ persistDrafts();if(!first)return;
+ // Never pull the person away from what they opened meanwhile, unless that note is the one that came back.
+ if(!shown())await openNote(first);else if(state.note&&drafts.get(state.note.path)!==state.note)await openNote(state.note.path);
+ notice('Recovered unsaved draft. Your local text is retained; retry save when ready.');}
+await restoreDrafts(foundDrafts||kept.quick);
+if(!foundDrafts)kept.load().then(late=>restoreDrafts(late.filter(d=>!kept.quick.some(q=>q.path===d.path&&q.content===d.content)))).catch(e=>notice(e.message));
 // notes#117: Notes' own worker keeps its files (shared WizOffline worker, sw.js) so a pinned Notes opens with no
 // connection. Not in a sandboxed frame (no storage there) and never a reload.
 if(self.origin!=='null'&&navigator.serviceWorker)navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(()=>navigator.storage?.persist?.()).catch(()=>{});
