@@ -75,7 +75,6 @@ html.friendly .vault-tools [id=add]{background:var(--fill-2)}
 html.friendly dialog:focus{outline:none}
 @media (pointer:coarse){#notice .notice-act{min-height:44px}html.friendly .entry .more{display:block!important;opacity:.6;width:44px;min-width:44px}}
 @media(max-width:760px){#empty{display:none}}
-/* Keep the toast above the explorer's bottom bar. */
 /* The 292px desktop explorer fits all three words when only New note keeps its icon. */
 @media(min-width:761px){html.friendly .vault-tools{grid-template-columns:auto auto auto}html.friendly .vault-tools button{padding:8px 10px}html.friendly .vault-tools button:not([id=add]) svg.icon{display:none}}
 /* Images in Read view (notes#33): column width, aspect kept; tap for full size; alt text when broken. */

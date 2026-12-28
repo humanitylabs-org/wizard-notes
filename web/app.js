@@ -612,7 +612,8 @@ $('note').addEventListener('mousedown',e=>{if(state.read||e.button!==0||!e.targe
 W.titlebar?.set?.([]).catch(()=>{});
 // notes#117: with a saved copy on this device, Notes never waits long on a Wizard that is out of reach.
 await within(replica.ready,1500);
-waiting=await within(kept.load(),1500)||[];
+const foundDrafts=await within(kept.load(),1500);
+waiting=foundDrafts||kept.quick;
 const savedOpen=!!(cache.tree().length||replica.tree().length);
 await (savedOpen?within(Promise.all([loadSwitches(),loadVault()]),3000):Promise.all([loadSwitches(),loadVault()]));
 // With the open-note cache, the list shows its last-known copy at once and the network answer replaces it.
@@ -621,11 +622,22 @@ if(savedOpen&&!state.tree.length){state.tree=cache.tree().length?cache.tree():re
  // No answer yet: show the saved copy as offline; the live answer still replaces it when it comes.
  if(!await within(live,8000))goOffline();}
 else await refresh();renderViews();
-let recovered=null;
-for(const raw of [...waiting]){
+// Drafts from an earlier session come back into the editor. A database that answered late adds what it had (notes#120).
+async function restoreDrafts(found){
+ if(!found.length)return;let first=null;waiting=[...waiting.filter(w=>!found.includes(w)),...found];persistDrafts();
+ for(const raw of found){const done=()=>{waiting=waiting.filter(w=>w!==raw);};
   // A draft whose text is already the saved text (saved elsewhere or before a reload) is not a draft any more.
-  try{const latest=await api('note?path='+encodeURIComponent(raw.path));if(latest.content===raw.content&&(raw.titleDraft??raw.title)===latest.title){waiting=waiting.filter(w=>w!==raw);continue;}}catch{}const n={...raw,hold:W.update.hold('Recovered unsaved note'),timer:null,busy:null,error:'Recovered local draft. Retry save after checking for changes.'};if(!dirty(drafts.get(n.path)||{})){drafts.set(n.path,n);recovered??=n.path;}waiting=waiting.filter(w=>w!==raw);}
-if(recovered){await openNote(recovered);notice('Recovered unsaved draft. Your local text is retained; retry save when ready.');}
+  try{const latest=await api('note?path='+encodeURIComponent(raw.path));if(latest.content===raw.content&&(raw.titleDraft??raw.title)===latest.title){done();continue;}}catch{}
+  const typed=drafts.get(raw.path);
+  // Already being written again: the newer words stay in the editor, the found ones go under Recovered text.
+  if(typed&&(dirty(typed)||typed.busy)){if(typed.content===raw.content||recover.add({path:raw.path,title:raw.title,kind:'draft',content:raw.content}))done();continue;}
+  drafts.set(raw.path,{...raw,hold:W.update.hold('Recovered unsaved note'),timer:null,busy:null,error:'Recovered local draft. Retry save after checking for changes.'});done();first??=raw.path;}
+ persistDrafts();if(!first)return;
+ // Never pull the person away from what they opened meanwhile, unless that note is the one that came back.
+ if(!shown())await openNote(first);else if(state.note&&drafts.get(state.note.path)!==state.note)await openNote(state.note.path);
+ notice('Recovered unsaved draft. Your local text is retained; retry save when ready.');}
+await restoreDrafts(foundDrafts||kept.quick);
+if(!foundDrafts)kept.load().then(late=>restoreDrafts(late.filter(d=>!kept.quick.some(q=>q.path===d.path&&q.content===d.content)))).catch(e=>notice(e.message));
 // notes#117: Notes' own worker keeps its files (shared WizOffline worker, sw.js) so a pinned Notes opens with no
 // connection. Not in a sandboxed frame (no storage there) and never a reload.
 if(self.origin!=='null'&&navigator.serviceWorker)navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).then(()=>navigator.storage?.persist?.()).catch(()=>{});

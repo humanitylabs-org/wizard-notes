@@ -24,6 +24,8 @@ export function draftStore(storage,{idb=globalThis.indexedDB,now=()=>Date.now(),
    onKept(keptText({quick,deep,big}));}
  }
  return Object.freeze({
+  // What saved settings alone hold, for when the database is slow to answer.
+  quick:first&&!first.big?list(first.drafts):first?[]:legacy,
   async load(){const deep=await stored;
    if(first&&!first.big&&(!deep||first.at>=deep.at))return list(first.drafts);
    return deep?list(deep.drafts):legacy;},

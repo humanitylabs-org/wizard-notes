@@ -50,6 +50,10 @@ test('drafts an older Notes kept are still found, and its copy goes once they ar
   const store=draftStore(s,{idb});assert.deepEqual((await store.load()).map(d=>d.path),['old.md']);
   assert.ok(s.getItem(LEGACY));await store.save([draft('old.md','mine')]);assert.equal(s.getItem(LEGACY),null);
 });
+test('what saved settings hold is there at once, without waiting for the database',()=>{
+  const s=settings();s.setItem(KEY,JSON.stringify({at:5,drafts:[draft('a.md','quick')]}));
+  assert.equal(draftStore(s,{idb:{open:()=>({})}}).quick[0].content,'quick');
+});
 test('a damaged copy reads as no drafts',async()=>{
   const s=settings();s.setItem(KEY,'{"at":1,"drafts":5}');assert.deepEqual(await draftStore(s,{idb:null}).load(),[]);
 });

@@ -44,5 +44,18 @@ const refuseAll=()=>{Storage.prototype.setItem=()=>{throw new DOMException('refu
   if(mode!=='no storage'){await p.waitForFunction(()=>/^Unsaved words\. /.test(document.querySelector('#source .cm-line')?.textContent||''),null,{timeout:10000});await p.waitForTimeout(200);if(mode==='normal')await shot('recovered');}
   assert.deepEqual(errors,[]);console.log('ok -',id);await c.close();
  }
+ // A database that answers late: the draft still comes back, and words typed in another note meanwhile don't erase it.
+ {const other='Drafts other';await (await fetch(api+'/api/note',{method:'POST',headers:h,body:JSON.stringify({path:other+'.md',content:'Other.\n'})})).text();
+  const c=await b.newContext({...layouts.wide,serviceWorkers:'block'}),p=await c.newPage(),row=n=>p.locator(`#tree button[aria-label="Open ${n}"]`),first=()=>p.locator('#source .cm-line').first().textContent();
+  await c.route('**/api/note*',r=>r.request().method()==='PUT'?r.fulfill({status:503,body:''}):r.continue());
+  await p.goto(base);await row(name).click();await p.waitForFunction(n=>document.querySelector('#title').value===n,name);await p.locator('#source .cm-line').first().click();await p.keyboard.press('Home');await p.keyboard.type('Late words. ',{delay:30});await p.waitForTimeout(300);
+  await c.addInitScript(()=>{const open=IDBFactory.prototype.open;IDBFactory.prototype.open=function(...a){const real=open.apply(this,a),late={};for(const k of ['onupgradeneeded','onsuccess','onerror','onblocked'])Object.defineProperty(late,k,{set(f){real[k]=k==='onsuccess'?e=>setTimeout(()=>f(e),4000):f;}});return Object.defineProperty(late,'result',{get:()=>real.result});};});
+  await p.reload();await row(other).click();await p.waitForFunction(n=>document.querySelector('#title').value===n,other);await p.locator('#source .cm-line').first().click();await p.keyboard.press('Home');await p.keyboard.type('Meanwhile. ',{delay:30});
+  await p.waitForFunction(()=>/Recovered unsaved draft/.test(document.querySelector('#notice').textContent),null,{timeout:10000});
+  assert.equal(await p.locator('#title').inputValue(),other,'the note being written stays open');
+  await p.locator('#back').click();await row(name).click();await p.waitForFunction(n=>document.querySelector('#title').value===n,name);assert.match(await first(),/^Late words\. /);
+  await p.waitForTimeout(500);await p.reload();await p.waitForFunction(()=>/Recovered unsaved draft/.test(document.querySelector('#notice').textContent),null,{timeout:15000});
+  for(const [n,want] of [[name,/^Late words\. /],[other,/^Meanwhile\. /]]){if(!await row(n).isVisible())await p.locator('#back').click();await row(n).click();await p.waitForFunction(n=>document.querySelector('#title').value===n,n);assert.match(await first(),want);}
+  console.log('ok - a slow database loses nothing');await c.close();}
  await b.close();
 })().catch(e=>{console.error(e);process.exit(1);});
