@@ -19,7 +19,7 @@ VENDORED = {
 # itself; the worker install needs every one of these, so Notes run on its own without the shell never goes offline
 # (it can't start without the client anyway).
 SHELL = ['index.html', 'boot.js', 'wizard-ui.css', 'styles.css', 'app.js', 'vendor/live-preview.js',
-         'sources.js', 'open-cache.js', 'reconcile.js', 'offline.js', 'drafts.js', 'offline-sw.js']
+         'sources.js', 'open-cache.js', 'reconcile.js', 'offline.js', 'drafts.js', 'place.js', 'offline-sw.js']
 HOST = ['/wizard-os-home/core/app-client.js', '/wizard-os-home/core/app-identity.js']
 
 

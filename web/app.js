@@ -4,6 +4,7 @@ import {MINE,agentNotes,buildTree,landing,linkedPage,pageTitle,resolveLink,copyT
 import {openCache,roomy} from './open-cache.js';
 import {savedCopy,savedLine} from './offline.js';
 import {draftStore} from './drafts.js';
+import {placeStore} from './place.js';
 import * as R from './reconcile.js';
 const $=id=>document.getElementById(id), W=window.WizardApp;
 // Opened from the home screen (not inside the Wizard shell): leave room under the phone's status bar.
@@ -90,6 +91,7 @@ function folderChildren(path){return path?allEntries().find(n=>n.path===path)?.c
 let treeSig='';
 async function refresh(){const t=await api('tree');treeSig=JSON.stringify(t.children);state.tree=t.children;cache.setTree(t.children);renderTree();}
 function ordered(nodes){return [...nodes].sort((a,b)=>(a.type!==b.type?(a.type==='folder'?-1:1):0)||(state.sort==='modified'?(b.modified||0)-(a.modified||0):0)||collator.compare(a.name,b.name));}
+function expandTo(path){for(let up=path;up;up=parent(up))state.expanded.add(up);persistExpanded();}
 function persistExpanded(){store('notes.expanded',[...state.expanded]);}
 function toggleFolder(path){if(state.source){const x=state.agent.expanded;x.has(path)?x.delete(path):x.add(path);renderTree();return;}state.folder=path;state.expanded.has(path)?state.expanded.delete(path):state.expanded.add(path);persistExpanded();renderTree();}
 function renderTree(){
@@ -118,7 +120,7 @@ function renderViews(){
  $('note').hidden=!state.note||state.search;$('agent-page').hidden=!state.page||state.search;$('empty').hidden=!friendly()||!!shown()||state.search;$('note-controls').hidden=!state.note||state.search;$('search').hidden=!state.search;
  $('app').classList.toggle('no-note',!shown());$('app').classList.toggle('drawer-open',state.drawer);$('app').classList.toggle('search-open',state.search);$('app').classList.toggle('sidebar-hidden',state.sidebarHidden&&!!shown());
  $('backdrop').hidden=!state.drawer||!shown();$('back').setAttribute('aria-expanded',String(phone()?state.drawer:!state.sidebarHidden));
- $('formatting').hidden=!state.note||state.read||state.search;if(!state.note)cancelSpan(false);renderTree();placeNotice();
+ $('formatting').hidden=!state.note||state.read||state.search;if(!state.note)cancelSpan(false);renderTree();placeNotice();placeSoon();
  // Off-canvas trees must not remain reachable by keyboard/screen reader.
  $('sidebar').inert=phone()&&(state.search||(!!shown()&&!state.drawer));
 }
@@ -133,12 +135,42 @@ async function openNote(path,editing=false,viaLink=false,restoring=false){const 
   else{let raw;try{raw=await api('note?path='+encodeURIComponent(path));}catch(e){// notes#117: Wizard out of reach, so the saved copy on this device, if there is one.
    const saved=e.unreachable&&replica.get(path);if(!saved)throw e.unreachable?new Error('This note isn\u2019t saved on this device yet. It opens once Wizard can be reached.'):e;raw=saved;goOffline();}n={...raw,titleDraft:raw.title,saved:raw.content,hold:null,timer:null,busy:null,error:null};drafts.set(path,n);
    // Only a live answer refreshes the saved copy: the saved one keeps the time it was fetched (notes#117).
-   if(!raw.at)cache.put(raw);}}if(ticket!==navSeq)return;if(state.source)leaveAgent();if(!restoring){if(viaLink&&state.note&&state.note.path!==path)state.trail.push({path:state.note.path,read:state.read,scroll:$('main').scrollTop});else if(!viaLink)state.trail=[];}state.note=n;state.drawer=false;state.folder=parent(path);let ancestor=state.folder;while(ancestor){state.expanded.add(ancestor);ancestor=parent(ancestor);}store('notes.expanded',[...state.expanded]);state.read=!!state.offline;$('title').value=n.titleDraft;editor.setValue(n.content);renderNote();renderViews();$('main').scrollTop=0;if(editing){$('title').focus();$('title').select();}if(revalidate)act(()=>revalidateNote(n));}
+   if(!raw.at)cache.put(raw);}}if(ticket!==navSeq)return;if(state.source)leaveAgent();if(!restoring){if(viaLink&&state.note&&state.note.path!==path)state.trail.push({path:state.note.path,read:state.read,scroll:$('main').scrollTop});else if(!viaLink)state.trail=[];}state.note=n;state.drawer=false;state.folder=parent(path);expandTo(state.folder);state.read=!!state.offline;$('title').value=n.titleDraft;editor.setValue(n.content);renderNote();renderViews();$('main').scrollTop=0;if(editing){$('title').focus();$('title').select();}if(revalidate)act(()=>revalidateNote(n));}
 // The cached copy was shown; now ask for the saved one. A clean note takes it, a draft is reconciled by its own save.
 async function revalidateNote(n){let latest;try{latest=await api('note?path='+encodeURIComponent(n.path));}catch(e){if(e.status===404&&state.note===n&&!n.busy&&!dirty(n)){cache.forget(n.path);drafts.delete(n.path);openFolder(parent(n.path));notice('This note was moved or deleted on another device.');}return;}
  cache.put(latest);if(n.busy||dirty(n)||editor.composing)return;if(takeLatest(n,latest)&&state.note===n){$('title').value=n.titleDraft;showMerged(n);saveStatus(n);}}
+// Where you are, kept for a reload (notes#123, place.js). The spot is the first line in view and how far it is from the
+// top, not a scroll height: a long note's height is an estimate until its lines are drawn.
+const places=placeStore({storage:safeStorage,session:self.origin==='null'?sessionStorage:null});
+let placeReady=false,placeTimer=0,lastPlace=null,holding=null;
+const spotKids=()=>[...$(state.note?'read':'agent-read').children],inEditor=()=>!!state.note&&!state.read;
+function spotY(at){if(inEditor()){const v=editor.view;return v.documentTop+v.lineBlockAt(Math.min(at,v.state.doc.length)).top;}const kids=spotKids();return kids[Math.min(at,kids.length-1)]?.getBoundingClientRect().top;}
+function spotNow(){if(holding)return holding;const top=$('main').getBoundingClientRect().top;let at;if(inEditor()){const v=editor.view;at=v.lineBlockAtHeight(top-v.documentTop).from;}
+ else{const kids=spotKids();if(!kids.length)return null;at=kids.findIndex(k=>k.getBoundingClientRect().bottom>top);if(at<0)at=kids.length-1;}return {at,off:spotY(at)-top};}
+function place(){const note=state.note?.path||null,page=state.page?.path||null,was=lastPlace&&lastPlace.note===note&&lastPlace.page===page?lastPlace:null;
+ // Behind Search, or in a window the shell has put away, nothing is laid out: the last spot stands.
+ const drawn=$('main').clientHeight>0;
+ return {note,source:state.source||null,page,folder:state.folder,read:state.offline?state.offline.read:state.read,drawer:state.drawer,list:drawn?$('tree').scrollTop:was?.list||0,spot:!shown()?null:drawn&&!state.search?spotNow():was?.spot||null};}
+function keepPlace(){clearTimeout(placeTimer);placeTimer=0;if(placeReady)places.save(lastPlace=place());}
+function placeSoon(){if(placeReady&&!placeTimer)placeTimer=setTimeout(keepPlace,500);}
+// Lines above the spot get their real height, and pictures load, after the first draw: stay on it for a moment, until
+// the person does something.
+const HOLD_MS=3000,HANDS=['pointerdown','touchstart','wheel','keydown'];
+function holdSpot(spot){if(!spot)return;const open=shown(),until=performance.now()+HOLD_MS;holding=spot;
+ const end=()=>{for(const ev of HANDS)window.removeEventListener(ev,end,true);if(holding===spot)holding=null;};for(const ev of HANDS)window.addEventListener(ev,end,{capture:true,passive:true});
+ const step=()=>{if(holding!==spot)return end();if(shown()!==open||state.search||performance.now()>until){end();placeSoon();return;}
+  const by=spotY(spot.at)-$('main').getBoundingClientRect().top-spot.off;if(Math.abs(by)>=1)$('main').scrollTop+=by;requestAnimationFrame(step);};step();}
+async function returnTo(p){
+ if(p.source){await within(sourcesLoaded,5000);if(shown()||!state.sources.some(x=>x.id===p.source))return;await switchSource(p.source);if(p.page&&state.page?.path!==p.page)await openAgentPage(p.page);if(state.page?.path!==p.page)return;}
+ else if(p.note){
+  try{await openNote(p.note);}catch(e){const gone=e.status===404;let to=parent(p.note);while(gone&&to&&!allEntries().some(n=>n.path===to))to=parent(to);
+   expandTo(to);openFolder(to);notice(gone?'This note was moved or deleted on another device.':e.message);return;}
+  if(state.note?.path!==p.note)return;
+  if(state.offline)state.offline.read=p.read;else if(state.read!==p.read){state.read=p.read;renderNote();}}
+ else{const known=!p.folder||allEntries().some(n=>n.path===p.folder);openFolder(known?p.folder:'');}
+ if(p.drawer)showDrawer(true);$('tree').scrollTop=p.list;holdSpot(p.spot);}
 function autoSize(){editor.view.requestMeasure();}
-function renderNote(){const n=state.note;if(!n)return;if(n!==keptNote)$('kept').hidden=true;if(state.read)cancelSpan(false);$('source').hidden=state.read;$('read').hidden=!state.read;$('backlinks').hidden=false;$('mode').replaceChildren(icon(state.read?'edit':'book'));$('mode').setAttribute('aria-label',state.read?'Live Preview':'Read note');$('formatting').hidden=state.read||state.search;if(state.read)markdown(n.content,$('read'));else requestAnimationFrame(autoSize);loadBacklinks(n);saveStatus(n);}
+function renderNote(){const n=state.note;if(!n)return;if(n!==keptNote)$('kept').hidden=true;if(state.read)cancelSpan(false);$('source').hidden=state.read;$('read').hidden=!state.read;$('backlinks').hidden=false;$('mode').replaceChildren(icon(state.read?'edit':'book'));$('mode').setAttribute('aria-label',state.read?'Live Preview':'Read note');$('formatting').hidden=state.read||state.search;if(state.read)markdown(n.content,$('read'));else requestAnimationFrame(autoSize);loadBacklinks(n);saveStatus(n);placeSoon();}
 async function loadBacklinks(n){if(state.offline){$('backlinks').replaceChildren();return;}try{const data=await api('backlinks?path='+encodeURIComponent(n.path));if(state.note!==n)return;const dest=$('backlinks');dest.replaceChildren();if(data.notes.length){dest.append(el('h2','Linked from'));for(const a of data.notes)dest.append(button(a.title,()=>openNote(a.path,false,true)));}}catch(e){notice(e.message);}}
 function dirty(n){return n.content!==n.saved||n.titleDraft!==n.title;}
 function saveStatus(n){if(state.note!==n)return;const b=$('save');b.hidden=!n.error;b.textContent=n.error?(n.conflict?'Resolve':'Retry save'):'';b.title=n.error||'Retry saving';}
@@ -590,16 +622,17 @@ for(const kind of ['bullet','checkbox','indent','outdent','up','down','undo','re
 fmt.span.id='span-select';spanShown(null);
 {const side=$('sidebar');side.prepend(side.querySelector('.vault-footer'));side.append(side.querySelector('.vault-tools'));}
 // notes#73: Insert current date leads the bar; the My notes / agent switcher sits on top of the list.
-$('formatting').prepend(fmt.date);$('sidebar').prepend($('source-bar'));loadSources().then(openLinked).catch(()=>{});
+$('formatting').prepend(fmt.date);$('sidebar').prepend($('source-bar'));const sourcesLoaded=loadSources().then(openLinked).catch(()=>{});
 // A link to one agent note (?source=<agent>&note=<path>, a Look up source, wizard-agent-service#996) opens that page,
 // read only, once; the address loses the params so a reload starts as usual. An unknown agent or page says so.
 async function openLinked(){const t=linkedPage(location.search);if(!t)return;try{history.replaceState(history.state,'',location.pathname);}catch{}
  if(!state.sources.some(x=>x.id===t.source)){notice('That notebook is not available.');return;}
  try{await switchSource(t.source);await openAgentPage(t.note);}catch(e){notice('That note is not available. '+(e.message||''));}}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const n of drafts.values())if(dirty(n))act(()=>save(n,true));}else catchUp();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){keepPlace();for(const n of drafts.values())if(dirty(n))act(()=>save(n,true));}else catchUp();});
 for(const ev of ['focus','online','pageshow'])window.addEventListener(ev,()=>catchUp());
 setInterval(()=>catchUp(),CATCH_UP_MS);
-window.addEventListener('pagehide',()=>{for(const n of drafts.values())if(dirty(n))act(()=>save(n,true));});
+for(const id of ['main','tree'])$(id).addEventListener('scroll',placeSoon,{passive:true});
+window.addEventListener('pagehide',()=>{keepPlace();for(const n of drafts.values())if(dirty(n))act(()=>save(n,true));});
 function viewportChanged(){const v=window.visualViewport;const inset=v?Math.max(0,innerHeight-v.height-v.offsetTop):0;$('app').style.setProperty('--keyboard-inset',inset+'px');if(!state.read)autoSize();renderViews();if(!state.read&&caretFollow&&document.activeElement?.closest?.('#source'))requestAnimationFrame(()=>keepCaretClear(editor.caretRect()));}
 window.addEventListener('resize',viewportChanged);window.visualViewport?.addEventListener('resize',viewportChanged);window.visualViewport?.addEventListener('scroll',viewportChanged);
 let scrollTouch=null;
@@ -611,6 +644,9 @@ $('note').addEventListener('mousedown',e=>{if(state.read||e.button!==0||!e.targe
 // No repeated app title/header tools: every action remains in the floating pill.
 W.titlebar?.set?.([]).catch(()=>{});
 // notes#117: with a saved copy on this device, Notes never waits long on a Wizard that is out of reach.
+// Back to where the person was before a reload (notes#123), unless a link names a page or they opened something meanwhile.
+const backTo=linkedPage(location.search)?null:places.load(),startSeq=navSeq;let wentBack=null;
+function goBackTo(){return wentBack??=act(async()=>{if(backTo&&!shown()&&navSeq===startSeq)await returnTo(backTo);});}
 await within(replica.ready,1500);
 const foundDrafts=await within(kept.load(),1500);
 waiting=foundDrafts||kept.quick;
@@ -618,6 +654,8 @@ const savedOpen=!!(cache.tree().length||replica.tree().length);
 await (savedOpen?within(Promise.all([loadSwitches(),loadVault()]),3000):Promise.all([loadSwitches(),loadVault()]));
 // With the open-note cache, the list shows its last-known copy at once and the network answer replaces it.
 if(savedOpen&&!state.tree.length){state.tree=cache.tree().length?cache.tree():replica.tree();renderTree();renderViews();
+ // No draft to bring back first: the note opens from the copy on this device, without waiting for the list.
+ if(!waiting.length)goBackTo();
  const live=refresh().then(()=>true,e=>{if(e.unreachable)goOffline();else notice('Showing the copy kept on this device. '+e.message);return true;});
  // No answer yet: show the saved copy as offline; the live answer still replaces it when it comes.
  if(!await within(live,8000))goOffline();}
@@ -634,9 +672,10 @@ async function restoreDrafts(found){
   drafts.set(raw.path,{...raw,hold:W.update.hold('Recovered unsaved note'),timer:null,busy:null,error:'Recovered local draft. Retry save after checking for changes.'});done();first??=raw.path;}
  persistDrafts();if(!first)return;
  // Never pull the person away from what they opened meanwhile, unless that note is the one that came back.
- if(!shown())await openNote(first);else if(state.note&&drafts.get(state.note.path)!==state.note)await openNote(state.note.path);
- notice('Recovered unsaved draft. Your local text is retained; retry save when ready.');}
+ await goBackTo();if(!shown())await openNote(first);else if(state.note&&drafts.get(state.note.path)!==state.note)await returnTo(place());
+ notice('Recovered unsaved draft. Your local text is retained; retry save when ready.',state.note?.path===first?undefined:{label:'Open',run:()=>openNote(first)});}
 await restoreDrafts(foundDrafts||kept.quick);
+await goBackTo();placeReady=true;placeSoon();
 if(!foundDrafts)kept.load().then(late=>restoreDrafts(late.filter(d=>!kept.quick.some(q=>q.path===d.path&&q.content===d.content)))).catch(e=>notice(e.message));
 // notes#117: Notes' own worker keeps its files (shared WizOffline worker, sw.js) so a pinned Notes opens with no
 // connection. Not in a sandboxed frame (no storage there) and never a reload.
