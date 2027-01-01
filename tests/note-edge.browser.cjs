@@ -56,6 +56,14 @@ const LONG=['Harbour walk starts here.',...Array.from({length:120},(_,i)=>`Line 
  await p.tap(row('Salt marsh'));await p.waitForFunction(()=>document.querySelector('#title').value==='Salt marsh');await settle(p);assert.ok(!await isOpen(p));ok('another note opens');
  assert.deepEqual(p.errors,[]);await p.context().close();
 
+ // An agent notebook page slides and comes back the same way.
+ const agents=await b.newContext({...phone(412),serviceWorkers:'block'}),a=await agents.newPage();
+ await agents.route(/\/wizard\/v1\/agent-notes/,route=>{const u=new URL(route.request().url()),parts=u.pathname.split('/').slice(4).filter(Boolean),source={id:'scout',label:'Scout'};
+  route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(!parts.length?{sources:[{...source,privacy:'standard'}]}:parts[1]==='read'?{source,path:u.searchParams.get('path'),text:LONG}:{source,entries:['index.md'],truncated:false})});});
+ await a.goto(base+'?source=scout&note=index.md');await a.waitForSelector('#agent-page:not([hidden]) #agent-read>*');await settle(a);
+ for(const go of [()=>a.tap('#back'),()=>a.touchscreen.tap(390,400),()=>a.evaluate(()=>history.back())]){await a.tap('#back');await settle(a);assert.ok((await box(a,'#main')).x>340);await go();await settle(a);assert.equal((await box(a,'#main')).x,0);}
+ await agents.close();ok('an agent page too');
+
  const calm=await start(phone(412),true,{reducedMotion:'reduce'});await open(calm);await calm.evaluate(()=>document.querySelector('#back').click());assert.ok((await box(calm,'#main')).x>340,'no slide');await calm.evaluate(()=>document.querySelector('#back').click());assert.equal((await box(calm,'#main')).x,0);await calm.context().close();ok('Reduce Motion: at once');
  const off=await start(phone(412),false);await open(off);await off.tap('#back');await settle(off);assert.deepEqual([(await box(off,'#sidebar')).width,(await box(off,'#main')).x],[412,0]);if(shots)await off.screenshot({path:shots+'/off.png'});await off.context().close();ok('switch off: the list covers the note, as before');
  const look=async on=>{const d=await start({viewport:{width:1300,height:850}},on);await d.click(row('Edge'));await d.click(row('Harbour walk'));await settle(d);const out=[];for(let i=0;i<2;i++){out.push(await box(d,'#sidebar'),await box(d,'#main'),await box(d,'#formatting'),(await d.screenshot()).toString('base64'));await d.click('#back');await settle(d);}await d.context().close();return out;};
