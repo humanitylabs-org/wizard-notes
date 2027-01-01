@@ -166,3 +166,23 @@ html.friendly .vault-tools [id=rearrange]{display:none}
 /* What this device keeps, said once in the save-status spot. */
 #kept{position:absolute;top:58px;left:0;font-size:.75rem;line-height:24px;color:var(--ink-3)}
 #save:not([hidden])+#kept{left:96px}
+
+/* Switch note-edge (issue 126), off by default: html.note-edge, phones only. The list takes the screen minus the edge and
+   the open note slides beside it at full size. --open runs from 0 (note) to 1 (list) and follows the finger in a swipe. */
+#back .side{display:none;fill:currentColor}
+@media(max-width:760px){
+.note-edge .wz-app{--open:0;--list:calc(100vw - max(16vw,64px));--aside:calc(var(--open)*var(--list))}
+.note-edge .drawer-open{--open:1}
+.note-edge .wz-app:not(.no-note) #sidebar{width:var(--list);transform:translateX(calc(var(--aside) - 100%))}
+.note-edge :is(.drawer-open,.drawer-dragging):not(.no-note) #main{transform:translateX(var(--aside));touch-action:none}
+.note-edge .wz-app:not(.no-note) #formatting{visibility:visible;transform:translateX(calc(-50% + var(--aside)))}
+.note-edge :is(#note,#agent-page,#formatting>*){opacity:calc(1 - .5*var(--open))}
+.note-edge .drawer-open #back{color:var(--ink)}
+.note-edge .drawer-open #back .side{display:inline}
+.note-edge .drawer-open:not(.no-note) #notice{max-width:calc(var(--list) - 32px)}
+}
+@media(max-width:760px) and (prefers-reduced-motion:no-preference){
+.note-edge .wz-app:not(.no-note) #sidebar{transition:transform .18s ease,width 0s .18s}
+.note-edge :is(#main,#formatting,#formatting>*,#note,#agent-page){transition:transform .18s ease,opacity .18s ease}
+.note-edge .drawer-dragging :is(#main,#formatting,#formatting>*,#note,#agent-page){transition:none}
+}

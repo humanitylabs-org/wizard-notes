@@ -28,9 +28,9 @@ let sheetBack=null,unpick=null,searchTimer,searchSeq=0,noticeTimer,navSeq=0;
 // Owner feature switches (GET/POST api/switches, wizard.app-switches/1). Off by default; the state lives on the box,
 // so the Tracker's Try it and this page agree. Re-read when the page becomes visible.
 let switches=[];
-const switchOn=id=>!!switches.find(x=>x.id===id)?.on, friendly=()=>switchOn('friendly-phone'), rich=()=>switchOn('tables-and-links');
+const switchOn=id=>!!switches.find(x=>x.id===id)?.on, friendly=()=>switchOn('friendly-phone'), rich=()=>switchOn('tables-and-links'), edge=()=>switchOn('note-edge')&&phone();
 const SW_HEAD={'X-Wizard-Switch':'1'};
-function switchesChanged(){document.documentElement.classList.toggle('friendly',friendly());$('today').hidden=!friendly();renderViews();editor.redraw();if(state.note&&state.read)markdown(state.note.content,$('read'));}
+function switchesChanged(){document.documentElement.classList.toggle('friendly',friendly());document.documentElement.classList.toggle('note-edge',switchOn('note-edge'));$('today').hidden=!friendly();renderViews();editor.redraw();if(state.note&&state.read)markdown(state.note.content,$('read'));}
 async function loadSwitches(){const was=JSON.stringify(switches);try{const r=await fetch('api/switches',{cache:'no-store',headers:SW_HEAD});if(r.ok)switches=(await r.json()).switches||[];}catch{}if(was!==JSON.stringify(switches))switchesChanged();}
 async function toggleSwitch(id){const r=await fetch('api/switches',{method:'POST',headers:{...SW_HEAD,'Content-Type':'application/json'},body:JSON.stringify({id,on:!switchOn(id)})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Could not change the switch.');switches=d.switches||switches;switchesChanged();}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadSwitches();loadVault();loadSources();}});
@@ -65,7 +65,7 @@ function notice(text,action){const box=$('notice');box.replaceChildren(document.
 // Every toast sits just above the toolbar in use (notes#120): the formatting bar over a note, the list's tools on a phone.
 function placeNotice(){const box=$('notice');if(!box.hasChildNodes())return;
  const app=$('app').getBoundingClientRect(),listOpen=phone()&&!state.search&&(!shown()||state.drawer),bar=listOpen?$('sidebar').querySelector('.vault-tools'):$('formatting').hidden?null:$('formatting');
- const b=bar?.getBoundingClientRect(),across=listOpen?app:b||$('main').getBoundingClientRect();
+ const b=bar?.getBoundingClientRect(),across=edge()?{left:app.left,width:listOpen?$('sidebar').offsetWidth:app.width}:listOpen?app:b||$('main').getBoundingClientRect();
  box.style.bottom=b?app.bottom-b.top+8+'px':'';box.style.left=across.left+across.width/2-app.left+'px';}
 // A toast that would land on the line being written lifts that line; a caret scrolled out of view stays there.
 function clearCaret(){if(state.read||!document.activeElement?.closest?.('#source'))return;const c=editor.caretRect(),b=$('notice').getBoundingClientRect();if(c&&c.bottom>b.top-6&&c.top<b.bottom)keepCaretClear(c);}
@@ -100,7 +100,7 @@ function renderTree(){
  const agent=state.source?state.agent:null,expanded=agent?agent.expanded:state.expanded,current=agent?state.page?.path:state.note?.path;
  function branch(nodes,dest,depth){for(const n of ordered(nodes)){
   const row=el('div',undefined,'entry'+(current===n.path?' active':''));row.dataset.path=n.path;
-  const open=button('',()=>n.type==='folder'?toggleFolder(n.path):agent?openAgentPage(n.path):openNote(n.path),'Open '+n.name);open.className='open';open.setAttribute('role','treeitem');open.setAttribute('aria-level',depth+1);open.setAttribute('aria-selected',String(current===n.path));
+  const open=button('',()=>n.type==='folder'?toggleFolder(n.path):edgeOpen()&&current===n.path?showDrawer(false):agent?openAgentPage(n.path):openNote(n.path),'Open '+n.name);open.className='open';open.setAttribute('role','treeitem');open.setAttribute('aria-level',depth+1);open.setAttribute('aria-selected',String(current===n.path));
   if(n.type==='folder')open.setAttribute('aria-expanded',String(expanded.has(n.path)));
   const chevron=el('span',n.type==='folder'?(expanded.has(n.path)?'▾':'▸'):'','chevron');chevron.setAttribute('aria-hidden','true');open.append(chevron,el('span',n.name,'label'));row.append(open);row.dataset.type=n.type;
   if(agent){dest.append(row);if(n.type==='folder'&&expanded.has(n.path)){const group=el('div',undefined,'tree-children');group.setAttribute('role','group');dest.append(group);branch(n.children,group,depth+1);}continue;}
@@ -119,14 +119,24 @@ function renderTree(){
 function renderViews(){
  $('note').hidden=!state.note||state.search;$('agent-page').hidden=!state.page||state.search;$('empty').hidden=!friendly()||!!shown()||state.search;$('note-controls').hidden=!state.note||state.search;$('search').hidden=!state.search;
  $('app').classList.toggle('no-note',!shown());$('app').classList.toggle('drawer-open',state.drawer);$('app').classList.toggle('search-open',state.search);$('app').classList.toggle('sidebar-hidden',state.sidebarHidden&&!!shown());
- $('backdrop').hidden=!state.drawer||!shown();$('back').setAttribute('aria-expanded',String(phone()?state.drawer:!state.sidebarHidden));
+ $('backdrop').hidden=!state.drawer||!shown()||edge();$('back').setAttribute('aria-expanded',String(phone()?state.drawer:!state.sidebarHidden));
  $('formatting').hidden=!state.note||state.read||state.search;if(!state.note)cancelSpan(false);renderTree();placeNotice();placeSoon();
  // Off-canvas trees must not remain reachable by keyboard/screen reader.
  $('sidebar').inert=phone()&&(state.search||(!!shown()&&!state.drawer));
+ for(const id of ['note','agent-page','note-controls','formatting'])$(id).inert=edgeOpen();
 }
 // What fills the canvas: one of My notes, or a page of an agent notebook (notes#73).
 function shown(){return state.note||state.page;}
-function showDrawer(open){state.drawer=!!open&&!!shown();renderViews();if(open)document.activeElement?.blur();}
+function showDrawer(open){if(open&&edge()&&!state.drawer)hand=handNow();state.drawer=!!open&&!!shown();renderViews();if(open)document.activeElement?.blur();else handBack();}
+// Switch note-edge (notes#126), phones only: the open note slides beside the list instead of under it, and its edge with
+// the sidebar button stays in view. The note is inert meanwhile, so a tap on the edge lands on #main and returns.
+function edgeOpen(){return edge()&&state.drawer&&!!shown()&&!state.search;}
+// The cursor or selection the person had when the list opened; coming back to the same note puts it back.
+let hand=null;
+function handNow(){const at=document.activeElement,sel=window.getSelection();return {open:shown(),focus:$('note').contains(at)?at:null,range:sel.rangeCount&&!sel.isCollapsed?sel.getRangeAt(0).cloneRange():null};}
+function handBack(){const was=hand;hand=null;if(!was||was.open!==shown())return;
+ if(was.focus){if($('source').contains(was.focus))editor.view.focus();else was.focus.focus({preventScroll:true});caretFollow=false;} // the page stays where it is, even with the cursor out of view
+ else if(was.range){const sel=window.getSelection();sel.removeAllRanges();sel.addRange(was.range);}}
 function openFolder(path){++navSeq;state.search=false;state.note=null;state.trail=[];state.folder=path;state.drawer=false;renderViews();}
 async function openNote(path,editing=false,viaLink=false,restoring=false){const ticket=++navSeq;state.search=false;let n=drafts.get(path),revalidate=false;if(!n||(!dirty(n)&&!n.busy)){
   // notes#73: open at once from the last-known copy on this device, then revalidate.
@@ -377,7 +387,7 @@ function goBack(){
  if($('sheet').open){closeSheet();return true;}
  if(state.search){state.search=false;renderViews();return true;}
  if(spanPending()){cancelSpan();return true;}
- if(state.drawer&&state.note){showDrawer(false);return true;}
+ if(state.drawer&&(state.note||edgeOpen())){showDrawer(false);return true;}
  if(state.page&&state.pageTrail.length){const previous=state.pageTrail.pop();act(()=>openAgentPage(previous));return true;}
  if(state.trail.length){const previous=state.trail.pop();act(async()=>{await openNote(previous.path,false,false,true);state.read=previous.read;renderNote();$('main').scrollTop=previous.scroll;});return true;}
  if(shown()){if(phone())showDrawer(true);else{state.sidebarHidden=false;renderViews();}return true;}
@@ -386,6 +396,9 @@ function goBack(){
 W.back.register({canGoBack:()=>!!($('sheet').open||state.search||spanPending()||shown()),back:goBack});
 $('back').onclick=()=>{if(phone())showDrawer(!state.drawer);else{state.sidebarHidden=!state.sidebarHidden;store('notes.sidebarHidden',state.sidebarHidden);renderViews();}};
 $('backdrop').onclick=()=>showDrawer(false);
+$('main').addEventListener('click',e=>{if(edgeOpen()&&!e.target.closest('#back'))showDrawer(false);});
+$('back').addEventListener('mousedown',e=>{if(edge())e.preventDefault();}); // pressing it never drops a selection
+$('main').addEventListener('wheel',e=>{if(edgeOpen())e.preventDefault();},{passive:false}); // nor scrolls the note away
 // App-frame domain gesture: shell thread-swipe-back is bound to Chats, not frames.
 // Keep shell swipe-intent's deliberate 120px drag / 80px, .6px/ms flick rule.
 // Axis locks at 10px; an active text selection or composition keeps its drag.
@@ -397,6 +410,7 @@ function selecting(){return !!(state.note&&(editor.composing||!editor.view.state
 function drawerPreview(s,dx){
  const progress=Math.max(0,Math.min(1,((s.open?s.width:0)+dx)/s.width));
  $('app').classList.add('drawer-dragging');
+ if(edge()){$('app').style.setProperty('--open',progress);return;}
  $('sidebar').style.transform=`translateX(${(progress-1)*s.width}px)`;
  $('backdrop').hidden=false;$('backdrop').style.opacity=String(progress*.3);
 }
@@ -404,14 +418,14 @@ function finishDrawerSwipe(cancelled=false){
  const s=drawerSwipe;drawerSwipe=null;if(!s?.tracking)return;
  const travel=(s.open?-1:1)*s.dx,dy=Math.abs(s.dy),ms=performance.now()-s.time;
  const intentional=!cancelled&&dy<50&&travel>dy*2.5&&(travel>120||(travel>80&&travel/Math.max(1,ms)>.6));
- $('app').classList.remove('drawer-dragging');$('sidebar').style.transform='';$('backdrop').style.opacity='';
+ $('app').classList.remove('drawer-dragging');$('sidebar').style.transform='';$('backdrop').style.opacity='';$('app').style.removeProperty('--open');
  suppressDrawerClickUntil=performance.now()+400;showDrawer(intentional?!s.open:s.open);
 }
 $('app').addEventListener('touchstart',e=>{
  finishDrawerSwipe(true);
  if(!phone()||!shown()||state.search||$('sheet').open||e.touches.length!==1)return;
  const t=e.touches[0],target=e.target,open=state.drawer;
- if(open?!target.closest('#sidebar,#backdrop'):!target.closest('#main'))return;
+ if(open?!target.closest(edge()?'#sidebar,#main':'#sidebar,#backdrop'):!target.closest('#main'))return;
  // A rearrange grip owns its drag (notes#70); it never closes the drawer.
  if(target.closest('.drag-handle'))return;
  if(!open){
@@ -612,6 +626,7 @@ function format(kind){if(!state.note)return;if(kind==='span')spanTap();else if(k
 const paths={today:'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5',sidebar:'M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM8 3v18',book:'M12 5v16M12 5C9 2 4 3 2 3v16c5 0 8 0 10 2 2-2 5-2 10-2V3c-5 0-8 0-10 2Z',edit:'m15 4 5 5M4 16 16 4a2 2 0 0 1 4 4L8 20l-5 1 1-5Z',more:'M12 5h.01M12 12h.01M12 19h.01',note:'M14 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9M10 14l9-9 2 2-9 9-3 1 1-3Z',folder:'M3 7V5h7l2 2h9v14H3V7ZM12 11v6M9 14h6',sort:'M7 3v18M3 7l4-4 4 4M13 8h4M13 13h6M13 18h8',collapse:'m7 3 5 5 5-5M7 21l5-5 5 5',search:'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z',gear:'M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1 1-3ZM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',indent:'m3 8 4 4-4 4M11 5h10M11 12h10M11 19h10',outdent:'m7 8-4 4 4 4M11 5h10M11 12h10M11 19h10',undo:'m8 4-5 5 5 5M3 9h11a6 6 0 1 1 0 12',redo:'m16 4 5 5-5 5M21 9H10a6 6 0 1 0 0 12',bullet:'M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13',numbered:'M2 3h2v6M2 9h4M2 15c0-3 4-3 4 0 0 2-4 3-4 6h4M10 5h11M10 12h11M10 19h11',up:'M12 20V5M6 11l6-6 6 6',down:'M12 4v15M6 13l6 6 6-6',rearrange:'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',grip:'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',span:'M4 5v14M20 5v14M8 12h8M11 9l-3 3 3 3M13 9l3 3-3 3'};
 function icon(name){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','icon');svg.setAttribute('aria-hidden','true');const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',paths[name]||paths.more);svg.append(path);return svg;}
 for(const [id,name] of Object.entries({back:'sidebar',add:'note',today:'today','add-folder':'folder',sort:'sort',collapse:'collapse',find:'search','vault-menu':'gear','note-menu':'more',rearrange:'rearrange'}))$(id).prepend(icon(name));
+{const side=document.createElementNS('http://www.w3.org/2000/svg','path');side.setAttribute('d','M8 3v18H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z');side.setAttribute('class','side');$('back').firstChild.append(side);}
 const fmt={};
 for(const [kind,label,display]of [['date','Insert current date','today'],['checkbox','Checkbox','[ ]'],['indent','Indent','indent'],['outdent','Outdent','outdent'],['undo','Undo','undo'],['redo','Redo','redo'],['bullet','Bullet list','bullet'],['numbered','Numbered list','numbered'],['bold','Bold','B'],['italic','Italic','I'],['link','Wikilink','[[ ]]'],['up','Move line up','up'],['down','Move line down','down'],['span','Start selection','span']]){
  const b=button('',()=>format(kind),label);b.title=label;b.onpointerdown=e=>e.preventDefault();b.append(paths[display]?icon(display):el(kind==='bold'?'b':kind==='italic'?'i':'span',display));fmt[kind]=b;$('formatting').append(b);
