@@ -37,6 +37,9 @@ SWITCHES = [
     {'id': 'friendly-phone', 'name': 'Friendlier phone layout',
      'description': 'Labelled New note / Today / Search bar, row actions visible on touch screens, one-tap delete with Undo, one flat note menu and a desktop empty state.',
      'default': False, 'issues': ['humanitylabs-org/wizard-notes#19']},
+    {'id': 'note-edge', 'name': 'Keep the open note in view',
+     'description': 'On a phone, the sidebar button or a swipe right slides the open note aside instead of covering it: its edge and the button stay in view, and a tap there, a swipe left or Back returns to the same spot.',
+     'default': False, 'issues': ['humanitylabs-org/wizard-notes#126']},
 ]
 
 def vault_status():
