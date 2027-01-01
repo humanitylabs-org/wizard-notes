@@ -504,7 +504,7 @@ SCHEMAS = {
     'read':({'path':{'type':'string'}},['path'],'Read a note and its revision before writing. `link` opens it in Notes: when you mention a note to the owner, give it as a Markdown link, copied exactly.'),
     'search':({'q':{'type':'string'}},[],'Find titles first, then words in notes. Empty query returns recent notes. Each has a `link` that opens it in Notes.'),
     'write':({'path':{'type':'string'},'content':{'type':'string'},'rev':{'type':'string'},'create':{'type':'boolean'},'append':{'type':'boolean'}},['path','content'],'Create with create=true, or update/append with the revision from notes_read. Conflicts require rereading and reconciling. `link` opens the note in Notes: give it to the owner as a Markdown link, copied exactly.'),
-    'move':({'from':{'type':'string'},'to':{'type':'string'}},['from','to'],'Move or rename a note/folder; never overwrite a collision. Wikilinks are not rewritten.'),
+    'move':({'from':{'type':'string'},'to':{'type':'string'}},['from','to'],'Move or rename a note/folder; never overwrite a collision. Wikilinks are not rewritten. A moved note comes with its new `link`; an earlier one no longer opens it.'),
     'mkdir':({'path':{'type':'string'}},['path'],'Create one folder inside an existing folder.'),
     'delete':({'path':{'type':'string'}},['path'],'Move to recoverable trash. Only when the owner explicitly asks.'),
 }
@@ -516,7 +516,7 @@ def add_links(name, value):
     def one(note):
         place = '#note=' + quote(note['path'], safe='/')
         return {**note, 'link': '/wizard-os-home/?open=wizard-notes&page=' + quote(place, safe='')}
-    if name in ('notes_read','notes_write'): return one(value)
+    if name in ('notes_read','notes_write') or (name == 'notes_move' and value['path'].lower().endswith('.md')): return one(value)
     if name == 'notes_search': return {**value, 'notes':[one(n) for n in value['notes']]}
     return value
 

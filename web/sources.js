@@ -53,9 +53,9 @@ export function linkedPage(search){let q;try{q=new URLSearchParams(search||'');}
  return {source,note};}
 /** One of the owner's own notes named by the page's address (`#note=<path>`, wizard-os#2017, from the agent's tools): its
  * vault path, else null. */
-export function linkedNote(hash){const m=/^#note=([^&]{1,1500})$/.exec(hash||'');if(!m)return null;
+export function linkedNote(hash){const m=/^#note=([^&]+)$/.exec(hash||'');if(!m)return null;
  let note;try{note=decodeURIComponent(m[1]);}catch{return null;}
- return /\.md$/i.test(note)&&!/(^|\/)\.\.?(\/|$)/.test(note)&&!note.startsWith('/')?note:null;}
+ return note.length<=1024&&/\.md$/i.test(note)&&!/(^|\/)\.\.?(\/|$)/.test(note)&&!note.startsWith('/')?note:null;}
 export function landing(entries){
  const list=(entries||[]).filter(md);
  for(const want of ['index.md','readme.md'])for(const p of list)if(p.toLowerCase()===want)return p;
