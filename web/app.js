@@ -28,9 +28,9 @@ let sheetBack=null,unpick=null,searchTimer,searchSeq=0,noticeTimer,navSeq=0;
 // Owner feature switches (GET/POST api/switches, wizard.app-switches/1). Off by default; the state lives on the box,
 // so the Tracker's Try it and this page agree. Re-read when the page becomes visible.
 let switches=[];
-const switchOn=id=>!!switches.find(x=>x.id===id)?.on, friendly=()=>switchOn('friendly-phone'), rich=()=>switchOn('tables-and-links'), edge=()=>switchOn('note-edge')&&phone();
+const switchOn=id=>!!switches.find(x=>x.id===id)?.on, friendly=()=>switchOn('friendly-phone'), rich=()=>switchOn('tables-and-links');
 const SW_HEAD={'X-Wizard-Switch':'1'};
-function switchesChanged(){document.documentElement.classList.toggle('friendly',friendly());document.documentElement.classList.toggle('note-edge',switchOn('note-edge'));$('today').hidden=!friendly();renderViews();editor.redraw();if(state.note&&state.read)markdown(state.note.content,$('read'));}
+function switchesChanged(){document.documentElement.classList.toggle('friendly',friendly());$('today').hidden=!friendly();renderViews();editor.redraw();if(state.note&&state.read)markdown(state.note.content,$('read'));}
 async function loadSwitches(){const was=JSON.stringify(switches);try{const r=await fetch('api/switches',{cache:'no-store',headers:SW_HEAD});if(r.ok)switches=(await r.json()).switches||[];}catch{}if(was!==JSON.stringify(switches))switchesChanged();}
 async function toggleSwitch(id){const r=await fetch('api/switches',{method:'POST',headers:{...SW_HEAD,'Content-Type':'application/json'},body:JSON.stringify({id,on:!switchOn(id)})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Could not change the switch.');switches=d.switches||switches;switchesChanged();}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadSwitches();loadVault();loadSources();}});
@@ -65,7 +65,7 @@ function notice(text,action){const box=$('notice');box.replaceChildren(document.
 // Every toast sits just above the toolbar in use (notes#120): the formatting bar over a note, the list's tools on a phone.
 function placeNotice(){const box=$('notice');if(!box.hasChildNodes())return;
  const app=$('app').getBoundingClientRect(),listOpen=phone()&&!state.search&&(!shown()||state.drawer),bar=listOpen?$('sidebar').querySelector('.vault-tools'):$('formatting').hidden?null:$('formatting');
- const b=bar?.getBoundingClientRect(),across=edge()?{left:app.left,width:listOpen?$('sidebar').offsetWidth:app.width}:listOpen?app:b||$('main').getBoundingClientRect();
+ const b=bar?.getBoundingClientRect(),across=phone()?{left:app.left,width:listOpen?$('sidebar').offsetWidth:app.width}:b||$('main').getBoundingClientRect();
  box.style.bottom=b?app.bottom-b.top+8+'px':'';box.style.left=across.left+across.width/2-app.left+'px';}
 // A toast that would land on the line being written lifts that line; a caret scrolled out of view stays there.
 function clearCaret(){if(state.read||!document.activeElement?.closest?.('#source'))return;const c=editor.caretRect(),b=$('notice').getBoundingClientRect();if(c&&c.bottom>b.top-6&&c.top<b.bottom)keepCaretClear(c);}
@@ -119,7 +119,7 @@ function renderTree(){
 function renderViews(){
  $('note').hidden=!state.note||state.search;$('agent-page').hidden=!state.page||state.search;$('empty').hidden=!friendly()||!!shown()||state.search;$('note-controls').hidden=!state.note||state.search;$('search').hidden=!state.search;
  $('app').classList.toggle('no-note',!shown());$('app').classList.toggle('drawer-open',state.drawer);$('app').classList.toggle('search-open',state.search);$('app').classList.toggle('sidebar-hidden',state.sidebarHidden&&!!shown());
- $('backdrop').hidden=!state.drawer||!shown()||edge();$('back').setAttribute('aria-expanded',String(phone()?state.drawer:!state.sidebarHidden));
+ $('back').setAttribute('aria-expanded',String(phone()?state.drawer:!state.sidebarHidden));
  $('formatting').hidden=!state.note||state.read||state.search;if(!state.note)cancelSpan(false);renderTree();placeNotice();placeSoon();
  // Off-canvas trees must not remain reachable by keyboard/screen reader.
  $('sidebar').inert=phone()&&(state.search||(!!shown()&&!state.drawer));
@@ -127,10 +127,10 @@ function renderViews(){
 }
 // What fills the canvas: one of My notes, or a page of an agent notebook (notes#73).
 function shown(){return state.note||state.page;}
-function showDrawer(open){if(open&&edge()&&!state.drawer)hand=handNow();state.drawer=!!open&&!!shown();renderViews();if(open)document.activeElement?.blur();else handBack();}
-// Switch note-edge (notes#126), phones only: the open note slides beside the list instead of under it, and its edge with
+function showDrawer(open){if(open&&phone()&&!state.drawer)hand=handNow();state.drawer=!!open&&!!shown();renderViews();if(open)document.activeElement?.blur();else handBack();}
+// On phones (notes#126) the open note slides beside the list instead of under it, and its edge with
 // the sidebar button stays in view. The note is inert meanwhile, so a tap on the edge lands on #main and returns.
-function edgeOpen(){return edge()&&state.drawer&&!!shown()&&!state.search;}
+function edgeOpen(){return phone()&&state.drawer&&!!shown()&&!state.search;}
 // The cursor or selection the person had when the list opened; coming back to the same note puts it back.
 let hand=null;
 function handNow(){const at=document.activeElement,sel=window.getSelection();return {open:shown(),focus:$('note').contains(at)?at:null,range:sel.rangeCount&&!sel.isCollapsed?sel.getRangeAt(0).cloneRange():null};}
@@ -395,9 +395,8 @@ function goBack(){
 }
 W.back.register({canGoBack:()=>!!($('sheet').open||state.search||spanPending()||shown()),back:goBack});
 $('back').onclick=()=>{if(phone())showDrawer(!state.drawer);else{state.sidebarHidden=!state.sidebarHidden;store('notes.sidebarHidden',state.sidebarHidden);renderViews();}};
-$('backdrop').onclick=()=>showDrawer(false);
 $('main').addEventListener('click',e=>{if(edgeOpen()&&!e.target.closest('#back'))showDrawer(false);});
-$('back').addEventListener('mousedown',e=>{if(edge())e.preventDefault();}); // pressing it never drops a selection
+$('back').addEventListener('mousedown',e=>{if(phone())e.preventDefault();}); // pressing it never drops a selection
 $('main').addEventListener('wheel',e=>{if(edgeOpen())e.preventDefault();},{passive:false}); // nor scrolls the note away
 // App-frame domain gesture: shell thread-swipe-back is bound to Chats, not frames.
 // Keep shell swipe-intent's deliberate 120px drag / 80px, .6px/ms flick rule.
@@ -410,22 +409,20 @@ function selecting(){return !!(state.note&&(editor.composing||!editor.view.state
 function drawerPreview(s,dx){
  const progress=Math.max(0,Math.min(1,((s.open?s.width:0)+dx)/s.width));
  $('app').classList.add('drawer-dragging');
- if(edge()){$('app').style.setProperty('--open',progress);return;}
- $('sidebar').style.transform=`translateX(${(progress-1)*s.width}px)`;
- $('backdrop').hidden=false;$('backdrop').style.opacity=String(progress*.3);
+ $('app').style.setProperty('--open',progress);
 }
 function finishDrawerSwipe(cancelled=false){
  const s=drawerSwipe;drawerSwipe=null;if(!s?.tracking)return;
  const travel=(s.open?-1:1)*s.dx,dy=Math.abs(s.dy),ms=performance.now()-s.time;
  const intentional=!cancelled&&dy<50&&travel>dy*2.5&&(travel>120||(travel>80&&travel/Math.max(1,ms)>.6));
- $('app').classList.remove('drawer-dragging');$('sidebar').style.transform='';$('backdrop').style.opacity='';$('app').style.removeProperty('--open');
+ $('app').classList.remove('drawer-dragging');$('app').style.removeProperty('--open');
  suppressDrawerClickUntil=performance.now()+400;showDrawer(intentional?!s.open:s.open);
 }
 $('app').addEventListener('touchstart',e=>{
  finishDrawerSwipe(true);
  if(!phone()||!shown()||state.search||$('sheet').open||e.touches.length!==1)return;
  const t=e.touches[0],target=e.target,open=state.drawer;
- if(open?!target.closest(edge()?'#sidebar,#main':'#sidebar,#backdrop'):!target.closest('#main'))return;
+ if(open?!target.closest('#sidebar,#main'):!target.closest('#main'))return;
  // A rearrange grip owns its drag (notes#70); it never closes the drawer.
  if(target.closest('.drag-handle'))return;
  if(!open){

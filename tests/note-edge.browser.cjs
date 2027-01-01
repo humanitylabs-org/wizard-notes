@@ -1,4 +1,4 @@
-// Switch note-edge (notes#126): on a phone the open note slides beside the list, its edge and the sidebar button in view.
+// notes#126: on a phone the open note slides beside the list, its edge and the sidebar button in view.
 // QA only: run against a scratch vault, never a real one. QA_BASE: Notes behind a proxy that serves wizard-ux web/core at
 // /wizard-os-home/core/ (ends in a slash). QA_PLAYWRIGHT, QA_CHROME and QA_SHOTS as in the other browser tests.
 const {chromium,devices}=require(process.env.QA_PLAYWRIGHT||'playwright');
@@ -10,7 +10,7 @@ const LONG=['Harbour walk starts here.',...Array.from({length:120},(_,i)=>`Line 
  await post('folder',{path:'Edge'});await post('folder',{path:'Edge/Inner'});
  for(const [path,content] of [['Edge/Harbour walk.md',LONG],['Edge/Inner/Salt marsh.md','Other note.'],...Array.from({length:40},(_,i)=>[`Edge/Row ${i}.md`,'Row.'])]){await post('delete',{path});await post('note',{path,content});}
  const b=await chromium.launch({...(process.env.QA_CHROME?{executablePath:process.env.QA_CHROME}:{}),args:['--no-sandbox']});
- const start=async(opts,on,more={})=>{await post('switches',{id:'note-edge',on});const c=await b.newContext({...opts,serviceWorkers:'block',...more}),p=await c.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));p.on('console',m=>{if(/crash|before initialization/.test(m.text()))p.errors.push(m.text());});
+ const start=async(opts,more={})=>{const c=await b.newContext({...opts,serviceWorkers:'block',...more}),p=await c.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));p.on('console',m=>{if(/crash|before initialization/.test(m.text()))p.errors.push(m.text());});
   await p.goto(base);await p.waitForSelector('#tree button');return p;};
  const phone=(width,height=860)=>({...devices['Pixel 5'],viewport:{width,height}}),row=n=>`#tree button[aria-label="Open ${n}"]`;
  const box=(p,s)=>p.evaluate(s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:+r.x.toFixed(2),right:+r.right.toFixed(2),width:+r.width.toFixed(2)};},s);
@@ -21,7 +21,7 @@ const LONG=['Harbour walk starts here.',...Array.from({length:120},(_,i)=>`Line 
  const spot=p=>p.evaluate(()=>{const top=document.querySelector('#main').getBoundingClientRect().top;const l=[...document.querySelectorAll(document.querySelector('#source').hidden?'#read>*':'#source .cm-line')].find(e=>e.textContent&&e.getBoundingClientRect().bottom>top+90);return [l.textContent.slice(0,12),Math.round(l.getBoundingClientRect().top)];});
  const ok=what=>console.log('ok -',what);
 
- for(const width of [320,375,412,600]){const p=await start(phone(width),true);assert.equal((await box(p,'#sidebar')).width,width,'full width with no note');
+ for(const width of [320,375,412,600]){const p=await start(phone(width));assert.equal((await box(p,'#sidebar')).width,width,'full width with no note');
   await open(p);const was=await box(p,'#main'),bar=await box(p,'#formatting');assert.equal(was.width,width);
   await p.tap('#back');await settle(p);const side=await box(p,'#sidebar'),main=await box(p,'#main'),btn=await box(p,'#back'),edge=width-main.x;
   assert.equal(main.width,width,'the note keeps its size');assert.ok(Math.abs(side.right-main.x)<1&&side.x===0,'the list ends where the note starts');
@@ -30,7 +30,7 @@ const LONG=['Harbour walk starts here.',...Array.from({length:120},(_,i)=>`Line 
   assert.equal(await p.evaluate(()=>document.scrollingElement.scrollWidth),width);
   await p.tap('#back');await settle(p);assert.deepEqual(await box(p,'#main'),was);assert.deepEqual(p.errors,[]);ok(`${width} px: edge ${Math.round(edge)} px (${Math.round(edge/width*100)}%)`);await p.context().close();}
 
- const p=await start(phone(412),true);await open(p);
+ const p=await start(phone(412));await open(p);
  await p.evaluate(async()=>{for(let i=1;i<=20;i++){document.querySelector('#main').scrollTop=150*i;await new Promise(r=>setTimeout(r,25));}});await settle(p);
  const line=await p.evaluate(()=>{const r=[...document.querySelectorAll('#source .cm-line')].find(e=>/^Line/.test(e.textContent)&&e.getBoundingClientRect().top>300).getBoundingClientRect();return [r.left+40,r.top+10];});
  await p.touchscreen.tap(...line);await p.keyboard.type('EDIT ');
@@ -64,9 +64,9 @@ const LONG=['Harbour walk starts here.',...Array.from({length:120},(_,i)=>`Line 
  for(const go of [()=>a.tap('#back'),()=>a.touchscreen.tap(390,400),()=>a.evaluate(()=>history.back())]){await a.tap('#back');await settle(a);assert.ok((await box(a,'#main')).x>340);await go();await settle(a);assert.equal((await box(a,'#main')).x,0);}
  await agents.close();ok('an agent page too');
 
- const calm=await start(phone(412),true,{reducedMotion:'reduce'});await open(calm);await calm.evaluate(()=>document.querySelector('#back').click());assert.ok((await box(calm,'#main')).x>340,'no slide');await calm.evaluate(()=>document.querySelector('#back').click());assert.equal((await box(calm,'#main')).x,0);await calm.context().close();ok('Reduce Motion: at once');
- const off=await start(phone(412),false);await open(off);await off.tap('#back');await settle(off);assert.deepEqual([(await box(off,'#sidebar')).width,(await box(off,'#main')).x],[412,0]);if(shots)await off.screenshot({path:shots+'/off.png'});await off.context().close();ok('switch off: the list covers the note, as before');
- const look=async on=>{const d=await start({viewport:{width:1300,height:850}},on);await d.click(row('Edge'));await d.click(row('Harbour walk'));await settle(d);const out=[];for(let i=0;i<2;i++){out.push(await box(d,'#sidebar'),await box(d,'#main'),await box(d,'#formatting'),(await d.screenshot()).toString('base64'));await d.click('#back');await settle(d);}await d.context().close();return out;};
- assert.deepEqual(await look(true),await look(false));ok('desktop is the same with the switch on');
- await post('switches',{id:'note-edge',on:false});await b.close();
+ const calm=await start(phone(412),{reducedMotion:'reduce'});await open(calm);await calm.evaluate(()=>document.querySelector('#back').click());assert.ok((await box(calm,'#main')).x>340,'no slide');await calm.evaluate(()=>document.querySelector('#back').click());assert.equal((await box(calm,'#main')).x,0);await calm.context().close();ok('Reduce Motion: at once');
+ const d=await start({viewport:{width:1300,height:850}});await d.click(row('Edge'));await d.click(row('Harbour walk'));await settle(d);
+ const hidden=await box(d,'#main');await d.click('#back');await settle(d);const beside=await box(d,'#main');assert.ok(beside.x>hidden.x&&Math.abs((await box(d,'#sidebar')).right-beside.x)<1,'the sidebar sits beside the note');
+ assert.equal(await d.evaluate(()=>document.querySelector('#note').inert),false);await d.click('#back');await settle(d);assert.deepEqual(await box(d,'#main'),hidden);assert.deepEqual(d.errors,[]);await d.context().close();ok('desktop hides and shows the sidebar as before');
+ await b.close();
 })().catch(e=>{console.error(e);process.exit(1);});
