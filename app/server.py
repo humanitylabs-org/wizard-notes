@@ -37,9 +37,6 @@ SWITCHES = [
     {'id': 'friendly-phone', 'name': 'Friendlier phone layout',
      'description': 'Labelled New note / Today / Search bar, row actions visible on touch screens, one-tap delete with Undo, one flat note menu and a desktop empty state.',
      'default': False, 'issues': ['humanitylabs-org/wizard-notes#19']},
-    {'id': 'note-edge', 'name': 'Keep the open note in view',
-     'description': 'On a phone, the sidebar button or a swipe right slides the open note aside instead of covering it: its edge and the button stay in view, and a tap there, a swipe left or Back returns to the same spot.',
-     'default': False, 'issues': ['humanitylabs-org/wizard-notes#126']},
 ]
 
 def vault_status():
@@ -401,7 +398,7 @@ class Vault:
         os.replace(temp, self.switch_file)
 
     def _prune_switches(self):
-        # Drop stored values for switches that no longer exist (the dropped reply-draft, notes#26; read-links, on for everyone since notes#34; read-images, since notes#33; notes-local-parity, since notes#70; notes-local-extras, since notes#73; auto-merge, folded into notes#73's merge).
+        # Drop stored values for switches that no longer exist (the dropped reply-draft, notes#26; read-links, on for everyone since notes#34; read-images, since notes#33; notes-local-parity, since notes#70; notes-local-extras, since notes#73; auto-merge, folded into notes#73's merge; note-edge, on for everyone since notes#126).
         saved = self._saved_switches()
         known = {sw['id'] for sw in SWITCHES}
         kept = {k:v for k,v in saved.items() if k in known and isinstance(v, bool)}

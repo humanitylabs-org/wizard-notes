@@ -292,6 +292,16 @@ class HttpTests(unittest.TestCase):
             with self.assertRaises(s.Problem) as c:v.set_switch('read-images',True)
             self.assertEqual(c.exception.status,404)
 
+    def test_note_edge_switch_removed_and_its_stored_value_pruned(self):
+        # notes#126: the open note beside the list is on for everyone; the switch is gone, can't be flipped, and a saved value is pruned.
+        self.assertNotIn('note-edge',[x['id'] for x in self.req('/api/switches')[1]['switches']])
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d)/'switches.json').write_text(json.dumps({'note-edge':False,'tables-and-links':True}),encoding='utf-8')
+            v=s.Vault(d)
+            self.assertEqual(json.loads((Path(d)/'switches.json').read_text(encoding='utf-8')),{'tables-and-links':True})
+            with self.assertRaises(s.Problem) as c:v.set_switch('note-edge',True)
+            self.assertEqual(c.exception.status,404)
+
     def test_switches_off_by_default_owner_flip_persists(self):
         # wizard.app-switches/1 (issue 19): off by default, box state, the Origin plus X-Wizard-Switch: 1 to flip.
         code,doc=self.req('/api/switches')
