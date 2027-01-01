@@ -379,4 +379,19 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(rpc('tools/call',{'name':'notes_read','arguments':{'path':'MCP.md'}})['structuredContent']['content'],'tool proof')
         self.assertTrue(rpc('tools/call',{'name':'notes_write','arguments':{'path':'MCP.md','content':'wrong','rev':'stale'}})['isError'])
 
+    def test_every_note_an_agent_gets_links_to_it(self):  # wizard-os#2017; page side: tests/item-links.test.mjs
+        from urllib.parse import parse_qs,unquote,urlsplit
+        def call(name,**args):return self.req('/mcp',{'jsonrpc':'2.0','id':1,'method':'tools/call','params':{'name':name,'arguments':args}})[1]['result']['structuredContent']
+        def opens(note):
+            url=urlsplit(note['link']);q=parse_qs(url.query);place=q['page'][0]
+            self.assertEqual((url.path,q['open']),('/wizard-os-home/',['wizard-notes']));self.assertNotIn(' ',place);self.assertTrue(place.startswith('#note='))
+            self.assertNotIn('&',place);self.assertNotIn('#',place[1:])
+            return unquote(place[len('#note='):])
+        path='Ünï & 50% #1 แผน.md'
+        made=call('notes_write',path=path,content='link proof',create=True);self.assertEqual(opens(made),path)
+        self.assertEqual(call('notes_read',path=path)['link'],made['link'])
+        self.assertIn(made['link'],[n['link'] for n in call('notes_search',q='link proof')['notes']])
+        self.assertEqual(opens(call('notes_move',**{'from':path,'to':'Moved.md'})),'Moved.md')
+        call('notes_mkdir',path='Made folder');self.assertNotIn('link',call('notes_move',**{'from':'Made folder','to':'Other folder'}))
+
 if __name__=='__main__':unittest.main()

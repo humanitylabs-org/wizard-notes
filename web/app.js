@@ -1,6 +1,6 @@
 import {createLiveEditor,tableBlocks} from './vendor/live-preview.js';
 // notes-local parts (notes#73, on for everyone): agent notebooks, the merge sheet and the open-note cache.
-import {MINE,agentNotes,buildTree,landing,linkedPage,pageTitle,resolveLink,copyTarget} from './sources.js';
+import {MINE,agentNotes,buildTree,landing,linkedNote,linkedPage,pageTitle,resolveLink,copyTarget} from './sources.js';
 import {openCache,roomy} from './open-cache.js';
 import {savedCopy,savedLine} from './offline.js';
 import {draftStore} from './drafts.js';
@@ -83,7 +83,12 @@ function goOffline(){if(state.offline)return;state.offline={read:state.read};if(
 function offlineNow(){if(!state.offline&&(state.tree.length||replica.tree().length))goOffline();}
 function backOnline(){const was=state.offline;if(!was)return;state.offline=null;showOffline();if(state.note){state.read=was.read;renderNote();}renderViews();}
 function offlineStop(){if(!state.offline)return false;notice(offlineText());return true;}
-async function api(route,body,method='POST',keepalive=false){let r;try{r=await fetch('api/'+route,{method:body===undefined?'GET':method,headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),keepalive});}catch(err){const e=new Error('Notes is unreachable.');e.transient=true;e.unreachable=true;if(body===undefined)offlineNow();throw e;}if(state.offline)backOnline();const text=await r.text();let v=null;try{v=text?JSON.parse(text):null;}catch{}
+// Opening a link in the open Notes makes Wizard drop the reads in flight (wizard-os#2017): just after one, a read is asked
+// again, also when its answer was cut half way, before Notes counts Wizard as out of reach. A write never is.
+let linkedAt=0;
+async function askNotes(url,init){const read=init.method==='GET';for(let left=2;;left--)try{const r=await fetch(url,init);return{r,text:read?await r.text():null};}catch(e){
+  if(!read||!left||Date.now()-linkedAt>3000)throw e;await new Promise(done=>setTimeout(done,300));}}
+async function api(route,body,method='POST',keepalive=false){let r,text;try{({r,text}=await askNotes('api/'+route,{method:body===undefined?'GET':method,headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),keepalive}));}catch(err){const e=new Error('Notes is unreachable.');e.transient=true;e.unreachable=true;if(body===undefined)offlineNow();throw e;}if(state.offline)backOnline();text??=await r.text();let v=null;try{v=text?JSON.parse(text):null;}catch{}
   // An empty or non-JSON reply (Notes restarting, proxy 502) or a 5xx is temporary: the caller retries.
   if(!r.ok||!v){const e=new Error(v?.error||'Unable to save. Retry.');e.status=r.status;e.transient=!v||r.status>=500;throw e;}return v;}
 function allEntries(nodes=state.tree){return nodes.flatMap(n=>[n,...(n.children?allEntries(n.children):[])]);}
@@ -652,6 +657,12 @@ $('formatting').prepend(fmt.date);$('sidebar').prepend($('source-bar'));const so
 async function openLinked(){const t=linkedPage(location.search);if(!t)return;try{history.replaceState(history.state,'',location.pathname);}catch{}
  if(!state.sources.some(x=>x.id===t.source)){notice('That notebook is not available.');return;}
  visit='opening';try{await switchSource(t.source);await openAgentPage(t.note);}catch(e){notice('That note is not available. '+(e.message||''));}finally{visit=navSeq;}}
+// A link to one of the owner's notes (#note=<path>, wizard-os#2017) opens it once; the address loses the note, so a reload
+// starts as usual. What he was writing elsewhere stays: every note keeps its own draft.
+async function openLinkedNote(){const path=linkedNote(location.hash);if(!path)return;linkedAt=Date.now();
+ try{history.replaceState(history.state,'',location.pathname+location.search);}catch{}
+ try{if(state.source)await switchSource(MINE);closeSheet();await openNote(path);}catch(e){notice(e.status===404?'That note is not in Notes any more.':'That note could not be opened. '+(e.message||''));}}
+addEventListener('hashchange',openLinkedNote);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){keepPlace();for(const n of drafts.values())if(dirty(n))act(()=>save(n,true));}else catchUp();});
 for(const ev of ['focus','online','pageshow'])window.addEventListener(ev,()=>catchUp());
 setInterval(()=>catchUp(),CATCH_UP_MS);
@@ -671,7 +682,7 @@ W.titlebar?.set?.([]).catch(()=>{});
 // Back to where the person was before a reload (notes#123), unless a link names a page or they opened something meanwhile.
 // Notes on its own starts a new visit at the list, as usual; in the shell a reload can look like a new visit.
 const newVisit=window.top===window&&performance.getEntriesByType('navigation')[0]?.type==='navigate';
-const backTo=newVisit||linkedPage(location.search)?null:places.load(),startSeq=navSeq;let wentBack=null;
+const backTo=newVisit||linkedPage(location.search)||linkedNote(location.hash)?null:places.load(),startSeq=navSeq;let wentBack=null;
 function goBackTo(){return wentBack??=act(async()=>{if(backTo&&!shown()&&navSeq===startSeq)await returnTo(backTo);});}
 await within(replica.ready,1500);
 const foundDrafts=await within(kept.load(),1500);
@@ -701,7 +712,7 @@ async function restoreDrafts(found){
  await goBackTo();if(!shown())await openNote(first);else if(state.note&&drafts.get(state.note.path)!==state.note)await returnTo(place());
  notice('Recovered unsaved draft. Your local text is retained; retry save when ready.',state.note?.path===first?undefined:{label:'Open',run:()=>openNote(first)});}
 await restoreDrafts(foundDrafts||kept.quick);
-await goBackTo();placeReady=true;placeSoon();
+await goBackTo();await openLinkedNote();placeReady=true;placeSoon();
 if(!foundDrafts)kept.load().then(late=>restoreDrafts(late.filter(d=>!kept.quick.some(q=>q.path===d.path&&q.content===d.content)))).catch(e=>notice(e.message));
 // notes#117: Notes' own worker keeps its files (shared WizOffline worker, sw.js) so a pinned Notes opens with no
 // connection. Not in a sandboxed frame (no storage there) and never a reload.

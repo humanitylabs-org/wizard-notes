@@ -13,7 +13,7 @@ import uuid
 from datetime import datetime, timezone, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 PORT = int(os.environ.get('PORT', '8799'))
@@ -500,15 +500,25 @@ def service(action, args):
         raise Problem(404,'Unknown action.')
 
 SCHEMAS = {
-    'tree':({},[],'List nested folders and Markdown notes.'),
-    'read':({'path':{'type':'string'}},['path'],'Read a note and its revision before writing.'),
-    'search':({'q':{'type':'string'}},[],'Find titles first, then words in notes. Empty query returns recent notes.'),
-    'write':({'path':{'type':'string'},'content':{'type':'string'},'rev':{'type':'string'},'create':{'type':'boolean'},'append':{'type':'boolean'}},['path','content'],'Create with create=true, or update/append with the revision from notes_read. Conflicts require rereading and reconciling.'),
-    'move':({'from':{'type':'string'},'to':{'type':'string'}},['from','to'],'Move or rename a note/folder; never overwrite a collision. Wikilinks are not rewritten.'),
+    'tree':({},[],'List nested folders and Markdown notes. For a `link` that opens a note, use notes_read or notes_search.'),
+    'read':({'path':{'type':'string'}},['path'],'Read a note and its revision before writing. `link` opens it in Notes: when you mention a note to the owner, give it as a Markdown link, copied exactly.'),
+    'search':({'q':{'type':'string'}},[],'Find titles first, then words in notes. Empty query returns recent notes. Each has a `link` that opens it in Notes.'),
+    'write':({'path':{'type':'string'},'content':{'type':'string'},'rev':{'type':'string'},'create':{'type':'boolean'},'append':{'type':'boolean'}},['path','content'],'Create with create=true, or update/append with the revision from notes_read. Conflicts require rereading and reconciling. `link` opens the note in Notes: give it to the owner as a Markdown link, copied exactly.'),
+    'move':({'from':{'type':'string'},'to':{'type':'string'}},['from','to'],'Move or rename a note/folder; never overwrite a collision. Wikilinks are not rewritten. A moved note comes with its new `link`; an earlier one no longer opens it.'),
     'mkdir':({'path':{'type':'string'}},['path'],'Create one folder inside an existing folder.'),
     'delete':({'path':{'type':'string'}},['path'],'Move to recoverable trash. Only when the owner explicitly asks.'),
 }
 TOOLS = [{'name':'notes_'+name,'description':desc,'inputSchema':{'type':'object','properties':props,'required':req,'additionalProperties':False}} for name,(props,req,desc) in SCHEMAS.items()]
+
+def add_links(name, value):
+    """An answer with a `link` on each of the owner's notes it names: it opens that note in Notes inside Wizard
+    (wizard-os#2017, wizard-os spec/ITEM_LINKS.md; web/app.js openLinkedNote)."""
+    def one(note):
+        place = '#note=' + quote(note['path'], safe='/')
+        return {**note, 'link': '/wizard-os-home/?open=wizard-notes&page=' + quote(place, safe='')}
+    if name in ('notes_read','notes_write') or (name == 'notes_move' and value['path'].lower().endswith('.md')): return one(value)
+    if name == 'notes_search': return {**value, 'notes':[one(n) for n in value['notes']]}
+    return value
 
 def rpc(body):
     if not isinstance(body,dict): raise Problem(400,'Expected a JSON-RPC object.')
@@ -522,6 +532,7 @@ def rpc(body):
             name = params.get('name','')
             if name not in {t['name'] for t in TOOLS}: raise Problem(400,'Unknown tool.')
             value = service(name.removeprefix('notes_'),params.get('arguments') or {})
+            value = add_links(name, value)
             out = {'content':[{'type':'text','text':json.dumps(value)}],'structuredContent':value,'isError':False}
         except Problem as e: out = {'content':[{'type':'text','text':e.message}],'isError':True}
     else: return {'jsonrpc':'2.0','id':body['id'],'error':{'code':-32601,'message':'Unknown method.'}}
