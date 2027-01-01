@@ -24,9 +24,10 @@ test('nothing else in the address opens a note',async()=>{const p=page();for(con
 
 test('a read Wizard drops as a link opens is asked again; a write, or a read at any other time, is not',async()=>{
  const ask=src.slice(src.indexOf('let linkedAt=0;'),src.indexOf('async function api(')),drop=()=>new TypeError('Failed to fetch');
- const run=async(answers,method,linked=true)=>{const sent=[],c=vm.createContext({Date,setTimeout:f=>f(),fetch:async()=>{sent.push(1);const a=answers.shift();if(a instanceof Error)throw a;return a;}});
-  vm.runInContext(ask+(linked?'linkedAt=Date.now();':''),c);return [await c.askNotes('api/note',{method}).catch(e=>e.message),sent.length];};
+ const run=async(answers,method,linked=true)=>{const sent=[],c=vm.createContext({Date,setTimeout:f=>f(),fetch:async()=>{sent.push(1);const a=answers.shift();if(a instanceof Error)throw a;return{text:async()=>{if(a.cut)throw drop();return a;}};}});
+  vm.runInContext(ask+(linked?'linkedAt=Date.now();':''),c);return [await c.askNotes('api/note',{method}).then(a=>a.text,e=>e.message),sent.length];};
  assert.deepEqual(await run([drop(),drop(),'note'],'GET'),['note',3]);
  assert.deepEqual(await run([drop(),drop(),drop(),'note'],'GET'),['Failed to fetch',3]);
+ assert.deepEqual(await run([{cut:true},'note'],'GET'),['note',2],'also an answer cut half way');
  assert.deepEqual(await run([drop(),'note'],'PUT'),['Failed to fetch',1]);
  assert.deepEqual(await run([drop(),'note'],'GET',false),['Failed to fetch',1]);});

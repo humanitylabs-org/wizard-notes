@@ -500,7 +500,7 @@ def service(action, args):
         raise Problem(404,'Unknown action.')
 
 SCHEMAS = {
-    'tree':({},[],'List nested folders and Markdown notes.'),
+    'tree':({},[],'List nested folders and Markdown notes. For a `link` that opens a note, use notes_read or notes_search.'),
     'read':({'path':{'type':'string'}},['path'],'Read a note and its revision before writing. `link` opens it in Notes: when you mention a note to the owner, give it as a Markdown link, copied exactly.'),
     'search':({'q':{'type':'string'}},[],'Find titles first, then words in notes. Empty query returns recent notes. Each has a `link` that opens it in Notes.'),
     'write':({'path':{'type':'string'},'content':{'type':'string'},'rev':{'type':'string'},'create':{'type':'boolean'},'append':{'type':'boolean'}},['path','content'],'Create with create=true, or update/append with the revision from notes_read. Conflicts require rereading and reconciling. `link` opens the note in Notes: give it to the owner as a Markdown link, copied exactly.'),
@@ -512,7 +512,7 @@ TOOLS = [{'name':'notes_'+name,'description':desc,'inputSchema':{'type':'object'
 
 def add_links(name, value):
     """An answer with a `link` on each of the owner's notes it names: it opens that note in Notes inside Wizard
-    (wizard-os#2017, wizard-os spec/ITEM_LINKS.md; web/app.js openLinked)."""
+    (wizard-os#2017, wizard-os spec/ITEM_LINKS.md; web/app.js openLinkedNote)."""
     def one(note):
         place = '#note=' + quote(note['path'], safe='/')
         return {**note, 'link': '/wizard-os-home/?open=wizard-notes&page=' + quote(place, safe='')}

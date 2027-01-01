@@ -84,11 +84,11 @@ function offlineNow(){if(!state.offline&&(state.tree.length||replica.tree().leng
 function backOnline(){const was=state.offline;if(!was)return;state.offline=null;showOffline();if(state.note){state.read=was.read;renderNote();}renderViews();}
 function offlineStop(){if(!state.offline)return false;notice(offlineText());return true;}
 // Opening a link in the open Notes makes Wizard drop the reads in flight (wizard-os#2017): just after one, a read is asked
-// again before Notes counts Wizard as out of reach. A write never is.
+// again, also when its answer was cut half way, before Notes counts Wizard as out of reach. A write never is.
 let linkedAt=0;
-async function askNotes(url,init){const read=init.method==='GET';for(let left=2;;left--)try{return await fetch(url,init);}catch(e){
+async function askNotes(url,init){const read=init.method==='GET';for(let left=2;;left--)try{const r=await fetch(url,init);return{r,text:read?await r.text():null};}catch(e){
   if(!read||!left||Date.now()-linkedAt>3000)throw e;await new Promise(done=>setTimeout(done,300));}}
-async function api(route,body,method='POST',keepalive=false){let r;try{r=await askNotes('api/'+route,{method:body===undefined?'GET':method,headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),keepalive});}catch(err){const e=new Error('Notes is unreachable.');e.transient=true;e.unreachable=true;if(body===undefined)offlineNow();throw e;}if(state.offline)backOnline();const text=await r.text();let v=null;try{v=text?JSON.parse(text):null;}catch{}
+async function api(route,body,method='POST',keepalive=false){let r,text;try{({r,text}=await askNotes('api/'+route,{method:body===undefined?'GET':method,headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),keepalive}));}catch(err){const e=new Error('Notes is unreachable.');e.transient=true;e.unreachable=true;if(body===undefined)offlineNow();throw e;}if(state.offline)backOnline();text??=await r.text();let v=null;try{v=text?JSON.parse(text):null;}catch{}
   // An empty or non-JSON reply (Notes restarting, proxy 502) or a 5xx is temporary: the caller retries.
   if(!r.ok||!v){const e=new Error(v?.error||'Unable to save. Retry.');e.status=r.status;e.transient=!v||r.status>=500;throw e;}return v;}
 function allEntries(nodes=state.tree){return nodes.flatMap(n=>[n,...(n.children?allEntries(n.children):[])]);}
