@@ -1,6 +1,6 @@
 import {createLiveEditor,tableBlocks} from './vendor/live-preview.js';
 // notes-local parts (notes#73, on for everyone): agent notebooks, the merge sheet and the open-note cache.
-import {MINE,agentNotes,buildTree,landing,linkedPage,pageTitle,resolveLink,copyTarget} from './sources.js';
+import {MINE,agentNotes,buildTree,landing,linkedNote,linkedPage,pageTitle,resolveLink,copyTarget} from './sources.js';
 import {openCache,roomy} from './open-cache.js';
 import {savedCopy,savedLine} from './offline.js';
 import {draftStore} from './drafts.js';
@@ -652,6 +652,12 @@ $('formatting').prepend(fmt.date);$('sidebar').prepend($('source-bar'));const so
 async function openLinked(){const t=linkedPage(location.search);if(!t)return;try{history.replaceState(history.state,'',location.pathname);}catch{}
  if(!state.sources.some(x=>x.id===t.source)){notice('That notebook is not available.');return;}
  visit='opening';try{await switchSource(t.source);await openAgentPage(t.note);}catch(e){notice('That note is not available. '+(e.message||''));}finally{visit=navSeq;}}
+// A link to one of the owner's notes (#note=<path>, wizard-os#2017) opens it once; the address loses the note, so a reload
+// starts as usual. What he was writing elsewhere stays: every note keeps its own draft.
+async function openLinkedNote(){const path=linkedNote(location.hash);if(!path)return;
+ try{history.replaceState(history.state,'',location.pathname+location.search);}catch{}
+ try{if(state.source)await switchSource(MINE);closeSheet();await openNote(path);}catch(e){notice(e.status===404?'That note is not in Notes any more.':'That note could not be opened. '+(e.message||''));}}
+addEventListener('hashchange',openLinkedNote);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){keepPlace();for(const n of drafts.values())if(dirty(n))act(()=>save(n,true));}else catchUp();});
 for(const ev of ['focus','online','pageshow'])window.addEventListener(ev,()=>catchUp());
 setInterval(()=>catchUp(),CATCH_UP_MS);
@@ -671,7 +677,7 @@ W.titlebar?.set?.([]).catch(()=>{});
 // Back to where the person was before a reload (notes#123), unless a link names a page or they opened something meanwhile.
 // Notes on its own starts a new visit at the list, as usual; in the shell a reload can look like a new visit.
 const newVisit=window.top===window&&performance.getEntriesByType('navigation')[0]?.type==='navigate';
-const backTo=newVisit||linkedPage(location.search)?null:places.load(),startSeq=navSeq;let wentBack=null;
+const backTo=newVisit||linkedPage(location.search)||linkedNote(location.hash)?null:places.load(),startSeq=navSeq;let wentBack=null;
 function goBackTo(){return wentBack??=act(async()=>{if(backTo&&!shown()&&navSeq===startSeq)await returnTo(backTo);});}
 await within(replica.ready,1500);
 const foundDrafts=await within(kept.load(),1500);
@@ -701,7 +707,7 @@ async function restoreDrafts(found){
  await goBackTo();if(!shown())await openNote(first);else if(state.note&&drafts.get(state.note.path)!==state.note)await returnTo(place());
  notice('Recovered unsaved draft. Your local text is retained; retry save when ready.',state.note?.path===first?undefined:{label:'Open',run:()=>openNote(first)});}
 await restoreDrafts(foundDrafts||kept.quick);
-await goBackTo();placeReady=true;placeSoon();
+await goBackTo();await openLinkedNote();placeReady=true;placeSoon();
 if(!foundDrafts)kept.load().then(late=>restoreDrafts(late.filter(d=>!kept.quick.some(q=>q.path===d.path&&q.content===d.content)))).catch(e=>notice(e.message));
 // notes#117: Notes' own worker keeps its files (shared WizOffline worker, sw.js) so a pinned Notes opens with no
 // connection. Not in a sandboxed frame (no storage there) and never a reload.
