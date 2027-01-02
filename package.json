@@ -3,13 +3,14 @@
   "type": "module",
   "scripts": {
     "build:editor": "node scripts/build-editor.mjs",
-    "test": "node --test tests/conflict.test.cjs tests/merge.test.cjs tests/editor.test.cjs tests/live-preview.test.mjs tests/link-boundaries.test.mjs tests/images.test.cjs tests/links.test.cjs tests/sync.test.cjs tests/notes-local.test.cjs tests/notes-local-extras.test.mjs tests/notes-local-gaps.test.cjs tests/paste-markdown.test.mjs tests/paste-images.test.mjs tests/selection.test.mjs tests/select-span.test.mjs tests/offline.test.mjs tests/drafts.test.mjs tests/place.test.mjs tests/item-links.test.mjs"
+    "test": "node --test tests/conflict.test.cjs tests/merge.test.cjs tests/editor.test.cjs tests/live-preview.test.mjs tests/link-boundaries.test.mjs tests/images.test.cjs tests/links.test.cjs tests/sync.test.cjs tests/notes-local.test.cjs tests/notes-local-extras.test.mjs tests/notes-local-gaps.test.cjs tests/paste-markdown.test.mjs tests/paste-images.test.mjs tests/selection.test.mjs tests/select-span.test.mjs tests/offline.test.mjs tests/drafts.test.mjs tests/place.test.mjs tests/item-links.test.mjs tests/phone-keyboard.test.cjs"
   },
   "devDependencies": {
     "@codemirror/commands": "6.10.1",
     "@codemirror/state": "6.5.4",
     "@codemirror/view": "6.38.6",
     "@lezer/markdown": "1.4.3",
-    "esbuild": "0.25.11"
+    "esbuild": "0.25.11",
+    "playwright-core": "1.66.1"
   }
 }
