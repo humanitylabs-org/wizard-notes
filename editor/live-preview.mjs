@@ -315,11 +315,20 @@ export function createLiveEditor(parent, options) {
     })
   ];
   view=new EditorView({parent,state:EditorState.create({doc:'',extensions})});
+  // Android's keyboard types into CodeMirror's EditContext, which setState leaves holding the previous text, caret and
+  // open word (still so in @codemirror/view 6.44.5). A tap where the new caret already is (the top) then told the keyboard
+  // nothing, and its next input went to the old caret mid-note (notes#133). There is no public call for this; the version
+  // is pinned and tests/phone-keyboard.test.cjs fails if it stops working.
+  const syncKeyboard=()=>{
+    const keyboard=view.observer.editContext;
+    if(!keyboard)return;
+    keyboard.handlers.compositionend();keyboard.pendingContextChange=null;keyboard.reset(view.state);
+  };
   return {
     view,format,moveLine,
     get value(){return raw.raw;},
     get composing(){return view.composing;},
-    setValue(value){const had=startAt(view.state)!==null;clearTimeout(settleTimer);spots=new Set();raw=new RawMarkdown(value);knownRaw=new Map();remember();view.setState(EditorState.create({doc:raw.text,extensions}));if(had)options.onSpanStart?.(null);},
+    setValue(value){const had=startAt(view.state)!==null;clearTimeout(settleTimer);spots=new Set();raw=new RawMarkdown(value);knownRaw=new Map();remember();view.setState(EditorState.create({doc:raw.text,extensions}));syncKeyboard();if(had)options.onSpanStart?.(null);},
     // Two-tap selection (notes#109): first call marks the caret, second selects from there to the caret.
     get spanStart(){return startAt(view.state);},
     markSpan(){if(view.composing)return null;const spec=markSpan(view.state);view.dispatch({...spec,scrollIntoView:true});view.focus();const s=view.state.selection.main;return spec.selection?{from:s.from,to:s.to,text:view.state.sliceDoc(s.from,s.to)}:{start:startAt(view.state)};},
